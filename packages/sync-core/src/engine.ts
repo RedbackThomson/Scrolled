@@ -66,6 +66,8 @@ const FAST_LANE_ENTITIES: ReadonlySet<SyncEntity> = new Set([
   'collection_group',
   'pinned_search',
   'user_setting',
+  'character',
+  'character_quest',
 ]);
 
 export class SyncEngine {

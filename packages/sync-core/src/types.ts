@@ -9,7 +9,8 @@ export type SyncEntity =
   | 'pinned_search'
   | 'user_setting'
   | 'recent'
-  | 'character';
+  | 'character'
+  | 'character_quest';
 
 /** Ordered so a record's parent always comes first. */
 export const SYNC_ENTITIES = [
@@ -20,6 +21,7 @@ export const SYNC_ENTITIES = [
   'user_setting',
   'recent',
   'character',
+  'character_quest',
 ] as const satisfies readonly SyncEntity[];
 
 export const ENTITY_TABLE = {
@@ -30,6 +32,7 @@ export const ENTITY_TABLE = {
   user_setting: 'sync_user_settings',
   recent: 'sync_recents',
   character: 'sync_characters',
+  character_quest: 'sync_character_quests',
 } as const satisfies Record<SyncEntity, string>;
 
 export type SyncTable = (typeof ENTITY_TABLE)[SyncEntity];
@@ -48,6 +51,7 @@ export const ENTITY_KEY_COLUMNS = {
   user_setting: ['key'],
   recent: ['kind', 'ref'],
   character: ['key'],
+  character_quest: ['character_key', 'quest_id'],
 } as const satisfies Record<SyncEntity, readonly string[]>;
 
 /**

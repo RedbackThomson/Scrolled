@@ -50,6 +50,7 @@ import * as pinned from './pinnedSearches';
 import * as userSettings from './userSettings';
 import * as recents from './recents';
 import * as characters from './characters';
+import * as characterQuests from './characterQuests';
 import * as sync from './sync';
 
 export class UserDbApi implements UserDatabase {
@@ -295,6 +296,22 @@ export class UserDbApi implements UserDatabase {
 
   async deleteCharacter(id: number): Promise<void> {
     characters.deleteCharacter(this.db, id);
+  }
+
+  async listDoneQuestIds(characterId: number): Promise<number[]> {
+    return characterQuests.listDoneQuestIds(this.db, characterId);
+  }
+
+  async countDoneQuests(): Promise<Record<number, number>> {
+    return characterQuests.countDoneQuests(this.db);
+  }
+
+  async markQuestsDone(characterId: number, questIds: readonly number[]): Promise<number[]> {
+    return characterQuests.markQuestsDone(this.db, characterId, questIds);
+  }
+
+  async unmarkQuests(characterId: number, questIds: readonly number[]): Promise<void> {
+    characterQuests.unmarkQuests(this.db, characterId, questIds);
   }
 
   // -- user settings ----------------------------------------------------------

@@ -1,5 +1,12 @@
 import { useMemo } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { parseAsBoolean, useQueryState } from 'nuqs';
+import { Switch } from '@scrolled/design';
+import { QuestTickContext } from '@/components/characters/questTickContext';
+import { QuestTickCell } from '@/components/characters/QuestTickCells';
+import { questDoneColumn, questStatusColumn } from '@/components/characters/questTickColumns';
+import { useQuestTicks } from '@/hooks/useQuestTicks';
+import type { QuestRecord } from '@/db';
 import { DataTable, useColumnFilters, useTableUrlState } from '@/components/data-table';
 import { TablePageLayout } from '@/components/layout/TablePageLayout';
 import { getDbClient } from '@/db';
@@ -25,6 +32,26 @@ export default function Quests() {
   const { filters, setFilter, clearAll, active: filtersActive } = useColumnFilters(columns);
 
   const jobOptions = useJobFilterOptions({ withAny: true });
+  const ticks = useQuestTicks();
+  const tracking = ticks.character != null;
+  const [hideDone, setHideDone] = useQueryState(
+    'hideDone',
+    parseAsBoolean.withDefault(false).withOptions({ clearOnDefault: true, history: 'replace' }),
+  );
+  const excludeIds = useMemo(
+    () => (tracking && hideDone ? [...ticks.done] : undefined),
+    [tracking, hideDone, ticks.done],
+  );
+
+  const tableColumns = useMemo(() => {
+    if (!tracking) return columns;
+    const at = columns.findIndex((c) => c.id === 'name') + 1;
+    return [questDoneColumn, ...columns.slice(0, at), questStatusColumn, ...columns.slice(at)];
+  }, [tracking]);
+  const tablePinned = useMemo(
+    () => (tracking ? ['done', ...pinnedColumns, 'questStatus'] : pinnedColumns),
+    [tracking],
+  );
 
   const parentsQ = useQuery({
     queryKey: ['db', 'quest-parents'],
@@ -41,6 +68,7 @@ export default function Quests() {
         page: state.page,
         size: state.size,
         filters,
+        excludeIds,
       },
     ],
     queryFn: () =>
@@ -50,47 +78,95 @@ export default function Quests() {
         limit: state.size,
         offset: (state.page - 1) * state.size,
         filters,
+        excludeIds,
       }),
     placeholderData: keepPreviousData,
   });
 
+  const rowIds = useMemo(() => (questsQ.data?.rows ?? []).map((q) => q.id), [questsQ.data]);
+  const prereqsQ = useQuery({
+    queryKey: ['db', 'quest-prerequisites', rowIds],
+    queryFn: () => client.getQuestPrerequisitesMany(rowIds),
+    enabled: tracking && rowIds.length > 0,
+    placeholderData: keepPreviousData,
+  });
+  const tickContext = useMemo(
+    () => ({ ...ticks, prerequisites: prereqsQ.data ?? {} }),
+    [ticks, prereqsQ.data],
+  );
+
   const isEmpty = questsQ.data?.total === 0 && !filtersActive;
 
   return (
-    <TablePageLayout title="Quests" entityPlural="quests" isEmpty={isEmpty}>
-      <DataTable
-        source="quest"
-        characterScope="quest"
-        facets={facets}
-        entityPlural="quests"
-        data={questsQ.data?.rows ?? []}
-        total={questsQ.data?.total ?? 0}
-        columns={columns}
-        state={state}
-        setState={setState}
-        defaultSort={defaultSort}
-        visibleColumns={visibleColumns}
-        defaultVisible={defaultVisible}
-        pinnedColumns={pinnedColumns}
-        rowLinkTo={(q) => `/quests/${q.id}`}
-        getRowId={(q) => String(q.id)}
-        mobileCard={mobileCard}
-        emptyMessage="No quests found."
-        loading={questsQ.isLoading}
-        fetching={questsQ.isFetching && !questsQ.isLoading}
-        columnFilters={filters}
-        onColumnFilterChange={(id, v) => {
-          setFilter(id, v);
-          setState({ page: 1 });
-        }}
-        onClearFilters={() => {
-          clearAll();
-          setState({ page: 1 });
-        }}
-        entity="quest"
-        enumOptions={{ parent: parentsQ.data ?? [], requiredJobs: jobOptions.values }}
-        enumLabels={{ requiredJobs: jobOptions.label }}
-      />
+    <TablePageLayout
+      title="Quests"
+      description={
+        tracking
+          ? `Ticks are saved for ${ticks.character!.name}. Switch character to see theirs.`
+          : undefined
+      }
+      entityPlural="quests"
+      isEmpty={isEmpty}
+    >
+      <QuestTickContext.Provider value={tickContext}>
+        <DataTable
+          source="quest"
+          characterScope="quest"
+          facets={facets}
+          entityPlural="quests"
+          data={questsQ.data?.rows ?? []}
+          total={questsQ.data?.total ?? 0}
+          columns={tableColumns}
+          state={state}
+          setState={setState}
+          defaultSort={defaultSort}
+          visibleColumns={visibleColumns}
+          defaultVisible={defaultVisible}
+          pinnedColumns={tablePinned}
+          rowLinkTo={(q) => `/quests/${q.id}`}
+          getRowId={(q) => String(q.id)}
+          mobileCard={tracking ? mobileCardWithTick : mobileCard}
+          emptyMessage="No quests found."
+          loading={questsQ.isLoading}
+          fetching={questsQ.isFetching && !questsQ.isLoading}
+          columnFilters={filters}
+          onColumnFilterChange={(id, v) => {
+            setFilter(id, v);
+            setState({ page: 1 });
+          }}
+          onClearFilters={() => {
+            clearAll();
+            setState({ page: 1 });
+          }}
+          entity="quest"
+          enumOptions={{ parent: parentsQ.data ?? [], requiredJobs: jobOptions.values }}
+          enumLabels={{ requiredJobs: jobOptions.label }}
+          toolbarRightExtra={
+            tracking ? (
+              <span className="mr-1.5 inline-flex items-center gap-2 text-[13px] font-semibold">
+                Hide completed
+                <Switch
+                  checked={hideDone}
+                  onChange={(v) => {
+                    void setHideDone(v);
+                    setState({ page: 1 });
+                  }}
+                  ariaLabel="Hide completed"
+                />
+              </span>
+            ) : undefined
+          }
+        />
+      </QuestTickContext.Provider>
     </TablePageLayout>
+  );
+}
+
+function mobileCardWithTick(row: QuestRecord) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <QuestTickCell id={row.id} name={row.name} />
+      <div className="min-w-0 flex-1">{mobileCard(row)}</div>
+    </div>
   );
 }

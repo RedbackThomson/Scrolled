@@ -1223,7 +1223,10 @@ export interface GameDatabase {
   getQuest(id: number): Promise<QuestRecord | null>;
   /** Fetch many quests by id in one query. Missing ids are omitted. */
   getQuestsMany(ids: readonly number[]): Promise<QuestRecord[]>;
-  listQuests(opts?: ListOptsBase & { parent?: string }): Promise<PageResult<QuestRecord>>;
+  /** `excludeIds` drops quests by id, e.g. ones the active character finished. */
+  listQuests(
+    opts?: ListOptsBase & { parent?: string; excludeIds?: readonly number[] },
+  ): Promise<PageResult<QuestRecord>>;
   /** Distinct quest `parent` values for filter UIs. */
   listQuestParents(): Promise<string[]>;
   /** Quest count grouped into required-level bands of `bandSize` (default 10). */
@@ -1270,6 +1273,12 @@ export interface GameDatabase {
   listQuestChainParents(): Promise<string[]>;
   /** Chain a given quest belongs to, or null. A quest is in at most one. */
   getChainForQuest(questId: number): Promise<QuestChainRecord | null>;
+  /** Member quest ids per chain, shallowest first. */
+  getQuestChainMemberIds(chainIds: readonly number[]): Promise<Record<number, number[]>>;
+  /** Every quest that must be finished before this one, however far back. */
+  getQuestPrerequisiteClosure(questId: number): Promise<number[]>;
+  /** Each quest's direct finish-first prerequisites. */
+  getQuestPrerequisitesMany(questIds: readonly number[]): Promise<Record<number, number[]>>;
 
   /** Replace all rows of a join table for the given map IDs. Used by the
    *  map extractor to keep join data consistent with re-extractions. */

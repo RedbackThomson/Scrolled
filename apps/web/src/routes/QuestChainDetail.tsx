@@ -13,7 +13,7 @@ import {
   ScrollText,
   Target,
 } from 'lucide-react';
-import { Button, cn, InfoRow } from '@scrolled/design';
+import { Button, cn, InfoRow, TickButton } from '@scrolled/design';
 import { DetailListSection } from '@/components/layout/DetailListSection';
 import { DetailHeader } from '@/components/layout/DetailHeader';
 import {
@@ -31,6 +31,8 @@ import type { CommandItem } from '@/components/command-palette/types';
 import { getDbClient } from '@/db';
 import type { QuestChainExternalEdgeWithName, QuestChainMemberWithName } from '@/db';
 import { useShowEntityIds } from '@/stores/showEntityIds';
+import { ChainProgress } from '@/components/characters/ChainProgress';
+import { useQuestTicks, type QuestTicks } from '@/hooks/useQuestTicks';
 const QuestChainGraphModal = lazy(() =>
   import('@/components/QuestChainGraph/QuestChainGraphModal').then((m) => ({
     default: m.QuestChainGraphModal,
@@ -82,6 +84,7 @@ export default function QuestChainDetail() {
     items: paletteItems,
   });
   usePageTitle(chainQ.data?.chain.name);
+  const ticks = useQuestTicks();
 
   if (chainQ.isLoading) return <DetailPageLoading entity="Quest Chain" id={id} />;
   if (chainQ.error) {
@@ -154,6 +157,17 @@ export default function QuestChainDetail() {
     else byDepth.set(m.depth, [m]);
   }
   const depths = [...byDepth.keys()].sort((a, b) => a - b);
+
+  const doneCount = members.filter((m) => ticks.done.has(m.questId)).length;
+  const nextStep = ticks.character
+    ? (depths
+        .flatMap((d) => byDepth.get(d)!)
+        .find(
+          (m) =>
+            !ticks.done.has(m.questId) &&
+            edges.every((e) => e.toQuestId !== m.questId || ticks.done.has(e.fromQuestId)),
+        ) ?? null)
+    : null;
 
   return (
     <DetailPageLayout
@@ -236,6 +250,15 @@ export default function QuestChainDetail() {
     >
       <CollectionBadgeStrip entityType="questChain" entityId={chain.id} />
 
+      {ticks.character && (
+        <ChainProgress
+          character={ticks.character}
+          done={doneCount}
+          total={members.length}
+          next={nextStep && { id: nextStep.questId, name: nextStep.questName }}
+        />
+      )}
+
       {chain.rootCount > 1 && (
         <p className="text-muted-foreground text-sm">
           Multiple starting quests:{' '}
@@ -287,6 +310,8 @@ export default function QuestChainDetail() {
                 key={m.questId}
                 member={m}
                 isPrimaryRoot={m.questId === chain.representativeRootId}
+                ticks={ticks}
+                isNext={nextStep?.questId === m.questId}
               />
             ))}
           </DetailListSection>
@@ -324,19 +349,36 @@ export default function QuestChainDetail() {
 function MemberRow({
   member,
   isPrimaryRoot,
+  ticks,
+  isNext,
 }: {
   member: QuestChainMemberWithName;
   isPrimaryRoot: boolean;
+  ticks: QuestTicks;
+  isNext: boolean;
 }) {
   const showIds = useShowEntityIds((s) => s.enabled);
   const optional = !member.isCritical;
+  const done = ticks.done.has(member.questId);
   return (
-    <li>
+    <li className="flex items-center">
+      {ticks.character && (
+        <span className="pl-3">
+          <TickButton
+            size={24}
+            checked={done}
+            label={done ? `Mark ${member.questName} not done` : `Mark ${member.questName} done`}
+            onChange={() => ticks.toggle(member.questId, member.questName)}
+          />
+        </span>
+      )}
       <QuestLink
         id={member.questId}
         className={cn(
-          'hover:bg-accent flex items-center gap-3 px-3 py-1.5 text-sm',
+          'hover:bg-accent flex min-w-0 flex-1 items-center gap-3 px-3 py-1.5 text-sm',
           optional && 'text-muted-foreground',
+          done && 'text-muted-foreground line-through',
+          isNext && 'font-bold text-[color:var(--accent-text)]',
         )}
       >
         <ScrollText

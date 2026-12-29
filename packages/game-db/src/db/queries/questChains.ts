@@ -333,3 +333,21 @@ export function getChainForQuest(sql: Sqlite, questId: number): QuestChainRecord
   );
   return row ? rowToChain(row) : null;
 }
+
+/** Member quest ids for each given chain, so progress can be counted against ticks. */
+export function getQuestChainMemberIds(
+  sql: Sqlite,
+  chainIds: readonly number[],
+): Record<number, number[]> {
+  const out: Record<number, number[]> = {};
+  if (chainIds.length === 0) return out;
+  for (const r of sql.selectObjects<{ chain_id: number; quest_id: number }>(
+    `SELECT chain_id, quest_id FROM quest_chain_members
+     WHERE chain_id IN (SELECT value FROM json_each(?))
+     ORDER BY chain_id, depth, quest_id`,
+    [JSON.stringify(chainIds)],
+  )) {
+    (out[Number(r.chain_id)] ??= []).push(Number(r.quest_id));
+  }
+  return out;
+}

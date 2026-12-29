@@ -459,7 +459,7 @@ export class DbApi implements GameDatabase {
   }
 
   async listQuests(
-    opts: ListOptsBase & { parent?: string } = {},
+    opts: ListOptsBase & { parent?: string; excludeIds?: readonly number[] } = {},
   ): Promise<PageResult<QuestRecord>> {
     return quests.listQuests(this.sql, opts);
   }
@@ -537,6 +537,18 @@ export class DbApi implements GameDatabase {
 
   async getChainForQuest(questId: number): Promise<QuestChainRecord | null> {
     return questChains.getChainForQuest(this.sql, questId);
+  }
+
+  async getQuestChainMemberIds(chainIds: readonly number[]): Promise<Record<number, number[]>> {
+    return questChains.getQuestChainMemberIds(this.sql, chainIds);
+  }
+
+  async getQuestPrerequisiteClosure(questId: number): Promise<number[]> {
+    return quests.getQuestPrerequisiteClosure(this.sql, questId);
+  }
+
+  async getQuestPrerequisitesMany(questIds: readonly number[]): Promise<Record<number, number[]>> {
+    return quests.getQuestPrerequisitesMany(this.sql, questIds);
   }
 
   // -- jobs -------------------------------------------------------------------

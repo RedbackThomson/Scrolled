@@ -35,6 +35,7 @@ const ENTITY_TABLE: Record<SyncEntity, string> = {
   user_setting: 'user_settings',
   recent: 'recents',
   character: 'characters',
+  character_quest: 'character_quests',
 };
 
 /** TanStack query-key root each entity feeds, so a remote apply invalidates the
@@ -47,6 +48,7 @@ const ENTITY_QUERY_KEY: Record<SyncEntity, string[]> = {
   user_setting: ['user', 'settings'],
   recent: ['recents'],
   character: ['user', 'characters'],
+  character_quest: ['user', 'character-quests'],
 };
 
 function mintId(db: Sqlite): string {
@@ -98,6 +100,9 @@ function withParentKeys(db: Sqlite, entity: SyncEntity, payload: Row): Row {
       group_uuid:
         payload.group_id == null ? null : uuidOfId(db, 'collection_groups', payload.group_id),
     };
+  }
+  if (entity === 'character_quest') {
+    return { ...payload, character_uuid: uuidOfId(db, 'characters', payload.character_id) };
   }
   return payload;
 }
@@ -365,12 +370,17 @@ export function rekeyLocal(db: Sqlite, entity: SyncEntity, fromKey: string, toKe
     ]);
     // Queued children captured the old key when they were written; without this
     // they would be sent referencing a parent that no longer exists.
-    const column = entity === 'collection' ? 'collection_uuid' : 'group_uuid';
-    if (entity === 'collection' || entity === 'collection_group') {
-      repointQueuedChildren(db, column, fromKey, toKey);
-    }
+    const column = CHILD_KEY_COLUMN[entity];
+    if (column) repointQueuedChildren(db, column, fromKey, toKey);
   });
 }
+
+/** The column a queued child entry captured its parent's key under. */
+const CHILD_KEY_COLUMN: Partial<Record<SyncEntity, string>> = {
+  collection: 'collection_uuid',
+  collection_group: 'group_uuid',
+  character: 'character_uuid',
+};
 
 function repointQueuedChildren(db: Sqlite, column: string, fromKey: string, toKey: string): void {
   const rows = db.selectObjects<Row>('SELECT seq, payload FROM sync_outbox');
@@ -522,6 +532,15 @@ function liveMatchByRow(db: Sqlite, entity: SyncEntity, row: RemoteRow): LiveMat
       return { table: 'pinned_searches', where: 'uuid = ?', params: [str(row.key)] };
     case 'character':
       return { table: 'characters', where: 'uuid = ?', params: [str(row.key)] };
+    case 'character_quest': {
+      const characterId = idOfUuid(db, 'characters', row.character_key);
+      if (characterId == null) return null;
+      return {
+        table: 'character_quests',
+        where: 'character_id = ? AND quest_id = ?',
+        params: [characterId, num(row.quest_id)],
+      };
+    }
     case 'user_setting':
       return { table: 'user_settings', where: 'key = ?', params: [str(row.key)] };
     case 'recent':
@@ -576,6 +595,13 @@ function liveMatchByKey(entity: SyncEntity, key: string): LiveMatch | null {
       return { table: 'pinned_searches', where: 'uuid = ?', params: [parts[0]] };
     case 'character':
       return { table: 'characters', where: 'uuid = ?', params: [parts[0]] };
+    case 'character_quest':
+      if (parts.length < 2) return null;
+      return {
+        table: 'character_quests',
+        where: 'character_id = (SELECT id FROM characters WHERE uuid = ?) AND quest_id = ?',
+        params: [parts[0], Number(parts[1])],
+      };
     case 'user_setting':
       return { table: 'user_settings', where: 'key = ?', params: [parts[0]] };
     case 'recent':
@@ -663,6 +689,17 @@ function localColumns(
         updated_at: num(row.updated_at),
         ...sync,
       };
+    case 'character_quest': {
+      const characterId = idOfUuid(db, 'characters', row.character_key);
+      if (characterId == null) return null;
+      return {
+        character_id: characterId,
+        quest_id: num(row.quest_id),
+        done_at: num(row.done_at),
+        updated_at: num(row.updated_at),
+        ...sync,
+      };
+    }
     case 'collection_group': {
       const collectionId = idOfUuid(db, 'collections', row.collection_key);
       if (collectionId == null) return null;
@@ -773,6 +810,16 @@ function toRemoteRow(db: Sqlite, entity: SyncEntity, stored: Row, uuid: string):
         last_used_at: num(stored.last_used_at),
         created_at: num(stored.created_at),
       };
+    case 'character_quest': {
+      const characterKey = parentKey(db, stored, 'character_uuid', 'characters', 'character_id');
+      if (characterKey == null) return null;
+      return {
+        ...base,
+        character_key: characterKey,
+        quest_id: num(stored.quest_id),
+        done_at: num(stored.done_at),
+      };
+    }
     case 'collection_group': {
       const collectionKey = parentKey(
         db,

@@ -26,6 +26,7 @@ database (`/user.sqlite3`) participates.
 | Home layout, accent colour, theme override, active server profile | `user_settings`               |
 | Recents (entities + queries)                                      | `recents` (capped, coalesced) |
 | Saved characters (class, level, stats)                            | `characters`                  |
+| Each character's finished quests                                  | `character_quests`            |
 
 The active server profile syncs in generic mode only (§5.3).
 

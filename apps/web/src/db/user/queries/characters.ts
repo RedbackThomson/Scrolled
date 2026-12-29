@@ -175,6 +175,15 @@ export function touchCharacter(db: Sqlite, id: number): CharacterRecord {
 
 export function deleteCharacter(db: Sqlite, id: number): void {
   db.transaction(() => {
+    // The cascade below bypasses the outbox, so queue each tick's tombstone
+    // first or other devices would keep them.
+    const ticks = db.selectObjects<{ quest_id: number }>(
+      'SELECT quest_id FROM character_quests WHERE character_id = ?',
+      [id],
+    );
+    for (const t of ticks) {
+      recordDelete(db, 'character_quest', 'character_id = ? AND quest_id = ?', [id, t.quest_id]);
+    }
     recordDelete(db, 'character', 'id = ?', [id]);
     db.exec('DELETE FROM characters WHERE id = ?', [id]);
   });

@@ -40,7 +40,7 @@ export function DeleteCharacterDialog({
     <ConfirmDialog
       open={character !== null}
       title={`Delete ${character?.name ?? ''}?`}
-      message="Their class, level and stats will be removed. Your other characters are untouched."
+      message="Their class, level, stats and finished quests will be removed. Your other characters are untouched."
       confirmLabel="Delete"
       pending={remove.isPending}
       onConfirm={() => {

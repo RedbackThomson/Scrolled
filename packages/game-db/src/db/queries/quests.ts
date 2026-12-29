@@ -85,7 +85,7 @@ export function getQuestsMany(sql: Sqlite, ids: readonly number[]): QuestRecord[
 
 export function listQuests(
   sql: Sqlite,
-  opts: ListOptsBase & { parent?: string } = {},
+  opts: ListOptsBase & { parent?: string; excludeIds?: readonly number[] } = {},
 ): PageResult<QuestRecord> {
   const limit = clampLimit(opts.limit);
   const offset = clampOffset(opts.offset);
@@ -101,6 +101,10 @@ export function listQuests(
     params.push(opts.parent);
   }
   applyFilters(QUEST_FILTER, opts.filters, where, params);
+  if (opts.excludeIds?.length) {
+    where.push('id NOT IN (SELECT value FROM json_each(?))');
+    params.push(JSON.stringify(opts.excludeIds));
+  }
   const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
   return sql.transaction(() => {
     const total = Number(
@@ -392,4 +396,46 @@ export function replaceQuestRelations(
       );
     }
   });
+}
+
+/**
+ * A `questPre` requirement counts as "finish this first" only with state 2.
+ * State 0 means the other quest must not have been started and 1 that it must
+ * be under way, which a finished-quest tick can't express either way.
+ */
+function finishedFirst(alias: string): string {
+  return `${alias}.kind = 'questPre' AND ${alias}.amount = 2 AND ${alias}.target_id IS NOT NULL`;
+}
+
+/** Every quest that must be finished before this one, however far back. */
+export function getQuestPrerequisiteClosure(sql: Sqlite, questId: number): number[] {
+  return sql
+    .selectObjects<{ id: number }>(
+      `WITH RECURSIVE pre(id) AS (
+         SELECT q.target_id FROM quest_requirements q WHERE q.quest_id = ? AND ${finishedFirst('q')}
+         UNION
+         SELECT r.target_id FROM quest_requirements r JOIN pre ON r.quest_id = pre.id
+         WHERE ${finishedFirst('r')}
+       )
+       SELECT id FROM pre WHERE id <> ? ORDER BY id`,
+      [questId, questId],
+    )
+    .map((r) => Number(r.id));
+}
+
+/** The quests each given quest needs finished first, one step back. */
+export function getQuestPrerequisitesMany(
+  sql: Sqlite,
+  questIds: readonly number[],
+): Record<number, number[]> {
+  const out: Record<number, number[]> = {};
+  if (questIds.length === 0) return out;
+  for (const r of sql.selectObjects<{ quest_id: number; target_id: number }>(
+    `SELECT q.quest_id, q.target_id FROM quest_requirements q
+     WHERE ${finishedFirst('q')} AND q.quest_id IN (SELECT value FROM json_each(?))`,
+    [JSON.stringify(questIds)],
+  )) {
+    (out[Number(r.quest_id)] ??= []).push(Number(r.target_id));
+  }
+  return out;
 }

@@ -8,6 +8,7 @@ import { useCharacterSummary } from '@/components/characters/useCharacterSummary
 import { CHARACTER_LIMIT_MESSAGE, MAX_CHARACTERS, type CharacterRecord } from '@/db/user';
 import { useActiveCharacter, useCharacterActions } from '@/hooks/useCharacters';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { useDoneQuestCounts } from '@/hooks/useQuestTicks';
 import { useCharacterEditor } from '@/stores/characterEditor';
 import { cn } from '@scrolled/design';
 
@@ -24,6 +25,7 @@ export default function Characters() {
   const openAdd = useCharacterEditor((s) => s.openAdd);
   const [deleting, setDeleting] = useState<CharacterRecord | null>(null);
   const atLimit = characters.length >= MAX_CHARACTERS;
+  const doneCounts = useDoneQuestCounts();
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -43,6 +45,7 @@ export default function Characters() {
               key={c.id}
               character={c}
               active={c.id === active?.id}
+              doneCount={doneCounts[c.id] ?? 0}
               onDelete={() => setDeleting(c)}
             />
           ))}
@@ -69,10 +72,12 @@ export default function Characters() {
 function CharacterCard({
   character,
   active,
+  doneCount,
   onDelete,
 }: {
   character: CharacterRecord;
   active: boolean;
+  doneCount: number;
   onDelete: () => void;
 }) {
   const summary = useCharacterSummary();
@@ -117,6 +122,9 @@ function CharacterCard({
         ) : (
           <span className="text-muted-foreground text-xs">No stats saved</span>
         )}
+      </div>
+      <div className="text-muted-foreground text-xs">
+        {doneCount.toLocaleString()} {doneCount === 1 ? 'quest' : 'quests'} marked done
       </div>
       <div>
         <LevelStepper character={character} />

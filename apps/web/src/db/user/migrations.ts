@@ -480,4 +480,25 @@ export const USER_MIGRATIONS: readonly Migration[] = [
       CREATE INDEX characters_uuid_idx ON characters (uuid);
     `,
   },
+  {
+    version: 14,
+    name: 'finished quests per character',
+    // Keyed by the bare quest id, like every other reference to game data, so
+    // the ticks survive installing another dataset even where an id stops
+    // matching. A tick that matches nothing is simply never shown.
+    sql: `
+      CREATE TABLE character_quests (
+        character_id  INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+        quest_id      INTEGER NOT NULL,
+        done_at       INTEGER NOT NULL DEFAULT 0,
+        uuid          TEXT    NOT NULL DEFAULT '',
+        remote_seq    INTEGER NOT NULL DEFAULT 0,
+        updated_at    INTEGER NOT NULL DEFAULT 0,
+        deleted_at    INTEGER,
+        origin_device TEXT    NOT NULL DEFAULT '',
+        PRIMARY KEY (character_id, quest_id)
+      );
+      CREATE INDEX character_quests_uuid_idx ON character_quests (uuid);
+    `,
+  },
 ];

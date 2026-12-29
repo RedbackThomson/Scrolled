@@ -39,6 +39,8 @@ export {
   type SwatchPickerProps,
 } from './components/forms/SwatchPicker';
 export { NumberStepper, type NumberStepperProps } from './components/forms/NumberStepper';
+export { TickButton, type TickButtonProps } from './components/forms/TickButton';
+export { ProgressBar, type ProgressBarProps } from './components/feedback/ProgressBar';
 export { Switch, type SwitchProps } from './components/forms/Switch';
 export {
   TextArea,

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { DetailListSection } from '@/components/layout/DetailListSection';
 import { DetailHeader } from '@/components/layout/DetailHeader';
+import { QuestDoneButton } from '@/components/characters/QuestDoneButton';
 import {
   DetailPageLayout,
   DetailPageError,
@@ -173,6 +174,7 @@ export default function QuestDetail() {
           title={q.name}
           size={96}
           subtitle={q.parent && <span>{q.parent}</span>}
+          actions={<QuestDoneButton questId={q.id} questName={q.name} />}
         />
       }
       aside={

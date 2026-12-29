@@ -458,6 +458,13 @@ export interface UserDatabase {
   /** Mark a character as just used, which makes it the active one. */
   touchCharacter(id: number): Promise<CharacterRecord>;
   deleteCharacter(id: number): Promise<void>;
+  /** Quest ids the character has marked finished. */
+  listDoneQuestIds(characterId: number): Promise<number[]>;
+  /** Finished-quest count keyed by character id. */
+  countDoneQuests(): Promise<Record<number, number>>;
+  /** Returns the ids that weren't already marked, for an exact Undo. */
+  markQuestsDone(characterId: number, questIds: readonly number[]): Promise<number[]>;
+  unmarkQuests(characterId: number, questIds: readonly number[]): Promise<void>;
 
   /** User setting read; null when the key has never been written. */
   getUserSetting(key: string): Promise<UserSettingRecord | null>;
