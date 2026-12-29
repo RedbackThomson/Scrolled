@@ -4,7 +4,7 @@ import { ENTITY_HUES, SlotTile } from '@scrolled/design';
 import { GraphicViewerModal, type LayerDescriptor } from '@/components/GraphicViewer';
 import { MapHoverCard } from '@/components/entity-links';
 import { useEntitySummaryNames } from '@/hooks/useEntitySummaries';
-import { bytesToUrl } from '@/lib/blob';
+import { useObjectUrls } from '@/hooks/useObjectUrl';
 import { useWorldMapViewerData } from './useWorldMapViewerData';
 import { WorldMapLinks } from './WorldMapLinks';
 import { WorldMapViewerSidebar } from './WorldMapViewerSidebar';
@@ -74,18 +74,8 @@ export function WorldMapViewerModal({
     return out;
   }, [markers.length, links.length]);
 
-  // Object URLs for the link overlay PNGs, built once per links set.
-  const linkUrls = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const l of links) if (l.imageData) m.set(l.id, bytesToUrl(l.imageData, 'image/png'));
-    return m;
-  }, [links]);
-  useEffect(
-    () => () => {
-      for (const u of linkUrls.values()) URL.revokeObjectURL(u);
-    },
-    [linkUrls],
-  );
+  const linkImages = useMemo(() => links.map((l) => ({ key: l.id, bytes: l.imageData })), [links]);
+  const linkUrls = useObjectUrls(linkImages, 'image/png');
 
   const focusMarkerId = useMemo(() => {
     if (focusMapId === undefined) return null;

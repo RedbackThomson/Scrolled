@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { clamp } from '@scrolled/game-db/lib/math';
 import { PanZoomCanvas, type PanZoomView } from './PanZoomCanvas';
-import { bytesToUrl } from '@/lib/blob';
+import { useObjectUrl } from '@/hooks/useObjectUrl';
 import type { GraphicViewerView } from './types';
 
 interface GraphicViewerCanvasProps {
@@ -40,12 +40,7 @@ export function GraphicViewerCanvas({
   scrollKey,
   children,
 }: GraphicViewerCanvasProps) {
-  // Build a blob URL once per image blob (keyed by reference, not content).
-  const blobUrl = useMemo(() => (image ? bytesToUrl(image, 'image/png') : null), [image]);
-  useEffect(() => {
-    if (!blobUrl) return;
-    return () => URL.revokeObjectURL(blobUrl);
-  }, [blobUrl]);
+  const blobUrl = useObjectUrl(image, 'image/png');
 
   // Measure the PNG's natural pixel dimensions. Overlay projections are
   // expressed in this same pixel space, so anchoring layout to the measured
