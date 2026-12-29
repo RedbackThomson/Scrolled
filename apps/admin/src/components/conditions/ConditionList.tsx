@@ -86,12 +86,14 @@ function ConditionRow({
       : field.help;
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-muted-foreground w-[44px] text-right text-xs font-bold">{lead}</span>
+      <div className="flex items-center gap-1.5">
+        <span className="text-muted-foreground w-[44px] flex-none text-right text-xs font-bold">
+          {lead}
+        </span>
         {field.kind !== 'bool' && (
           <Select
             size="sm"
-            className="w-[210px]"
+            className="min-w-[110px] max-w-[210px] flex-1"
             aria-label="Field"
             value={value.field}
             onChange={(e) => onChange(newCondition(type, e.target.value))}
@@ -101,7 +103,7 @@ function ConditionRow({
         )}
         <Select
           size="sm"
-          className={field.kind === 'bool' ? 'w-[260px]' : 'w-[230px]'}
+          className="min-w-[110px] max-w-[260px] flex-1"
           aria-label="Test"
           value={value.op}
           onChange={(e) =>
@@ -117,7 +119,7 @@ function ConditionRow({
         {needsValue(value.op) && (
           <TextField
             size="sm"
-            className="w-[130px]"
+            className="w-[110px] flex-none"
             aria-label="Value"
             inputMode={field.kind === 'number' ? 'decimal' : undefined}
             placeholder={
@@ -135,8 +137,9 @@ function ConditionRow({
           />
         )}
         {field.kind === 'bool' && (
-          <span className="text-muted-foreground text-xs">({field.label})</span>
+          <span className="text-muted-foreground min-w-0 truncate text-xs">({field.label})</span>
         )}
+        <span className="flex-1" />
         <IconButton
           icon={X}
           label="Remove condition"

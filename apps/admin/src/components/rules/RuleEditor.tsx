@@ -14,6 +14,7 @@ import {
   Button,
   Callout,
   Chip,
+  IconButton,
   Panel,
   Select,
   Switch,
@@ -35,6 +36,7 @@ import { getAdmin } from '@/lib/client';
 import { choiceFor, setChoices, updateRule } from '@/lib/edits';
 import { newId, plural } from '@/lib/text';
 import { useApplied } from '@/lib/useApplied';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import { useDraft } from '@/stores/draft';
 import { useUi } from '@/stores/ui';
 import { ConditionList } from '@/components/conditions/ConditionList';
@@ -62,6 +64,9 @@ export function RuleEditor({ rule }: { rule: ContentRule }) {
   const [onlyDelta, setOnlyDelta] = useState(false);
   const [onlyNew, setOnlyNew] = useState(false);
   const def = CONTENT_TYPE_DEFS[rule.type];
+  // With the entry panel open beside a small window, labels would push the buttons onto a new line.
+  const small = useMediaQuery('(max-width: 1399px)');
+  const compact = small && ui.entry?.type === rule.type;
   const save = (next: ContentRule, coalesce?: string) =>
     change((f) => updateRule(f, next), coalesce);
 
@@ -113,12 +118,23 @@ export function RuleEditor({ rule }: { rule: ContentRule }) {
     ui.notify(kept ? 'Removed your choice' : `Kept ${row.name} visible`, true);
   };
 
+  const duplicate = () => {
+    const copy = { ...rule, id: newId('r'), name: `${rule.name} (copy)`, seen: undefined };
+    save(copy);
+    ui.set({ ruleId: copy.id });
+  };
+  const remove = () => {
+    change((f) => ({ ...f, rules: f.rules.filter((r) => r.id !== rule.id) }));
+    ui.set({ ruleId: null });
+    ui.notify(`Deleted “${rule.name}”`, true);
+  };
+
   return (
-    <div className="min-w-0 flex-1 overflow-auto px-6 py-5">
+    <div className="min-w-0 flex-1 overflow-auto px-6 py-5 max-[1280px]:px-4">
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <TextField
-            className="min-w-[240px] flex-1"
+            className="min-w-0 flex-1"
             inputClassName="font-display text-lg font-semibold"
             aria-label="Rule name"
             value={rule.name}
@@ -130,35 +146,27 @@ export function RuleEditor({ rule }: { rule: ContentRule }) {
             ariaLabel="Rule on or off"
           />
           <span className="w-6 text-xs font-bold">{rule.enabled ? 'On' : 'Off'}</span>
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={Copy}
-            onClick={() => {
-              const copy = {
-                ...rule,
-                id: newId('r'),
-                name: `${rule.name} (copy)`,
-                seen: undefined,
-              };
-              save(copy);
-              ui.set({ ruleId: copy.id });
-            }}
-          >
-            Duplicate
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={Trash2}
-            onClick={() => {
-              change((f) => ({ ...f, rules: f.rules.filter((r) => r.id !== rule.id) }));
-              ui.set({ ruleId: null });
-              ui.notify(`Deleted “${rule.name}”`, true);
-            }}
-          >
-            Delete
-          </Button>
+          {compact ? (
+            <>
+              <IconButton
+                icon={Copy}
+                label="Duplicate"
+                variant="ghost"
+                size={32}
+                onClick={duplicate}
+              />
+              <IconButton icon={Trash2} label="Delete" variant="ghost" size={32} onClick={remove} />
+            </>
+          ) : (
+            <>
+              <Button size="sm" variant="ghost" icon={Copy} onClick={duplicate}>
+                Duplicate
+              </Button>
+              <Button size="sm" variant="ghost" icon={Trash2} onClick={remove}>
+                Delete
+              </Button>
+            </>
+          )}
         </div>
 
         <Panel variant="rim" padding={16} gap={10}>
