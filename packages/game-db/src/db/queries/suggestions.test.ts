@@ -86,6 +86,41 @@ describe('training suggestions', () => {
     expect(got.map((m) => m.name)).toEqual(['Juicy', 'Steady']);
     expect(got[0]!.maps).toEqual([{ id: 100, name: 'Field' }]);
   });
+
+  function addMobs(mobs: [id: number, name: string, level: number, hp: number, exp: number][]) {
+    sql.exec(`INSERT OR IGNORE INTO maps (id, name, source_path) VALUES (100, 'Field', 'm')`);
+    for (const [id, name, level, hp, exp] of mobs) {
+      sql.exec(
+        `INSERT INTO mobs (id, name, source_path, level, hp, exp, is_boss) VALUES (?, ?, 'm', ?, ?, ?, 0)`,
+        [id, name, level, hp, exp],
+      );
+      sql.exec(`INSERT INTO map_mobs (map_id, mob_id, count) VALUES (100, ?, 1)`, [id]);
+    }
+  }
+  const ordinary = (n: number, level: number) =>
+    Array.from({ length: n }, (_, i): [number, string, number, number, number] => [
+      10 + i,
+      `Ordinary ${i}`,
+      level + (i % 3),
+      1000,
+      100 + i,
+    ]);
+
+  it('leaves out mobs that give far more EXP per HP than others near their level', () => {
+    addMobs([...ordinary(8, 33), [1, 'Event toy', 34, 10, 10], [2, 'Generous', 34, 200, 100]]);
+    const names = getTrainingSuggestions(sql, { minLevel: 29, maxLevel: 39, limit: 3 }).map(
+      (m) => m.name,
+    );
+    expect(names).toEqual(['Generous', 'Ordinary 7', 'Ordinary 6']);
+  });
+
+  it('keeps every mob when too few others sit near its level', () => {
+    addMobs([...ordinary(6, 33), [1, 'Event toy', 34, 10, 10]]);
+    const names = getTrainingSuggestions(sql, { minLevel: 29, maxLevel: 39, limit: 1 }).map(
+      (m) => m.name,
+    );
+    expect(names).toEqual(['Event toy']);
+  });
 });
 
 describe('world map areas', () => {

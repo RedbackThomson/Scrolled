@@ -130,32 +130,60 @@ export function getStartableQuestIds(sql: Sqlite, input: StartableQuestInput): n
 }
 
 /**
+ * Event and quest-only mobs give far more EXP per HP than mobs near their level;
+ * in real data they sit above 7x the median, ordinary mobs below 6x. With too
+ * few neighbours there is no median to trust, so the mob stays.
+ */
+const WEAK_MOB_RULE = { factor: 7, levelSpan: 5, minNeighbours: 8 } as const;
+
+function isOddlyWeak(
+  mob: { id: number; level: number; ratio: number },
+  pool: readonly { id: number; level: number; ratio: number }[],
+): boolean {
+  const near = pool
+    .filter((o) => o.id !== mob.id && Math.abs(o.level - mob.level) <= WEAK_MOB_RULE.levelSpan)
+    .map((o) => o.ratio)
+    .sort((a, b) => a - b);
+  if (near.length < WEAK_MOB_RULE.minNeighbours) return false;
+  const mid = near.length >> 1;
+  const median = near.length % 2 ? near[mid]! : (near[mid - 1]! + near[mid]!) / 2;
+  return mob.ratio > WEAK_MOB_RULE.factor * median;
+}
+
+/**
  * Mobs near the character's level that spawn somewhere known, best EXP per HP
- * first. Bosses are left out; mobs sharing a name keep their best entry.
+ * first. Bosses and oddly weak mobs are left out; mobs sharing a name keep
+ * their best entry.
  */
 export function getTrainingSuggestions(
   sql: Sqlite,
   input: TrainingSuggestionInput,
 ): TrainingSuggestion[] {
-  const rows = sql.selectObjects<{
-    id: number;
-    name: string;
-    level: number;
-    hp: number;
-    exp: number;
-  }>(
-    `SELECT m.id, m.name, m.level, m.hp, m.exp FROM mobs m
-     WHERE m.level BETWEEN ? AND ?
-       AND COALESCE(m.is_boss, 0) = 0
-       AND m.exp > 0 AND m.hp > 0
-       AND EXISTS (SELECT 1 FROM map_mobs mm WHERE mm.mob_id = m.id AND mm.count > 0)
-     ORDER BY CAST(m.exp AS REAL) / m.hp DESC, m.level DESC, m.id`,
-    [input.minLevel, input.maxLevel],
-  );
+  const span = WEAK_MOB_RULE.levelSpan;
+  const pool = sql
+    .selectObjects<{ id: number; name: string; level: number; hp: number; exp: number }>(
+      `SELECT m.id, m.name, m.level, m.hp, m.exp FROM mobs m
+       WHERE m.level BETWEEN ? AND ?
+         AND COALESCE(m.is_boss, 0) = 0
+         AND m.exp > 0 AND m.hp > 0
+         AND EXISTS (SELECT 1 FROM map_mobs mm WHERE mm.mob_id = m.id AND mm.count > 0)`,
+      [input.minLevel - span, input.maxLevel + span],
+    )
+    .map((r) => ({
+      id: Number(r.id),
+      name: r.name,
+      level: Number(r.level),
+      hp: Number(r.hp),
+      exp: Number(r.exp),
+      ratio: Number(r.exp) / Number(r.hp),
+    }));
+  const rows = pool
+    .filter((r) => r.level >= input.minLevel && r.level <= input.maxLevel)
+    .sort((a, b) => b.ratio - a.ratio || b.level - a.level || a.id - b.id);
   const seen = new Set<string>();
   const picked: TrainingSuggestion[] = [];
   for (const r of rows) {
-    if (seen.has(r.name)) continue;
+    if (seen.has(r.name) || isOddlyWeak(r, pool)) continue;
     seen.add(r.name);
     const maps = sql
       .selectObjects<{ id: number; name: string | null }>(
@@ -166,14 +194,7 @@ export function getTrainingSuggestions(
         [r.id],
       )
       .map((m) => ({ id: Number(m.id), name: m.name }));
-    picked.push({
-      id: Number(r.id),
-      name: r.name,
-      level: Number(r.level),
-      hp: Number(r.hp),
-      exp: Number(r.exp),
-      maps,
-    });
+    picked.push({ id: r.id, name: r.name, level: r.level, hp: r.hp, exp: r.exp, maps });
     if (picked.length >= input.limit) break;
   }
   return picked;
