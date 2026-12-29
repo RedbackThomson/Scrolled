@@ -77,7 +77,7 @@ export function CharacterHomeSection({ features }: { features: Features }) {
           </p>
         )}
         {panels.length > 0 && (
-          <div className="mt-3.5 grid gap-3.5 lg:grid-cols-[1.35fr_1fr]">{panels}</div>
+          <div className="mt-3.5 grid items-start gap-3.5 lg:grid-cols-[1.35fr_1fr]">{panels}</div>
         )}
       </div>
     </HomeSection>
