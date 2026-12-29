@@ -7,14 +7,14 @@ import {
   SuggestionList,
   type FacetBarChip,
   type FacetBarFacet,
+  useIsMobile,
+  usePopover,
+  useDebouncedValue,
+  PopoverPanel,
 } from '@scrolled/design';
 import type { ColumnFilter, FacetSource } from '@/db';
 import type { CollectionEntityType } from '@/db/user';
-import { useIsMobile } from '@/hooks/useIsMobile';
 import { useListChrome } from '@/stores/listChrome';
-import { usePopover } from '@/hooks/usePopover';
-import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { PopoverPanel } from '@/components/common/PopoverPanel';
 import type { FilterableCol } from './Filterable';
 import { FilterMenuContent } from './FilterMenu';
 import { FilterValuePanel } from './FilterValuePanel';

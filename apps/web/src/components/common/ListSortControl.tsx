@@ -1,7 +1,5 @@
 import { ArrowDown, ArrowDownUp, ArrowUp } from 'lucide-react';
-import { cn, Select } from '@scrolled/design';
-import { PopoverPanel } from '@/components/common/PopoverPanel';
-import { usePopover } from '@/hooks/usePopover';
+import { cn, Select, PopoverPanel, usePopover } from '@scrolled/design';
 import type { SortDir, SortState } from '@/hooks/useListSort';
 
 interface ListSortControlProps {

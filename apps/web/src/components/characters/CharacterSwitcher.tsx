@@ -10,12 +10,17 @@ import {
   UserRound,
   Users,
 } from 'lucide-react';
-import { cn, IconButton, PopoverItem, TextField } from '@scrolled/design';
-import { PopoverPanel } from '@/components/common/PopoverPanel';
+import {
+  cn,
+  IconButton,
+  PopoverItem,
+  TextField,
+  PopoverPanel,
+  useIsMobile,
+  usePopover,
+} from '@scrolled/design';
 import { CHARACTER_LIMIT_MESSAGE, MAX_CHARACTERS, type CharacterRecord } from '@/db/user';
 import { useActiveCharacter, useCharacterActions } from '@/hooks/useCharacters';
-import { useIsMobile } from '@/hooks/useIsMobile';
-import { usePopover } from '@/hooks/usePopover';
 import { useCharacterEditor } from '@/stores/characterEditor';
 import { CharacterMonogram } from './CharacterMonogram';
 import { useCharacterSummary } from './useCharacterSummary';

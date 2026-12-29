@@ -7,10 +7,10 @@ import {
   FullScreenSearchSection,
   SuggestionList,
   type FacetBarChip,
+  useDebouncedValue,
 } from '@scrolled/design';
 import { getDbClient, type ColumnFilter, type FacetSource } from '@/db';
 import type { CollectionEntityType } from '@/db/user';
-import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { EntityAvatar } from '@/components/entity-display/EntityAvatar';
 import { routeForEntity } from '@/lib/entityRoutes';
 import { countLabel } from '@scrolled/list-filters';

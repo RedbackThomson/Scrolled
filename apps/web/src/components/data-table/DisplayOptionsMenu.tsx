@@ -8,11 +8,9 @@
 
 import type { Table } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, Settings2 } from 'lucide-react';
-import { usePopover } from '@/hooks/usePopover';
-import { cn, Select } from '@scrolled/design';
+import { usePopover, cn, Select, PopoverPanel } from '@scrolled/design';
 import type { TableUrlState, TableUrlStatePatch, TableSortDir } from './useTableUrlState';
 import { toolbarIconButton } from './toolbarStyles';
-import { PopoverPanel } from '@/components/common/PopoverPanel';
 
 interface DisplayOptionsMenuProps<TData> {
   table: Table<TData>;

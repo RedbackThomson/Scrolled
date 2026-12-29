@@ -1,10 +1,12 @@
 import type { MouseEventHandler, ReactNode, Ref } from 'react';
 import { createPortal } from 'react-dom';
-import { BottomSheet, cn, Popover } from '@scrolled/design';
-import { useIsMobile } from '@/hooks/useIsMobile';
-import type { PopoverCoords } from '@/hooks/usePopover';
+import { cn } from '../../lib/cn';
+import { useIsMobile } from '../../lib/useIsMobile';
+import type { PopoverCoords } from '../../lib/usePopover';
+import { Popover } from './Popover';
+import { BottomSheet } from './Sheet';
 
-interface PopoverPanelProps {
+export interface PopoverPanelProps {
   /** Accessible name for the dialog. */
   label: string;
   onClose: () => void;

@@ -1,7 +1,6 @@
-import { Toast } from '@scrolled/design';
+import { Toast, useIsMobile } from '@scrolled/design';
 import { UpdatePrompt } from '@/components/common/UpdatePrompt';
 import { useToasts } from '@/stores/toasts';
-import { useIsMobile } from '@/hooks/useIsMobile';
 
 /** Bottom-right stack of transient confirmations and the update prompt (bottom-centre on mobile). */
 export function ToastHost() {

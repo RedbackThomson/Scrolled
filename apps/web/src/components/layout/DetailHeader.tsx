@@ -2,9 +2,8 @@ import type { ReactNode } from 'react';
 import type { EntityKind } from '@scrolled/game-db/db/types';
 import { SaveButton } from '@/components/collections/SaveButton';
 import { EntityAvatar } from '@/components/entity-display/EntityAvatar';
-import { useIsMobile } from '@/hooks/useIsMobile';
+import { useIsMobile, cn } from '@scrolled/design';
 import { useShowEntityIds } from '@/stores/showEntityIds';
-import { cn } from '@scrolled/design';
 
 interface DetailHeaderProps {
   entity: EntityKind;

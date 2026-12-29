@@ -18,7 +18,7 @@ import {
   SearchX,
   Trash2,
 } from 'lucide-react';
-import { Button, EmptyState, Panel, Skeleton } from '@scrolled/design';
+import { Button, EmptyState, Panel, Skeleton, cn } from '@scrolled/design';
 import {
   CollectionFormDialog,
   downloadJson,
@@ -45,7 +45,6 @@ import {
 } from '@/hooks/useCollections';
 import type { CollectionEntityType, CollectionGroup, CollectionMember } from '@/db/user';
 import { COLLECTION_ENTITY_TYPES } from '@/db/user';
-import { cn } from '@scrolled/design';
 import { appConfig } from '@/config';
 
 const EMPTY_MEMBERS: readonly CollectionMember[] = [];

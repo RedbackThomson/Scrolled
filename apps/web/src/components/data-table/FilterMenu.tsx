@@ -5,8 +5,14 @@
 
 import { useMemo, useState } from 'react';
 import { ArrowLeft, Filter } from 'lucide-react';
-import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@scrolled/design';
-import { useIsMobile } from '@/hooks/useIsMobile';
+import {
+  Command,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  useIsMobile,
+} from '@scrolled/design';
 import type { ColumnFilter, FacetSource } from '@/db';
 import type { FilterableCol } from './Filterable';
 import { FilterValuePanel } from './FilterValuePanel';

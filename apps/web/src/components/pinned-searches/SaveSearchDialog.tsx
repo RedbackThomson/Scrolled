@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { BottomSheet, Button, SlotTile, Switch, TextField } from '@scrolled/design';
-import { useIsMobile } from '@/hooks/useIsMobile';
+import { BottomSheet, Button, SlotTile, Switch, TextField, useIsMobile } from '@scrolled/design';
 import { useCreatePinnedSearch, useUpdatePinnedSearch } from '@/hooks/usePinnedSearches';
 import type { PinnedSearchRecord, SavedSearchScope } from '@/db/user';
 import { Modal } from '@/components/collections/Modal';

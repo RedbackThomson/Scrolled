@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { MapHoverCard } from '@/components/entity-links';
-import { HoverPopover, SlotTile } from '@scrolled/design';
+import { HoverPopover, SlotTile, cn } from '@scrolled/design';
 import type { PortalLayer } from '@scrolled/game-db/domain/portal-types';
 import type { MapPortalRecord } from '@/db';
-import { cn } from '@scrolled/design';
 import { NO_TARGET, PORTAL_LAYER_LABEL, PORTAL_LAYER_TILE } from './portalDisplay';
 import { sidebarRowClass } from './rowStyles';
 

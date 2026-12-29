@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bookmark, Pin, Plus, Upload } from 'lucide-react';
-import { Button, EmptyState, ErrorState, Skeleton } from '@scrolled/design';
+import { Button, EmptyState, ErrorState, Skeleton, cn } from '@scrolled/design';
 import {
   CollectionFormDialog,
   CollectionsImportDialog,
@@ -12,7 +12,6 @@ import {
 import { useCollectionsList } from '@/hooks/useCollections';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import type { CollectionRecord } from '@/db/user';
-import { cn } from '@scrolled/design';
 import { popIn } from '@/lib/popIn';
 
 export default function Collections() {

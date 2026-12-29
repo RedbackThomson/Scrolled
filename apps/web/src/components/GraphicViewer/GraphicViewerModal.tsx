@@ -1,8 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { List, Loader2 } from 'lucide-react';
 import { Modal } from '@/components/collections';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@scrolled/design';
-import { useIsMobile } from '@/hooks/useIsMobile';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, useIsMobile } from '@scrolled/design';
 import { GraphicViewerCanvas } from './GraphicViewerCanvas';
 import { GraphicViewerLayerControls } from './GraphicViewerLayerControls';
 import type { GraphicViewerView, LayerDescriptor, LayerVisibility } from './types';

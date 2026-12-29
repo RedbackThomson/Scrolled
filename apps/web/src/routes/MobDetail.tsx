@@ -14,7 +14,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { DetailHeader } from '@/components/layout/DetailHeader';
-import { Chip, InfoRow, SectionHeader, StatTile } from '@scrolled/design';
+import { Chip, InfoRow, SectionHeader, StatTile, useIsMobile } from '@scrolled/design';
 import { DetailListSection } from '@/components/layout/DetailListSection';
 import {
   DetailPageLayout,
@@ -43,7 +43,6 @@ import {
   MobComparisonSection,
 } from '@/components/entity-display/MobComparisonSection';
 import { useMobComparison } from '@/hooks/useMobComparison';
-import { useIsMobile } from '@/hooks/useIsMobile';
 import { GrindScoreCell, RowActionSpacer } from '@/components/entity-display/GrindScoreCell';
 import { useServerProfile } from '@/hooks/useServerProfile';
 import { inventoryCategoryOf } from '@scrolled/game-db/domain/itemCategory';

@@ -3,9 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useSyncStatus } from '@scrolled/sync-core/react';
-import { Button } from '@scrolled/design';
+import { Button, cn } from '@scrolled/design';
 import { getUserDbClient } from '@/db/user';
-import { cn } from '@scrolled/design';
 import { presentSyncStatus, formatLastSynced } from './syncPresentation';
 import { SyncResyncButton } from './SyncResyncButton';
 

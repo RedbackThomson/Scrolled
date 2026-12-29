@@ -9,7 +9,7 @@
 
 import { useState, type ChangeEvent } from 'react';
 import { AlertCircle, FileJson, Loader2, Upload } from 'lucide-react';
-import { Button } from '@scrolled/design';
+import { Button, cn } from '@scrolled/design';
 import { useImportJson } from '@/hooks/useCollections';
 import {
   collectionsExportSchema,
@@ -17,7 +17,6 @@ import {
   type ImportConflictMode,
   type ImportReport,
 } from '@/db/user/collectionsJson';
-import { cn } from '@scrolled/design';
 import { Modal } from './Modal';
 
 interface CollectionsImportDialogProps {

@@ -4,10 +4,9 @@ import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { AccountMenu } from '@/components/account/AccountMenu';
 import { CharacterSwitcher } from '@/components/characters/CharacterSwitcher';
 import { PaletteTrigger } from '@/components/command-palette/PaletteTrigger';
-import { cn, EdgeBlur, IconButton } from '@scrolled/design';
+import { cn, EdgeBlur, IconButton, useIsMobile } from '@scrolled/design';
 import { useSidebarLayout } from '@/stores/sidebarState';
 import { appConfig } from '@/config';
-import { useIsMobile } from '@/hooks/useIsMobile';
 import { useListChrome } from '@/stores/listChrome';
 
 const BAR_HEIGHT = 68;

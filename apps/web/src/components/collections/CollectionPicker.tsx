@@ -10,9 +10,16 @@
 // note inputs so a user can set "need 5x — drops from Zakum" in one place.
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { usePopover } from '@/hooks/usePopover';
+import {
+  usePopover,
+  CheckboxIndicator,
+  ConfettiBurst,
+  SearchPill,
+  TextField,
+  cn,
+  PopoverPanel,
+} from '@scrolled/design';
 import { BookmarkCheck, Check, Loader2, Plus } from 'lucide-react';
-import { CheckboxIndicator, ConfettiBurst, SearchPill, TextField } from '@scrolled/design';
 import { useMotionPrefs } from '@/hooks/useMotionPrefs';
 import { showToast } from '@/stores/toasts';
 import {
@@ -25,8 +32,6 @@ import {
   useUpdateMember,
 } from '@/hooks/useCollections';
 import type { CollectionEntityType, MembershipBadge } from '@/db/user';
-import { cn } from '@scrolled/design';
-import { PopoverPanel } from '@/components/common/PopoverPanel';
 import { CollectionFormDialog } from './CollectionFormDialog';
 import { resolveCollectionColor } from './colorRegistry';
 import { resolveCollectionIcon } from './iconRegistry';

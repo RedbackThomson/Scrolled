@@ -159,3 +159,9 @@ export { StatusDot, type StatusDotProps } from './components/feedback/StatusDot'
 
 export { Logo, type LogoProps } from './components/brand/Logo';
 export { Scrolly, type ScrollyProps } from './components/brand/Scrolly';
+
+export { useMediaQuery } from './lib/useMediaQuery';
+export { useIsMobile } from './lib/useIsMobile';
+export { useDebouncedValue } from './lib/useDebouncedValue';
+export { usePopover, type PopoverCoords, type UsePopoverOptions } from './lib/usePopover';
+export { PopoverPanel, type PopoverPanelProps } from './components/overlays/PopoverPanel';

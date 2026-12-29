@@ -3,10 +3,9 @@
 
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { HoverPopover } from '@scrolled/design';
+import { HoverPopover, cn } from '@scrolled/design';
 import { useMembership } from '@/hooks/useCollections';
 import type { CollectionEntityType, MembershipBadge } from '@/db/user';
-import { cn } from '@scrolled/design';
 import { resolveCollectionIcon } from './iconRegistry';
 import { resolveCollectionColor } from './colorRegistry';
 

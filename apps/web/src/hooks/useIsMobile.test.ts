@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useIsMobile } from './useIsMobile';
+import { useIsMobile } from '@scrolled/design';
 
 interface FakeMql {
   matches: boolean;

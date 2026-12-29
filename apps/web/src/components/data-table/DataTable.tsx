@@ -22,8 +22,14 @@ import {
   Select,
   SelectableSlot,
   Skeleton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  useIsMobile,
 } from '@scrolled/design';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@scrolled/design';
 import { DisplayOptionsMenu } from './DisplayOptionsMenu';
 import { ListFilterBar } from './ListFilterBar';
 import type { CharacterListScope } from '@/components/characters/characterFilters';
@@ -53,7 +59,6 @@ import type {
 import { useTableStatePersistence } from './useTableStatePersistence';
 import { getDbClient, type ColumnFilter, type FacetSource } from '@/db';
 import type { CollectionEntityType } from '@/db/user';
-import { useIsMobile } from '@/hooks/useIsMobile';
 
 const DEFAULT_PAGE_SIZES = [25, 50, 100] as const;
 const NO_FACETS: readonly FacetDef[] = [];

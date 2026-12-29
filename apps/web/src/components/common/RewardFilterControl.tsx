@@ -1,9 +1,7 @@
 import { Filter, X } from 'lucide-react';
-import { cn } from '@scrolled/design';
+import { cn, PopoverPanel, usePopover } from '@scrolled/design';
 import { ALL_EQUIP_CLASSES, type EquipClass } from '@scrolled/game-db/domain/equipJobs';
 import { useCharacterPreferences, type Gender } from '@/stores/characterPreferences';
-import { PopoverPanel } from '@/components/common/PopoverPanel';
-import { usePopover } from '@/hooks/usePopover';
 
 /**
  * Section-header filter control for quest rewards. Visually a sibling of

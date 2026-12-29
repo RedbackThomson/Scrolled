@@ -1,4 +1,4 @@
-import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useMediaQuery } from '@scrolled/design';
 import { useMotion, type Backdrop } from '@/stores/motion';
 
 export interface ResolvedMotionPrefs {

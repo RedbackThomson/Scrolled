@@ -1,7 +1,7 @@
 export { withSuggestion } from '@scrolled/list-filters';
 import { useMemo } from 'react';
 import type { ColumnFilter, FacetSource } from '@/db';
-import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useDebouncedValue } from '@scrolled/design';
 import type { FilterableCol } from './Filterable';
 import type { FacetDef } from '@scrolled/list-filters';
 import { buildParsers, filterHints, suggest, withSuggestion } from '@scrolled/list-filters';

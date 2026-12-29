@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pencil, Trash2, UserPlus } from 'lucide-react';
-import { AddTile, Button, Chip, Skeleton } from '@scrolled/design';
+import { AddTile, Button, Chip, Skeleton, cn } from '@scrolled/design';
 import { CharacterMonogram } from '@/components/characters/CharacterMonogram';
 import { DeleteCharacterDialog } from '@/components/characters/CharacterEditorHost';
 import { LevelStepper } from '@/components/characters/LevelStepper';
@@ -10,7 +10,6 @@ import { useActiveCharacter, useCharacterActions } from '@/hooks/useCharacters';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useDoneQuestCounts } from '@/hooks/useQuestTicks';
 import { useCharacterEditor } from '@/stores/characterEditor';
-import { cn } from '@scrolled/design';
 
 const STAT_LABELS = [
   ['str', 'STR'],

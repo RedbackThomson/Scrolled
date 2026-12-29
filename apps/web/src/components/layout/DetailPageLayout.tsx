@@ -10,9 +10,9 @@ import {
   Panel,
   SectionHeader,
   Skeleton,
+  useIsMobile,
 } from '@scrolled/design';
 import { appConfig } from '@/config';
-import { useIsMobile } from '@/hooks/useIsMobile';
 import { DetailTabs, type DetailTab } from './DetailTabs';
 import { partitionDetailChildren } from './partitionDetailChildren';
 

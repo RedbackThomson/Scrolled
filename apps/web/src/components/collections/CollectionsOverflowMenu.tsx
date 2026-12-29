@@ -3,8 +3,7 @@ import { Download, Loader2, MoreHorizontal, Upload } from 'lucide-react';
 import { CollectionsImportDialog } from './CollectionsImportDialog';
 import { downloadJson, todayStamp } from './download';
 import { useExportAllJson } from '@/hooks/useCollections';
-import { PopoverPanel } from '@/components/common/PopoverPanel';
-import { usePopover } from '@/hooks/usePopover';
+import { PopoverPanel, usePopover } from '@scrolled/design';
 
 interface Props {
   /** Whether the user has any collections — gates the Export action. */

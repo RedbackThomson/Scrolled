@@ -11,8 +11,7 @@
 // drops the override without writing, falling back to the DB default.
 
 import { ArrowDown, ArrowUp, Settings2 } from 'lucide-react';
-import { usePopover } from '@/hooks/usePopover';
-import { cn, Select } from '@scrolled/design';
+import { usePopover, cn, Select, PopoverPanel } from '@scrolled/design';
 import { useSetDisplayOptions } from '@/hooks/useCollections';
 import { useCollectionDisplay } from '@/stores/useCollectionDisplay';
 import type {
@@ -21,7 +20,6 @@ import type {
   CollectionSortDir,
   CollectionSortKey,
 } from '@/db/user';
-import { PopoverPanel } from '@/components/common/PopoverPanel';
 
 interface CollectionDisplayOptionsMenuProps {
   collection: CollectionRecord;

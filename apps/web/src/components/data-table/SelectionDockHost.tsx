@@ -1,10 +1,8 @@
 import { useState } from 'react';
-import { SelectionDock } from '@scrolled/design';
+import { SelectionDock, usePopover, PopoverPanel } from '@scrolled/design';
 import type { CollectionEntityType, CollectionGroup, CollectionRecord, EntityRef } from '@/db/user';
-import { usePopover } from '@/hooks/usePopover';
 import { useBulkAddMembers, useRemovePlacements } from '@/hooks/useCollections';
 import { showToast } from '@/stores/toasts';
-import { PopoverPanel } from '@/components/common/PopoverPanel';
 import { CollectionDestinationPicker } from '@/components/collections/CollectionDestinationPicker';
 import { CollectionFormDialog } from '@/components/collections/CollectionFormDialog';
 import { CollectionDestinationSheet } from '@/components/collections/CollectionDestinationSheet';

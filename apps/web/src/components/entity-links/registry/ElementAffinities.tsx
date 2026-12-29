@@ -1,12 +1,11 @@
 import { Shield, ShieldCheck, Target, type LucideIcon } from 'lucide-react';
-import { ElementChip, type ElementKey } from '@scrolled/design';
+import { ElementChip, type ElementKey, cn } from '@scrolled/design';
 import { elementsByStatus } from '@scrolled/game-db/domain/mobElements';
 import {
   ELEMENT_AFFINITY_STATUSES,
   ELEMENT_GROUP_LABELS,
   ELEMENT_STATUS_ON_DARK_CLASSES,
 } from '@/components/entity-display/mobElementsDisplay';
-import { cn } from '@scrolled/design';
 
 const ICONS: Record<(typeof ELEMENT_AFFINITY_STATUSES)[number], LucideIcon> = {
   weak: Target,
