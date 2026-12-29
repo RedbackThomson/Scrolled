@@ -26,7 +26,7 @@ import {
 import { EntityIcon } from '@/components/entity-display/EntityIcon';
 import { EntityRow } from '@/components/entity-display/EntityRow';
 import { SpawnPointUnknown } from '@/components/entity-display/SpawnPointUnknown';
-import { GrindScoreBadge } from '@/components/entity-display/GrindScoreBadge';
+import { GrindScoreGauge } from '@/components/entity-display/GrindScoreGauge';
 import { useServerProfile } from '@/hooks/useServerProfile';
 import { ListSortControl } from '@/components/common/ListSortControl';
 import { Button, Chip, InfoRow, SlotTile } from '@scrolled/design';
@@ -469,7 +469,7 @@ export default function MapDetail() {
                   }
                   trailing={
                     <>
-                      {mob.grind && <GrindScoreBadge score={mob.grind} />}
+                      {mob.grind && <GrindScoreGauge score={mob.grind} />}
                       {mob.count === null && <SpawnPointUnknown />}
                       {m.minimapPath && mob.count !== null && (
                         <button

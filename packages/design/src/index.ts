@@ -132,7 +132,7 @@ export {
   type ChartLegendProps,
 } from './components/data/ChartLegend';
 export { VerdictCard, type VerdictCardProps } from './components/data/VerdictCard';
-export { ScoreBadge, type ScoreBadgeProps } from './components/data/ScoreBadge';
+export { ScoreGauge, type ScoreGaugeProps } from './components/data/ScoreGauge';
 export {
   ScoreBreakdown,
   type ScoreBreakdownProps,

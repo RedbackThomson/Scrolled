@@ -44,7 +44,7 @@ import {
 } from '@/components/entity-display/MobComparisonSection';
 import { useMobComparison } from '@/hooks/useMobComparison';
 import { useIsMobile } from '@/hooks/useIsMobile';
-import { GrindScoreBadge } from '@/components/entity-display/GrindScoreBadge';
+import { GrindScoreGauge } from '@/components/entity-display/GrindScoreGauge';
 import { useServerProfile } from '@/hooks/useServerProfile';
 import { inventoryCategoryOf } from '@scrolled/game-db/domain/itemCategory';
 
@@ -315,7 +315,7 @@ export default function MobDetail() {
               meta={mp.spawnCount !== null && mp.spawnCount > 0 ? `×${mp.spawnCount}` : undefined}
               trailing={
                 <>
-                  {mp.grind && <GrindScoreBadge score={mp.grind} />}
+                  {mp.grind && <GrindScoreGauge score={mp.grind} />}
                   {mp.spawnCount === null && <SpawnPointUnknown />}
                   {mp.minimapPath && mp.spawnCount !== null && (
                     <Link
