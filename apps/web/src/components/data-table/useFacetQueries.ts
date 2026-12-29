@@ -30,6 +30,7 @@ export function useColumnHistogram(
   columnId: string,
   filters: Record<string, ColumnFilter>,
   bins = HISTOGRAM_BINS,
+  enabled = true,
 ) {
   const client = useMemo(() => getDbClient(), []);
   const others = useMemo(() => withoutColumn(filters, columnId), [filters, columnId]);
@@ -37,6 +38,7 @@ export function useColumnHistogram(
   return useQuery({
     queryKey: ['db', 'facets', 'histogram', source, columnId, bins, others, context],
     queryFn: () => client.columnHistogram(source, columnId, bins, others, context),
+    enabled,
   });
 }
 

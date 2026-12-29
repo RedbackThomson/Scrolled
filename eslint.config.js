@@ -239,9 +239,10 @@ export default tseslint.config(
     },
   },
 
-  // @scrolled/design is the shared component library: React-aware, but a leaf
-  // among @scrolled/* so both apps can consume it without dragging in
-  // app-specific machinery.
+  // @scrolled/design is the shared component library: React-aware, and apart
+  // from list-filters (itself a leaf of filter types and pure helpers) it
+  // imports no other @scrolled/* package, so both apps can consume it without
+  // dragging in app-specific machinery.
   {
     files: ['packages/design/**/*.{ts,tsx}'],
     plugins: { '@typescript-eslint': tseslint.plugin },
@@ -251,9 +252,9 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['@scrolled/*'],
+              group: ['@scrolled/*', '!@scrolled/list-filters'],
               message:
-                '@scrolled/design is a leaf component-library package — it must not import other @scrolled/* packages. See docs/data_boundaries.md.',
+                '@scrolled/design is a leaf component-library package — it may import only @scrolled/list-filters among @scrolled/* packages. See docs/data_boundaries.md.',
             },
           ],
         },

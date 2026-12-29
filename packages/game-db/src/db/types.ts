@@ -3,6 +3,8 @@
 // These cross the worker boundary, so they must be structured-cloneable.
 // Domain types here mirror the SQL schema 1:1.
 
+import type { ColumnFilter, ColumnHistogram } from '@scrolled/list-filters';
+
 import type { ClassWeaponFacts } from '../domain/classWeapons';
 import type { MobComparison, MobComparisonMetric } from '../domain/mobComparison';
 
@@ -1118,7 +1120,6 @@ export interface PageResult<T> {
  *   collapses to an exact equality.
  */
 export type { ColumnFilter, StringFilterMode } from '@scrolled/list-filters';
-import type { ColumnFilter } from '@scrolled/list-filters';
 
 /** What some filters need beyond the game data, e.g. a quest list's progress filters. */
 export interface FilterContext {
@@ -1514,13 +1515,7 @@ export type FacetSource =
   | 'questChain'
   | 'skill';
 
-/** Row counts of a number column in equal-width bins starting at `min`. */
-export interface ColumnHistogram {
-  min: number;
-  max: number;
-  binWidth: number;
-  bins: number[];
-}
+export type { ColumnHistogram } from '@scrolled/list-filters';
 
 /** Aggregate row for level-banded histograms. `band` is the lower bound of
  *  the band; e.g. `band: 10` with `bandSize: 10` covers levels 10..19. */

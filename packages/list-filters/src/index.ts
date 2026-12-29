@@ -1,6 +1,7 @@
 export type {
   BooleanFilterLabels,
   ColumnFilter,
+  ColumnHistogram,
   FilterType,
   FilterableCol,
   StringFilterMode,

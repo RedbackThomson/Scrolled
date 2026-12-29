@@ -352,6 +352,9 @@ importers:
       '@radix-ui/react-dialog':
         specifier: ^1.1.15
         version: 1.1.15(@types/react-dom@18.3.7(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@scrolled/list-filters':
+        specifier: workspace:*
+        version: link:../list-filters
       clsx:
         specifier: ^2.1.1
         version: 2.1.1

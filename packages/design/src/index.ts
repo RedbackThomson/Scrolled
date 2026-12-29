@@ -165,3 +165,8 @@ export { useIsMobile } from './lib/useIsMobile';
 export { useDebouncedValue } from './lib/useDebouncedValue';
 export { usePopover, type PopoverCoords, type UsePopoverOptions } from './lib/usePopover';
 export { PopoverPanel, type PopoverPanelProps } from './components/overlays/PopoverPanel';
+export {
+  FilterValuePanel,
+  type FilterValueCounts,
+  type FilterValuePanelProps,
+} from './components/data/FilterValuePanel';

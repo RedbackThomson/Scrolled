@@ -28,3 +28,11 @@ export interface FilterableCol {
   enumLabel?: (value: string) => string;
   booleanLabels?: BooleanFilterLabels;
 }
+
+/** Row counts of a number column in equal-width bins starting at `min`. */
+export interface ColumnHistogram {
+  min: number;
+  max: number;
+  binWidth: number;
+  bins: number[];
+}

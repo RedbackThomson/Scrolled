@@ -69,7 +69,8 @@ extraction hooks). UI/display code never reaches into the write path.
                                 DCE'd from self-hosted bundles
 @scrolled/design         leaf — redesign component library: React components on
                                 CSS-variable tokens, self-hosted fonts, Storybook.
-                                No @scrolled/* imports, so web and navigator share it
+                                Imports only list-filters among @scrolled/*, so
+                                every app shares it
 apps/web  → deps: game-db (display), extractor (in-browser extraction),
                   dataset-client/-core/-repository, config, wz, mcp-protocol, design,
                   identity-core (display), identity-cloud (bootstrap only),
