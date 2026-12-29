@@ -23,6 +23,34 @@ export interface ExtractQuestsResult {
 }
 
 /**
+ * `Check.img/<id>/0/job` lists the job ids that may start the quest. A bare
+ * scalar is read as a single job id. Null when the node is absent or empty.
+ */
+export async function readJobList(source: GameDataSource, path: string): Promise<number[] | null> {
+  const node = await source.getNode(path);
+  if (!node) return null;
+  const values = node.hasChildren
+    ? (await source.listChildren(path)).map((c) => scalarToNumber(c.scalar))
+    : [scalarToNumber(node.scalar)];
+  const jobs = [...new Set(values.filter((v): v is number => v !== null))];
+  return jobs.length > 0 ? jobs : null;
+}
+
+/**
+ * Quest start/end dates are `YYYYMMDDHH` (sometimes with minutes appended).
+ * Returns `YYYY-MM-DDTHH:mm`, or null for anything else.
+ */
+export function parseQuestDate(scalar: string | number | null | undefined): string | null {
+  if (scalar === null || scalar === undefined) return null;
+  const m = String(scalar)
+    .trim()
+    .match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})?$/);
+  if (!m) return null;
+  const [, y, mo, d, h, mi] = m;
+  return `${y}-${mo}-${d}T${h}:${mi ?? '00'}`;
+}
+
+/**
  * Walk `Quest.wz` and emit normalized quest records.
  *
  * Source layout (v83 GMS / MapleRoyals):
@@ -124,17 +152,19 @@ export async function extractQuests(
 
     // -- Check.img/<id>/0 (start) ---------------------------------------
     const startPath = `${entry.fullPath}/0`;
-    const [startNpcN, lvMinN, jobN] = await Promise.all([
-      pathToNumber(source, `${startPath}/npc`),
-      pathToNumber(source, `${startPath}/lvmin`),
-      pathToNumber(source, `${startPath}/job`),
-    ]);
+    const [startNpcN, lvMinN, lvMaxN, intervalN, startNode, endNode, requiredJobs] =
+      await Promise.all([
+        pathToNumber(source, `${startPath}/npc`),
+        pathToNumber(source, `${startPath}/lvmin`),
+        pathToNumber(source, `${startPath}/lvmax`),
+        pathToNumber(source, `${startPath}/interval`),
+        source.getNode(`${startPath}/start`),
+        source.getNode(`${startPath}/end`),
+        readJobList(source, `${startPath}/job`),
+      ]);
     await collectQuestPrereqs(source, `${startPath}/quest`, id, requirements);
     if (lvMinN !== null) {
       requirements.push({ questId: id, kind: 'level', targetId: null, amount: lvMinN });
-    }
-    if (jobN !== null && jobN > 0) {
-      requirements.push({ questId: id, kind: 'job', targetId: null, amount: jobN });
     }
 
     // -- Check.img/<id>/1 (completion) ----------------------------------
@@ -143,8 +173,12 @@ export async function extractQuests(
     await collectItemReqs(source, `${endPath}/item`, id, requirements);
     await collectMobReqs(source, `${endPath}/mob`, id, requirements);
 
-    // Absence of the attribute is what marks the quest as not repeatable.
-    const repeatWait = await pathToNumber(source, `Quest.wz/QuestInfo.img/${id}/repeatWait`);
+    // Any `interval` (minutes) makes a quest repeatable, including 0 for no
+    // wait. Some dumps keep a `repeatWait` in QuestInfo instead.
+    const repeatWait =
+      intervalN !== null
+        ? intervalN * 60
+        : await pathToNumber(source, `Quest.wz/QuestInfo.img/${id}/repeatWait`);
 
     // -- Act.img/<id>/1 (completion rewards) ----------------------------
     const actEndPath = `Quest.wz/Act.img/${id}/1`;
@@ -186,8 +220,11 @@ export async function extractQuests(
       startNpcId: startNpcN,
       endNpcId: endNpcN,
       requiredLevel: lvMinN,
-      requiredJob: jobN !== null && jobN > 0 ? jobN : null,
+      maxLevel: lvMaxN,
+      requiredJobs,
       repeatWait,
+      availableFrom: parseQuestDate(startNode?.scalar),
+      availableUntil: parseQuestDate(endNode?.scalar),
       rewardExp: expN ?? 0,
       rewardMeso: mesoN ?? 0,
       rewardFame: fameN ?? 0,

@@ -164,10 +164,56 @@ describe('extractMobs', () => {
     ]);
   });
 
+  it('reads the monster book map list separately from drops', async () => {
+    // 300000 lists two maps (one as a string scalar) and a junk entry;
+    // 300001 has a book entry with rewards but no map list, as older dumps do.
+    const source = makeSource(
+      {
+        'Mob.wz': [
+          { name: '0300000.img', fullPath: 'Mob.wz/0300000.img', kind: 'image', hasChildren: true },
+          { name: '0300001.img', fullPath: 'Mob.wz/0300001.img', kind: 'image', hasChildren: true },
+        ],
+        'String.wz/MonsterBook.img/300000/map': [
+          leaf('0', '', 100000000),
+          leaf('1', '', '101000000'),
+          leaf('2', '', 'not a map'),
+        ],
+        'String.wz/MonsterBook.img/300001/reward': [leaf('0', '', 2000004)],
+      },
+      {
+        'String.wz/Mob.img/300000/name': {
+          name: 'name',
+          fullPath: '',
+          kind: 'property',
+          propertyKind: 'string',
+          hasChildren: false,
+          scalar: 'Pianist',
+        },
+        'String.wz/Mob.img/300001/name': {
+          name: 'name',
+          fullPath: '',
+          kind: 'property',
+          propertyKind: 'string',
+          hasChildren: false,
+          scalar: 'Drummer',
+        },
+      },
+    );
+
+    const result = await extractMobs(source);
+
+    expect(result.bookMaps).toEqual([
+      { mobId: 300000, mapId: 100000000 },
+      { mobId: 300000, mapId: 101000000 },
+    ]);
+    expect(result.drops).toEqual([{ mobId: 300001, itemId: 2000004 }]);
+  });
+
   it('returns an empty drops array when Mob.wz is absent', async () => {
     const source = makeSource({ 'Mob.wz': [] }, {});
     const result = await extractMobs(source);
     expect(result.mobs).toEqual([]);
     expect(result.drops).toEqual([]);
+    expect(result.bookMaps).toEqual([]);
   });
 });

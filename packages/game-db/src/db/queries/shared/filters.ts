@@ -22,7 +22,7 @@ import type { ColumnFilter } from '../../types';
  */
 export interface FilterSpec {
   col: string;
-  type: 'string' | 'number' | 'classMask' | 'elementStatus' | 'presence';
+  type: 'string' | 'number' | 'classMask' | 'elementStatus' | 'presence' | 'jsonNumberList';
   /**
    * For `elementStatus` columns: which status against the chosen element
    * the filter should match (`weak` / `resistant` / `immune`). The DB
@@ -122,6 +122,7 @@ export const QUEST_FILTER: Record<string, FilterSpec> = {
   name: { col: 'name', type: 'string' },
   parent: { col: 'parent', type: 'string' },
   requiredLevel: { col: 'required_level', type: 'number' },
+  requiredJobs: { col: 'required_jobs_json', type: 'jsonNumberList' },
   repeatable: { col: 'repeat_wait', type: 'presence' },
   rewardExp: { col: 'reward_exp', type: 'number' },
   rewardMeso: { col: 'reward_meso', type: 'number' },
@@ -204,6 +205,13 @@ export function applyFilters(
       if (numeric.length === 0) continue;
       const placeholders = numeric.map(() => '?').join(', ');
       where.push(`${spec.col} IN (${placeholders})`);
+      params.push(...numeric);
+    } else if (spec.type === 'jsonNumberList' && filter.kind === 'enum') {
+      // Matches rows whose JSON array holds any of the chosen numbers.
+      const numeric = filter.values.map((v) => Number(v)).filter((n) => Number.isFinite(n));
+      if (numeric.length === 0) continue;
+      const placeholders = numeric.map(() => '?').join(', ');
+      where.push(`EXISTS (SELECT 1 FROM json_each(${spec.col}) WHERE value IN (${placeholders}))`);
       params.push(...numeric);
     } else if (spec.type === 'presence' && filter.kind === 'range') {
       // Boolean picker writes {min:max:1} for present, {min:max:0} for absent.

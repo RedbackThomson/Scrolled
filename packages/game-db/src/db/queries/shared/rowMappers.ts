@@ -127,6 +127,7 @@ export interface NpcRow extends Row {
   icon_path: string | null;
   icon_data: Uint8Array | null;
   source_path: string;
+  placeholder_name: number;
 }
 
 export interface MapRow extends Row {
@@ -156,8 +157,11 @@ export interface QuestRow extends Row {
   start_npc_id: number | null;
   end_npc_id: number | null;
   required_level: number | null;
-  required_job: number | null;
+  max_level: number | null;
+  required_jobs_json: string | null;
   repeat_wait: number | null;
+  available_from: string | null;
+  available_until: string | null;
   reward_exp: number | null;
   reward_meso: number | null;
   reward_fame: number | null;
@@ -235,6 +239,7 @@ export function rowToNpc(r: NpcRow): NpcRecord {
     iconPath: r.icon_path,
     iconData: r.icon_data,
     sourcePath: r.source_path,
+    placeholderName: r.placeholder_name === 1,
   };
 }
 
@@ -259,6 +264,12 @@ export function rowToMap(r: MapRow): MapRecord {
   };
 }
 
+function parseJobList(json: string | null): number[] | null {
+  if (json === null) return null;
+  const parsed: unknown = JSON.parse(json);
+  return Array.isArray(parsed) ? parsed.filter((v): v is number => typeof v === 'number') : null;
+}
+
 export function rowToQuest(r: QuestRow): QuestRecord {
   return {
     id: r.id,
@@ -268,8 +279,11 @@ export function rowToQuest(r: QuestRow): QuestRecord {
     startNpcId: r.start_npc_id,
     endNpcId: r.end_npc_id,
     requiredLevel: r.required_level,
-    requiredJob: r.required_job,
+    maxLevel: r.max_level,
+    requiredJobs: parseJobList(r.required_jobs_json),
     repeatWait: r.repeat_wait,
+    availableFrom: r.available_from,
+    availableUntil: r.available_until,
     rewardExp: r.reward_exp,
     rewardMeso: r.reward_meso,
     rewardFame: r.reward_fame,

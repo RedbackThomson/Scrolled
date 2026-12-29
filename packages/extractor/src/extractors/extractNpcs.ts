@@ -1,5 +1,6 @@
 import type { GameDataSource } from '../parser';
 import type { NpcRecord } from '@scrolled/game-db/db';
+import { placeholderNpcName } from '@scrolled/game-db/db';
 import { createLogger } from '@scrolled/game-db/lib/logger';
 import type { ProgressFn } from '@scrolled/game-db/lib/progress';
 import { pickSprite } from './sprites';
@@ -58,20 +59,17 @@ export async function extractNpcs(
       detail: `${img.name}`,
     });
 
+    // Unnamed NPCs are kept under a fallback name; the post-extraction pass
+    // drops the ones no map or quest references.
     const entry = strings.get(id);
     const name = entry?.name ?? null;
-    if (!name) {
-      skipped.push({ reason: 'no localized name', path: img.fullPath });
-      log.warn('missing npc string', { id, sourcePath: img.fullPath });
-      processed += 1;
-      continue;
-    }
 
     const { iconPath, iconData } = await pickSprite(source, img.fullPath, NPC_SPRITE_CANDIDATES);
 
     npcs.push({
       id,
-      name,
+      name: name ?? placeholderNpcName(id),
+      placeholderName: !name,
       description: entry?.raw.func != null ? unescapeWzString(entry.raw.func) : null,
       iconPath,
       iconData,

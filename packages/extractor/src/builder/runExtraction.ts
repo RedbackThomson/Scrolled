@@ -136,7 +136,7 @@ export async function runExtraction(
   try {
     stage('Extracting NPCs');
     const r = await storeNpcs(db, await extractNpcs(source, { onProgress }));
-    tracker.ran('npc', r.rows, r.skipped);
+    tracker.ran('npc', r.rows, r.skipped, r.placeholderNames);
     skippedTotal += r.skipped;
   } catch (err) {
     tracker.failed('npc', err);
@@ -192,6 +192,14 @@ export async function runExtraction(
   } catch (err) {
     tracker.failed('skill', err);
     throw err;
+  }
+
+  // Needs NPCs, maps and quests stored. Always run.
+  try {
+    stage('Reconciling NPC placeholders');
+    await db.reconcilePlaceholderNpcs();
+  } catch (err) {
+    log.error('npc placeholder reconcile failed', describeError(err));
   }
 
   // Quest chains are a pure DB derivation, not an extraction. Always run.

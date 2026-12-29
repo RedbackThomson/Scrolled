@@ -46,6 +46,8 @@ import { useFeatures } from '@/hooks/useFeatures';
 import { useShowEntityIds } from '@/stores/showEntityIds';
 import { useCharacterPreferences } from '@/stores/characterPreferences';
 import { formatDurationSeconds } from '@/lib/duration';
+import { formatQuestDate, formatRepeatWait } from '@/lib/questTiming';
+import { QuestJobList } from '@/components/entity-display/QuestJobList';
 import { parseRewardJob, formatEquipJobs, isAnyClass } from '@scrolled/game-db/domain/equipJobs';
 import { filterGroupedRewards, groupItemRewards, type GroupedItemReward } from '@/lib/questRewards';
 
@@ -179,16 +181,26 @@ export default function QuestDetail() {
             {showIds && <InfoRow label="ID" value={String(q.id)} mono />}
             <InfoRow label="Area" value={q.parent ?? '—'} />
             {q.repeatWait !== null && (
-              <InfoRow label="Repeatable" value={`every ${formatDurationSeconds(q.repeatWait)}`} />
+              <InfoRow label="Repeatable" value={formatRepeatWait(q.repeatWait)} />
+            )}
+            {q.availableFrom && (
+              <InfoRow label="Available from" value={formatQuestDate(q.availableFrom)} />
+            )}
+            {q.availableUntil && (
+              <InfoRow label="Available until" value={formatQuestDate(q.availableUntil)} />
             )}
           </InfoSection>
-          {(q.requiredLevel !== null || q.requiredJob !== null) && (
+          {(q.requiredLevel !== null || q.maxLevel !== null || q.requiredJobs !== null) && (
             <InfoSection title="Requirements">
               {q.requiredLevel !== null && (
                 <InfoRow label="Req. level" value={String(q.requiredLevel)} />
               )}
-              {q.requiredJob !== null && (
-                <InfoRow label="Req. job" value={`bitfield ${q.requiredJob}`} />
+              {q.maxLevel !== null && <InfoRow label="Max level" value={String(q.maxLevel)} />}
+              {q.requiredJobs !== null && (
+                <InfoRow
+                  label={q.requiredJobs.length === 1 ? 'Job' : 'Jobs'}
+                  value={<QuestJobList jobIds={q.requiredJobs} />}
+                />
               )}
             </InfoSection>
           )}

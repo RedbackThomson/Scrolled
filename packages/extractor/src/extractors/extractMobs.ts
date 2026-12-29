@@ -1,6 +1,6 @@
 import type { GameDataSource } from '../parser';
-import { pathToNumber } from './wzCoerce';
-import type { MobDropRecord, MobRecord } from '@scrolled/game-db/db';
+import { pathToNumber, scalarToNumber } from './wzCoerce';
+import type { MobBookMapRecord, MobDropRecord, MobRecord } from '@scrolled/game-db/db';
 import { createLogger } from '@scrolled/game-db/lib/logger';
 import type { ProgressFn } from '@scrolled/game-db/lib/progress';
 import { pickSprite } from './sprites';
@@ -19,6 +19,8 @@ export interface ExtractMobsResult {
   mobs: MobRecord[];
   /** Possible drops per mob from `String.wz/MonsterBook.img/<id>/reward`. */
   drops: MobDropRecord[];
+  /** Maps the monster book lists per mob, from `String.wz/MonsterBook.img/<id>/map`. */
+  bookMaps: MobBookMapRecord[];
   skipped: { reason: string; path: string }[];
 }
 
@@ -36,12 +38,13 @@ export async function extractMobs(
 ): Promise<ExtractMobsResult> {
   const mobs: MobRecord[] = [];
   const drops: MobDropRecord[] = [];
+  const bookMaps: MobBookMapRecord[] = [];
   const skipped: { reason: string; path: string }[] = [];
 
   const root = await source.listChildren('Mob.wz');
   if (root.length === 0) {
     log.debug('Mob.wz absent or empty');
-    return { mobs, drops, skipped };
+    return { mobs, drops, bookMaps, skipped };
   }
 
   // Discovery — each child of Mob.wz is a `<id>.img`.
@@ -119,6 +122,12 @@ export async function extractMobs(
       }
     }
 
+    const mapChildren = await source.listChildren(`String.wz/MonsterBook.img/${id}/map`);
+    for (const c of mapChildren) {
+      const mapId = scalarToNumber(c.scalar);
+      if (mapId !== null && mapId >= 0) bookMaps.push({ mobId: id, mapId });
+    }
+
     processed += 1;
   }
 
@@ -126,7 +135,8 @@ export async function extractMobs(
   log.info('extraction complete', {
     count: mobs.length,
     drops: drops.length,
+    bookMaps: bookMaps.length,
     skipped: skipped.length,
   });
-  return { mobs, drops, skipped };
+  return { mobs, drops, bookMaps, skipped };
 }

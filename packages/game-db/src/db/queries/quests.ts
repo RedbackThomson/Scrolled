@@ -26,9 +26,10 @@ export function upsertQuests(sql: Sqlite, quests: QuestRecord[]): number {
       sql.exec(
         `INSERT INTO quests (
           id, name, parent, description, start_npc_id, end_npc_id,
-          required_level, required_job, repeat_wait,
+          required_level, max_level, required_jobs_json, repeat_wait,
+          available_from, available_until,
           reward_exp, reward_meso, reward_fame, source_path
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           name           = excluded.name,
           parent         = excluded.parent,
@@ -36,8 +37,11 @@ export function upsertQuests(sql: Sqlite, quests: QuestRecord[]): number {
           start_npc_id   = excluded.start_npc_id,
           end_npc_id     = excluded.end_npc_id,
           required_level = excluded.required_level,
-          required_job   = excluded.required_job,
+          max_level      = excluded.max_level,
+          required_jobs_json = excluded.required_jobs_json,
           repeat_wait    = excluded.repeat_wait,
+          available_from = excluded.available_from,
+          available_until = excluded.available_until,
           reward_exp     = excluded.reward_exp,
           reward_meso    = excluded.reward_meso,
           reward_fame    = excluded.reward_fame,
@@ -50,8 +54,11 @@ export function upsertQuests(sql: Sqlite, quests: QuestRecord[]): number {
           q.startNpcId,
           q.endNpcId,
           q.requiredLevel,
-          q.requiredJob,
+          q.maxLevel,
+          q.requiredJobs === null ? null : JSON.stringify(q.requiredJobs),
           q.repeatWait,
+          q.availableFrom,
+          q.availableUntil,
           q.rewardExp,
           q.rewardMeso,
           q.rewardFame,

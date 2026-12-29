@@ -60,12 +60,17 @@ export async function storeEquips(db: GameDatabase, r: ExtractEquipsResult): Pro
 export async function storeMobs(db: GameDatabase, r: ExtractMobsResult): Promise<StoredCounts> {
   const rows = r.mobs.length > 0 ? await db.upsertMobs(r.mobs) : 0;
   if (r.drops.length > 0) await db.replaceMobDrops(r.drops);
+  if (r.bookMaps.length > 0) await db.replaceMobBookMaps(r.bookMaps);
   return { rows, skipped: r.skipped.length, placeholderNames: 0 };
 }
 
 export async function storeNpcs(db: GameDatabase, r: ExtractNpcsResult): Promise<StoredCounts> {
   const rows = r.npcs.length > 0 ? await db.upsertNpcs(r.npcs) : 0;
-  return { rows, skipped: r.skipped.length, placeholderNames: 0 };
+  return {
+    rows,
+    skipped: r.skipped.length,
+    placeholderNames: r.npcs.filter((n) => n.placeholderName).length,
+  };
 }
 
 export async function storeMaps(db: GameDatabase, r: ExtractMapsResult): Promise<StoredCounts> {

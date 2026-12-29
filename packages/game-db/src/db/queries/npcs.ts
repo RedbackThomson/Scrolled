@@ -14,19 +14,66 @@ export function upsertNpcs(sql: Sqlite, npcs: NpcRecord[]): number {
   sql.transaction(() => {
     for (const n of npcs) {
       sql.exec(
-        `INSERT INTO npcs (id, name, description, icon_path, icon_data, source_path)
-         VALUES (?, ?, ?, ?, ?, ?)
+        `INSERT INTO npcs (id, name, description, icon_path, icon_data, source_path, placeholder_name)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            name        = excluded.name,
            description = excluded.description,
            icon_path   = excluded.icon_path,
            icon_data   = COALESCE(excluded.icon_data, npcs.icon_data),
-           source_path = excluded.source_path`,
-        [n.id, n.name, n.description, n.iconPath, n.iconData, n.sourcePath],
+           source_path = excluded.source_path,
+           placeholder_name = excluded.placeholder_name`,
+        [
+          n.id,
+          n.name,
+          n.description,
+          n.iconPath,
+          n.iconData,
+          n.sourcePath,
+          n.placeholderName ? 1 : 0,
+        ],
       );
     }
   });
   return npcs.length;
+}
+
+export function placeholderNpcName(id: number): string {
+  return `NPC ${id}`;
+}
+
+const REFERENCED_NPC_IDS = `
+  SELECT npc_id AS id FROM map_npcs
+  UNION SELECT start_npc_id FROM quests WHERE start_npc_id IS NOT NULL
+  UNION SELECT end_npc_id FROM quests WHERE end_npc_id IS NOT NULL`;
+
+/**
+ * Keep the unnamed NPCs that maps or quests reference and drop the rest, then
+ * add a placeholder row for any referenced NPC id the NPC data lacks entirely.
+ * Runs after NPCs, maps and quests are stored. Skipped while the library has no
+ * named NPCs, so a library without NPC data doesn't fill up with placeholders.
+ * Returns the number of placeholder rows left.
+ */
+export function reconcilePlaceholderNpcs(sql: Sqlite): number {
+  return sql.transaction(() => {
+    sql.exec(`DELETE FROM npcs WHERE placeholder_name = 1 AND id NOT IN (${REFERENCED_NPC_IDS})`);
+    const hasNamed = sql.selectValue('SELECT 1 FROM npcs WHERE placeholder_name = 0 LIMIT 1');
+    if (hasNamed) {
+      const missing = sql
+        .selectObjects<{
+          id: number;
+        }>(`SELECT id FROM (${REFERENCED_NPC_IDS}) WHERE id NOT IN (SELECT id FROM npcs)`)
+        .map((r) => Number(r.id));
+      for (const id of missing) {
+        sql.exec(
+          `INSERT INTO npcs (id, name, description, icon_path, icon_data, source_path, placeholder_name)
+           VALUES (?, ?, NULL, NULL, NULL, '', 1)`,
+          [id, placeholderNpcName(id)],
+        );
+      }
+    }
+    return Number(sql.selectValue('SELECT COUNT(*) FROM npcs WHERE placeholder_name = 1') ?? 0);
+  });
 }
 
 export function getNpc(sql: Sqlite, id: number): NpcRecord | null {
@@ -63,7 +110,7 @@ export function listNpcs(sql: Sqlite, opts: ListOptsBase = {}): PageResult<NpcRe
     );
     const rows = sql
       .selectObjects<NpcRow>(
-        `SELECT id, name, description, icon_path, NULL AS icon_data, source_path
+        `SELECT id, name, description, icon_path, NULL AS icon_data, source_path, placeholder_name
          FROM npcs ${clause}
          ORDER BY ${order.col} ${order.dir === 'desc' ? 'DESC' : 'ASC'} NULLS LAST, id ASC
          LIMIT ? OFFSET ?`,

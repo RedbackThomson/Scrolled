@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
+  BookOpen,
   Copy,
   DoorOpen,
   Globe2,
@@ -122,6 +123,11 @@ export default function MapDetail() {
   const mobsQ = useQuery({
     queryKey: ['db', 'map', id, 'mobs'],
     queryFn: () => client.getMapMobs(id),
+    enabled: Number.isFinite(id) && features.hasMobs,
+  });
+  const bookMobsQ = useQuery({
+    queryKey: ['db', 'map', id, 'book-mobs'],
+    queryFn: () => client.getMapBookMobs(id),
     enabled: Number.isFinite(id) && features.hasMobs,
   });
   const portalsQ = useQuery({
@@ -507,6 +513,25 @@ export default function MapDetail() {
                       </button>
                     )
                   }
+                />
+              ))}
+            </DetailListSection>
+          )}
+
+          {(bookMobsQ.data?.length ?? 0) > 0 && (
+            <DetailListSection
+              icon={BookOpen}
+              title="Bestiary mobs"
+              count={bookMobsQ.data?.length}
+              isEmpty={false}
+            >
+              {bookMobsQ.data?.map((b) => (
+                <EntityRow
+                  key={b.mobId}
+                  entity="mob"
+                  id={b.mobId}
+                  name={b.name}
+                  meta={b.level !== null ? `Lvl ${b.level}` : undefined}
                 />
               ))}
             </DetailListSection>

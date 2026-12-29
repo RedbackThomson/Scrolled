@@ -1,8 +1,9 @@
 import type { ColumnDef } from '@tanstack/react-table';
-import { Coins, Folder, Gauge, Hash, RotateCw, Sparkles, Star } from 'lucide-react';
+import { Briefcase, Coins, Folder, Gauge, Hash, RotateCw, Sparkles, Star } from 'lucide-react';
 import { QuestLink } from '@/components/entity-links';
 import type { QuestRecord } from '@/db';
-import { formatDurationSeconds } from '@/lib/duration';
+import { formatRepeatWait } from '@/lib/questTiming';
+import { QuestJobList } from '@/components/entity-display/QuestJobList';
 import { EntityAvatar } from '@/components/entity-display/EntityAvatar';
 import { ListCardBody } from '@/components/data-table/ListCardBody';
 import type { ListCardStat } from '@/components/data-table/listCardLayout';
@@ -50,6 +51,19 @@ export const columns: ColumnDef<QuestRecord>[] = [
     cell: ({ row }) => row.original.requiredLevel ?? '—',
   },
   {
+    id: 'requiredJobs',
+    accessorFn: (q) => q.requiredJobs,
+    header: 'Jobs',
+    enableSorting: false,
+    meta: { filter: 'enum', icon: Briefcase },
+    cell: ({ row }) =>
+      row.original.requiredJobs ? (
+        <QuestJobList jobIds={row.original.requiredJobs} />
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      ),
+  },
+  {
     id: 'rewardExp',
     accessorFn: (q) => q.rewardExp,
     header: 'Reward EXP',
@@ -81,14 +95,13 @@ export const columns: ColumnDef<QuestRecord>[] = [
       icon: RotateCw,
       card: {
         label: 'Repeatable',
-        render: (row) =>
-          row.repeatWait !== null ? `every ${formatDurationSeconds(row.repeatWait)}` : '—',
+        render: (row) => (row.repeatWait !== null ? formatRepeatWait(row.repeatWait) : '—'),
       },
     },
     cell: ({ row }) =>
       row.original.repeatWait !== null ? (
         <span className="text-muted-foreground text-xs">
-          every {formatDurationSeconds(row.original.repeatWait)}
+          {formatRepeatWait(row.original.repeatWait)}
         </span>
       ) : (
         <span className="text-muted-foreground">—</span>
@@ -133,6 +146,7 @@ export function mobileCard(row: QuestRecord) {
 export const facets: readonly FacetDef[] = [
   { columnId: 'parent', label: 'Area', hue: 235 },
   { columnId: 'requiredLevel', label: 'Level', hue: 148, level: true },
+  { columnId: 'requiredJobs', label: 'Job', hue: 300 },
   { columnId: 'repeatable', label: 'Repeatable', hue: 185 },
   { columnId: 'rewardExp', label: 'Reward EXP', hue: 260 },
 ];

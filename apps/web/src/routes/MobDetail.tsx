@@ -1,7 +1,16 @@
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Copy, Crown, Map as MapIcon, MapPin, Package, ScrollText, Wand2 } from 'lucide-react';
+import {
+  BookOpen,
+  Copy,
+  Crown,
+  Map as MapIcon,
+  MapPin,
+  Package,
+  ScrollText,
+  Wand2,
+} from 'lucide-react';
 import { DetailHeader } from '@/components/layout/DetailHeader';
 import { Chip, InfoRow, SectionHeader, StatTile } from '@scrolled/design';
 import { DetailListSection } from '@/components/layout/DetailListSection';
@@ -54,6 +63,11 @@ export default function MobDetail() {
   const mapsQ = useQuery({
     queryKey: ['db', 'mob', id, 'maps'],
     queryFn: () => client.getMobMaps(id),
+    enabled: Number.isFinite(id) && features.hasMaps,
+  });
+  const bookMapsQ = useQuery({
+    queryKey: ['db', 'mob', id, 'book-maps'],
+    queryFn: () => client.getMobBookMaps(id),
     enabled: Number.isFinite(id) && features.hasMaps,
   });
   // Optional — only a handful of mobs are summoned by an item.
@@ -247,6 +261,26 @@ export default function MobDetail() {
                   </Link>
                 )
               }
+            />
+          ))}
+        </DetailListSection>
+      )}
+
+      {(bookMapsQ.data?.length ?? 0) > 0 && (
+        <DetailListSection
+          icon={BookOpen}
+          title="Bestiary maps"
+          count={bookMapsQ.data?.length}
+          isLoading={false}
+          isEmpty={false}
+        >
+          {bookMapsQ.data?.map((b) => (
+            <EntityRow
+              key={b.mapId}
+              entity="map"
+              id={b.mapId}
+              name={b.name}
+              subtitle={b.streetName}
             />
           ))}
         </DetailListSection>

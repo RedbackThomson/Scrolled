@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { DataTable, useColumnFilters, useTableUrlState } from '@/components/data-table';
 import { TablePageLayout } from '@/components/layout/TablePageLayout';
 import { getDbClient } from '@/db';
+import { useJobFilterOptions } from '@/hooks/useJobs';
 import {
   columns,
   defaultSort,
@@ -22,6 +23,8 @@ export default function Quests() {
     defaultVisible,
   });
   const { filters, setFilter, clearAll, active: filtersActive } = useColumnFilters(columns);
+
+  const jobOptions = useJobFilterOptions();
 
   const parentsQ = useQuery({
     queryKey: ['db', 'quest-parents'],
@@ -84,7 +87,8 @@ export default function Quests() {
           setState({ page: 1 });
         }}
         entity="quest"
-        enumOptions={{ parent: parentsQ.data ?? [] }}
+        enumOptions={{ parent: parentsQ.data ?? [], requiredJobs: jobOptions.values }}
+        enumLabels={{ requiredJobs: jobOptions.label }}
       />
     </TablePageLayout>
   );

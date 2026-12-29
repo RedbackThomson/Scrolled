@@ -145,7 +145,7 @@ export function useExtractAll(opts: UseExtractAllOptions = {}) {
         try {
           setProgress({ phase: 'Saving NPCs to database', current: 0 });
           const r = await storeNpcs(db, await parser.extractNpcs(onProgress));
-          tracker.ran('npc', r.rows, r.skipped);
+          tracker.ran('npc', r.rows, r.skipped, r.placeholderNames);
           skippedTotal += r.skipped;
         } catch (err) {
           tracker.failed('npc', err);
@@ -218,6 +218,13 @@ export function useExtractAll(opts: UseExtractAllOptions = {}) {
         }
       } else {
         log.info('skipping skills (Skill.wz hash unchanged)');
+      }
+
+      // Needs NPCs, maps and quests stored, so it runs after every extractor.
+      try {
+        await db.reconcilePlaceholderNpcs();
+      } catch (err) {
+        log.error('npc placeholder reconcile failed', describeError(err));
       }
 
       // Quest chains are a pure DB derivation, not an extraction. Always run

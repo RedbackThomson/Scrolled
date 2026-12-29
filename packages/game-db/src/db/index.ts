@@ -20,6 +20,7 @@ export {
   type Row,
 } from './sqlite';
 export { DbApi, gameDataPreMigrateReset } from './queries';
+export { placeholderNpcName } from './queries/npcs';
 export {
   evaluateGameDataImport,
   evaluateDatasetImport,

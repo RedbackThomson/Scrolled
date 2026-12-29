@@ -283,6 +283,13 @@ export function useWizardExtract(opts: UseWizardExtractOptions) {
       // pool finishes so they're populated even when Quest.wz was hash-
       // skipped (e.g. first run on a build that ships chains). Errors here
       // are logged, not fatal: the rest of the dataset record persists.
+      // Needs NPCs, maps and quests stored, so it runs after the pool.
+      try {
+        await db.reconcilePlaceholderNpcs();
+      } catch (err) {
+        log.error('npc placeholder reconcile failed', describeError(err));
+      }
+
       try {
         const chainCount = await db.computeAndStoreQuestChains();
         perExtractor.push({

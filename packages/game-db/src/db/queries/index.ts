@@ -37,6 +37,9 @@ import type {
   MapPortalRecord,
   MapPortalWithName,
   MapRecord,
+  MapBookMob,
+  MobBookMap,
+  MobBookMapRecord,
   MobDropRecord,
   MobDropWithName,
   MobMapAppearance,
@@ -296,6 +299,18 @@ export class DbApi implements GameDatabase {
     return mobs.getMobSummonedFrom(this.sql, mobId);
   }
 
+  async replaceMobBookMaps(rows: MobBookMapRecord[]): Promise<void> {
+    mobs.replaceMobBookMaps(this.sql, rows);
+  }
+
+  async getMobBookMaps(mobId: number): Promise<MobBookMap[]> {
+    return mobs.getMobBookMaps(this.sql, mobId);
+  }
+
+  async getMapBookMobs(mapId: number): Promise<MapBookMob[]> {
+    return mobs.getMapBookMobs(this.sql, mapId);
+  }
+
   async replaceMobDrops(drops: MobDropRecord[]): Promise<void> {
     mobs.replaceMobDrops(this.sql, drops);
   }
@@ -304,6 +319,10 @@ export class DbApi implements GameDatabase {
 
   async upsertNpcs(list: NpcRecord[]): Promise<number> {
     return npcs.upsertNpcs(this.sql, list);
+  }
+
+  async reconcilePlaceholderNpcs(): Promise<number> {
+    return npcs.reconcilePlaceholderNpcs(this.sql);
   }
 
   async getNpc(id: number): Promise<NpcRecord | null> {

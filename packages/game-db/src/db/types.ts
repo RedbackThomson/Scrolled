@@ -309,6 +309,8 @@ export interface NpcRecord {
   iconPath: string | null;
   iconData: Uint8Array | null;
   sourcePath: string;
+  /** True when the game files have no localized name and `name` is a fallback. */
+  placeholderName: boolean;
 }
 
 export interface MapRecord {
@@ -525,6 +527,26 @@ export interface MobDropRecord {
   itemId: number;
 }
 
+/** A map the monster book lists for a mob. Not a spawn point. */
+export interface MobBookMapRecord {
+  mobId: number;
+  mapId: number;
+}
+
+/** A monster book map joined to the map's display names; both null when the map isn't in the library. */
+export interface MobBookMap {
+  mapId: number;
+  name: string | null;
+  streetName: string | null;
+}
+
+/** A mob the monster book lists for a map, with its display name and level. */
+export interface MapBookMob {
+  mobId: number;
+  name: string | null;
+  level: number | null;
+}
+
 /** A row from `mob_drops` joined to the item / equip's display name. */
 export interface MobDropWithName extends MobDropRecord {
   itemName: string | null;
@@ -543,10 +565,16 @@ export interface QuestRecord {
   startNpcId: number | null;
   endNpcId: number | null;
   requiredLevel: number | null;
-  /** Job bitfield from `Check.img/<id>/0/job`. Stored verbatim; UI decodes. */
-  requiredJob: number | null;
-  /** Cooldown seconds between repeats; null when the quest is not repeatable. */
+  /** Highest level that can start the quest (`Check.img/<id>/0/lvmax`). */
+  maxLevel: number | null;
+  /** Job ids allowed to start the quest; null when any job can. */
+  requiredJobs: number[] | null;
+  /** Cooldown seconds between repeats (0 = none); null when not repeatable. */
   repeatWait: number | null;
+  /** Start of the quest's availability window as `YYYY-MM-DDTHH:mm`. */
+  availableFrom: string | null;
+  /** End of the quest's availability window as `YYYY-MM-DDTHH:mm`. */
+  availableUntil: string | null;
   /** Denormalized scalar completion rewards. 0 means "no reward of this kind"
    *  in the extracted data; null means the row predates the reward columns
    *  and hasn't been re-extracted yet. */
@@ -691,11 +719,10 @@ export interface SkillSummary {
  *   - `mob`      — kill  `amount` of mob  `targetId`
  *   - `questPre` — completed quest `targetId` (state = `amount`, usually 2)
  *   - `level`    — minimum level (amount, targetId null)
- *   - `job`      — required job bitfield (amount, targetId null)
  */
 export interface QuestRequirementRecord {
   questId: number;
-  kind: 'item' | 'mob' | 'questPre' | 'level' | 'job';
+  kind: 'item' | 'mob' | 'questPre' | 'level';
   targetId: number | null;
   amount: number | null;
 }
@@ -870,9 +897,9 @@ export interface DatasetFileRef {
  *   - `status: 'skipped'` — the extractor's primary file was either
  *     missing from this run or hash-matched without force-reprocess.
  *
- *   - `placeholderNames` is nonzero only for the `quest` extractor today;
- *     it counts records that fell back to `Quest <id>` because no name
- *     source was available.
+ *   - `placeholderNames` counts records that fell back to `Quest <id>` or
+ *     `NPC <id>` because no name source was available. Only the `quest` and
+ *     `npc` extractors produce them.
  */
 export interface ExtractorResultRecord {
   extractor: string;
@@ -1105,9 +1132,14 @@ export interface GameDatabase {
     itemId: number,
   ): Promise<{ mobId: number; name: string; level: number | null }[]>;
   /** Replace `mob_drops` rows for the affected mob IDs in one transaction. */
+  replaceMobBookMaps(rows: MobBookMapRecord[]): Promise<void>;
+  getMobBookMaps(mobId: number): Promise<MobBookMap[]>;
+  getMapBookMobs(mapId: number): Promise<MapBookMob[]>;
   replaceMobDrops(drops: MobDropRecord[]): Promise<void>;
 
   upsertNpcs(npcs: NpcRecord[]): Promise<number>;
+  /** Keep referenced unnamed NPCs, drop the rest, add placeholders for missing ids. */
+  reconcilePlaceholderNpcs(): Promise<number>;
   getNpc(id: number): Promise<NpcRecord | null>;
   listNpcs(opts?: ListOptsBase): Promise<PageResult<NpcRecord>>;
   /** Maps where this NPC appears. */

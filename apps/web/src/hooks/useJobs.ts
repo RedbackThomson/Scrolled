@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getDbClient, type JobRecord } from '@/db';
+import { useShowEntityIds } from '@/stores/showEntityIds';
 
 /**
  * Format a job-id reference for display. Pairs the numeric id with the
@@ -30,4 +31,27 @@ export function useJobsMap(): Map<number, string> {
     for (const j of (data as JobRecord[] | undefined) ?? []) m.set(j.id, j.name);
     return m;
   }, [data]);
+}
+
+/**
+ * Enum options for a "Job" list filter: every job id in branch order
+ * (0 Beginner, 100 Warrior, 110 Fighter, …), labelled with its name.
+ */
+export function useJobFilterOptions(): {
+  values: readonly string[];
+  label: (value: string) => string;
+} {
+  const jobs = useJobsMap();
+  const showIds = useShowEntityIds((s) => s.enabled);
+  const values = useMemo(() => [...jobs.keys()].sort((a, b) => a - b).map(String), [jobs]);
+  const label = useMemo(
+    () => (value: string) => {
+      const id = Number(value);
+      const name = jobs.get(id);
+      if (!name) return value;
+      return showIds ? `${name} · ${id}` : name;
+    },
+    [jobs, showIds],
+  );
+  return { values, label };
 }
