@@ -4,7 +4,7 @@ import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { AccountMenu } from '@/components/account/AccountMenu';
 import { CharacterSwitcher } from '@/components/characters/CharacterSwitcher';
 import { PaletteTrigger } from '@/components/command-palette/PaletteTrigger';
-import { EdgeBlur, IconButton } from '@scrolled/design';
+import { cn, EdgeBlur, IconButton } from '@scrolled/design';
 import { useSidebarLayout } from '@/stores/sidebarState';
 import { appConfig } from '@/config';
 import { useIsMobile } from '@/hooks/useIsMobile';
@@ -81,7 +81,16 @@ export function TopBar() {
           onClick={() => setMobileOpen(true)}
         />
       </span>
-      <div className="max-w-[520px] flex-1 max-md:max-w-none">
+      {/* Sized from the window alone, leaving room for the widest character chip,
+          so what the header shows on the right never resizes the search box. */}
+      <div
+        className={cn(
+          'max-md:flex-1 md:flex-none',
+          appConfig.features.accountMenu
+            ? 'md:w-[clamp(200px,calc(100vw_-_700px),520px)]'
+            : 'md:w-[clamp(200px,calc(100vw_-_600px),520px)]',
+        )}
+      >
         {isMobile && listSearch ? (
           <button
             type="button"
