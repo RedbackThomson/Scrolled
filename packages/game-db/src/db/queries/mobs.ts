@@ -85,7 +85,7 @@ export function upsertMobs(sql: Sqlite, mobs: MobRecord[]): number {
 
 export function getMobIcon(sql: Sqlite, id: number): Uint8Array | null {
   const row = sql.selectObject<{ icon_data: Uint8Array | null }>(
-    'SELECT icon_data FROM mobs WHERE id = ?',
+    'SELECT icon_data FROM main.mobs WHERE id = ?',
     [id],
   );
   return row?.icon_data ?? null;
@@ -93,7 +93,7 @@ export function getMobIcon(sql: Sqlite, id: number): Uint8Array | null {
 
 export function getMob(sql: Sqlite, id: number): MobView | null {
   const row = sql.selectObject<MobRow>(
-    `SELECT mobs.*, ${actsAsBossSql('mobs')} AS acts_as_boss FROM mobs WHERE id = ?`,
+    `SELECT mobs.*, ${actsAsBossSql('mobs')} AS acts_as_boss FROM main.mobs AS mobs WHERE id = ?`,
     [id],
   );
   return row ? rowToMob(row) : null;

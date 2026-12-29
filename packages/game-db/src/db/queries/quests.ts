@@ -72,7 +72,7 @@ export function upsertQuests(sql: Sqlite, quests: QuestRecord[]): number {
 }
 
 export function getQuest(sql: Sqlite, id: number): QuestRecord | null {
-  const row = sql.selectObject<QuestRow>('SELECT * FROM quests WHERE id = ?', [id]);
+  const row = sql.selectObject<QuestRow>('SELECT * FROM main.quests WHERE id = ?', [id]);
   return row ? rowToQuest(row) : null;
 }
 

@@ -17,6 +17,18 @@ import type {
   WorldMapArea,
 } from '../types';
 import * as suggestions from './suggestions';
+import {
+  applyRulesFile,
+  getAuthorEdits,
+  getHiddenReason,
+  parseRulesFile,
+  ruleMatches,
+  setHiddenViews,
+  storedRulesFileJson,
+  type ApplyReport,
+  type ContentRule,
+  type HiddenKind,
+} from '../content';
 import type { Sqlite } from '../sqlite';
 import type {
   ChairRecord,
@@ -117,13 +129,80 @@ import {
 
 export { gameDataPreMigrateReset } from './meta';
 
+/** Methods that write game tables; the hidden-entry views must be off while they run. */
+const WRITE_METHOD =
+  /^(upsert|replace|reconcile|computeAndStore|record|clear|setServerProfile|setInstalled)/;
+
 export class DbApi implements GameDatabase {
-  constructor(private readonly sql: Sqlite) {}
+  private showHidden = false;
+
+  constructor(private readonly sql: Sqlite) {
+    const proto = Object.getPrototypeOf(this) as Record<string, unknown>;
+    for (const name of Object.getOwnPropertyNames(proto)) {
+      if (!WRITE_METHOD.test(name)) continue;
+      const original = (proto[name] as (...args: unknown[]) => unknown).bind(this);
+      Object.defineProperty(this, name, {
+        value: (...args: unknown[]) => this.withViewsOff(() => original(...args)),
+      });
+    }
+  }
+
+  private async withViewsOff<T>(fn: () => T | Promise<T>): Promise<T> {
+    setHiddenViews(this.sql, false);
+    try {
+      return await fn();
+    } finally {
+      setHiddenViews(this.sql, !this.showHidden);
+    }
+  }
 
   async open(): Promise<DbStatus> {
     const result = await this.sql.open();
     if (result.didDestructiveReset) markPendingRebuild(this.sql);
+    setHiddenViews(this.sql, !this.showHidden);
     return this.status();
+  }
+
+  // -- content rules ----------------------------------------------------------
+
+  /** Apply a rules file (JSON text), or clear the current one with null. */
+  async applyContentRules(json: string | null): Promise<ApplyReport> {
+    const file = json === null ? null : parseRulesFile(json);
+    setHiddenViews(this.sql, false);
+    try {
+      return applyRulesFile(this.sql, file);
+    } finally {
+      setHiddenViews(this.sql, !this.showHidden);
+    }
+  }
+
+  async getContentRulesJson(): Promise<string | null> {
+    return storedRulesFileJson(this.sql);
+  }
+
+  async setShowHiddenContent(show: boolean): Promise<void> {
+    this.showHidden = show;
+    setHiddenViews(this.sql, !show);
+  }
+
+  async getHiddenInfo(
+    kind: HiddenKind,
+    id: number,
+  ): Promise<{ hidden: boolean; reason: string | null }> {
+    return getHiddenReason(this.sql, kind, id);
+  }
+
+  async getAuthorEdits(
+    kind: HiddenKind,
+    id: number,
+  ): Promise<{ field: string; note: string | null }[]> {
+    return getAuthorEdits(this.sql, kind, id);
+  }
+
+  async contentRuleMatches(
+    rule: Pick<ContentRule, 'type' | 'match' | 'conditions'>,
+  ): Promise<number[]> {
+    return ruleMatches(this.sql, rule);
   }
 
   async status(): Promise<DbStatus> {
@@ -704,6 +783,7 @@ export class DbApi implements GameDatabase {
     // An incompatible backup gets cleared on import too; flag the rebuild so
     // the UI explains it instead of dropping the user into a blank wiki.
     if (result.didDestructiveReset) markPendingRebuild(this.sql);
+    setHiddenViews(this.sql, !this.showHidden);
     return { backend: result.backend, schemaVersion: result.schemaVersion };
   }
 

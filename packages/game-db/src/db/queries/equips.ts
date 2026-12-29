@@ -136,13 +136,13 @@ export function upsertEquips(sql: Sqlite, equips: EquipRecord[]): number {
 }
 
 export function getEquip(sql: Sqlite, id: number): EquipRecord | null {
-  const row = sql.selectObject<EquipRow>('SELECT * FROM equips WHERE id = ?', [id]);
+  const row = sql.selectObject<EquipRow>('SELECT * FROM main.equips WHERE id = ?', [id]);
   return row ? rowToEquip(row) : null;
 }
 
 export function getEquipIcon(sql: Sqlite, id: number): Uint8Array | null {
   const row = sql.selectObject<{ icon_data: Uint8Array | null }>(
-    'SELECT icon_data FROM equips WHERE id = ?',
+    'SELECT icon_data FROM main.equips WHERE id = ?',
     [id],
   );
   return row?.icon_data ?? null;

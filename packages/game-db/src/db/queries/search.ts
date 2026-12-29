@@ -93,7 +93,10 @@ export function getEntitySummariesByIds(
   const rows = sql.selectObjects<{
     id: number;
     name: string | null;
-  }>(`SELECT id, name FROM ${table} WHERE id IN (${placeholders})`, ids as (string | number)[]);
+  }>(
+    `SELECT id, name FROM main.${table} WHERE id IN (${placeholders})`,
+    ids as (string | number)[],
+  );
   return rows
     .filter((r) => r.name !== null && r.name !== '')
     .map((r) => ({ id: r.id, name: r.name as string }));

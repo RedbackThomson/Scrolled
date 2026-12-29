@@ -75,13 +75,13 @@ export function upsertMaps(sql: Sqlite, maps: MapRecord[]): number {
 }
 
 export function getMap(sql: Sqlite, id: number): MapRecord | null {
-  const row = sql.selectObject<MapRow>('SELECT * FROM maps WHERE id = ?', [id]);
+  const row = sql.selectObject<MapRow>('SELECT * FROM main.maps WHERE id = ?', [id]);
   return row ? rowToMap(row) : null;
 }
 
 export function getMapMinimap(sql: Sqlite, id: number): Uint8Array | null {
   const row = sql.selectObject<{ minimap_data: Uint8Array | null }>(
-    'SELECT minimap_data FROM maps WHERE id = ?',
+    'SELECT minimap_data FROM main.maps WHERE id = ?',
     [id],
   );
   return row?.minimap_data ?? null;

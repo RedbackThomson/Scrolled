@@ -91,7 +91,7 @@ export function upsertItems(sql: Sqlite, items: ItemRecord[]): number {
 }
 
 export function getItem(sql: Sqlite, id: number): ItemRecord | null {
-  const row = sql.selectObject<ItemRow>('SELECT * FROM items WHERE id = ?', [id]);
+  const row = sql.selectObject<ItemRow>('SELECT * FROM main.items WHERE id = ?', [id]);
   return row ? rowToItem(row) : null;
 }
 
@@ -105,7 +105,7 @@ export function getItems(sql: Sqlite, ids: readonly number[]): ItemRecord[] {
 
 export function getItemIcon(sql: Sqlite, id: number): Uint8Array | null {
   const row = sql.selectObject<{ icon_data: Uint8Array | null }>(
-    'SELECT icon_data FROM items WHERE id = ?',
+    'SELECT icon_data FROM main.items WHERE id = ?',
     [id],
   );
   return row?.icon_data ?? null;

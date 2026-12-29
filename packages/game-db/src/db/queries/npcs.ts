@@ -77,13 +77,13 @@ export function reconcilePlaceholderNpcs(sql: Sqlite): number {
 }
 
 export function getNpc(sql: Sqlite, id: number): NpcRecord | null {
-  const row = sql.selectObject<NpcRow>('SELECT * FROM npcs WHERE id = ?', [id]);
+  const row = sql.selectObject<NpcRow>('SELECT * FROM main.npcs WHERE id = ?', [id]);
   return row ? rowToNpc(row) : null;
 }
 
 export function getNpcIcon(sql: Sqlite, id: number): Uint8Array | null {
   const row = sql.selectObject<{ icon_data: Uint8Array | null }>(
-    'SELECT icon_data FROM npcs WHERE id = ?',
+    'SELECT icon_data FROM main.npcs WHERE id = ?',
     [id],
   );
   return row?.icon_data ?? null;

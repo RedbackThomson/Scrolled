@@ -1,3 +1,4 @@
+import type { ApplyReport, ContentRule, HiddenKind } from './content';
 // Public types for the DB layer.
 //
 // These cross the worker boundary, so they must be structured-cloneable.
@@ -1214,6 +1215,13 @@ export interface InstalledDatasetRecord {
 export interface GameDatabase {
   open(): Promise<DbStatus>;
   status(): Promise<DbStatus>;
+
+  applyContentRules(json: string | null): Promise<ApplyReport>;
+  getContentRulesJson(): Promise<string | null>;
+  setShowHiddenContent(show: boolean): Promise<void>;
+  getHiddenInfo(kind: HiddenKind, id: number): Promise<{ hidden: boolean; reason: string | null }>;
+  getAuthorEdits(kind: HiddenKind, id: number): Promise<{ field: string; note: string | null }[]>;
+  contentRuleMatches(rule: Pick<ContentRule, 'type' | 'match' | 'conditions'>): Promise<number[]>;
 
   upsertItem(item: ItemRecord): Promise<void>;
   upsertItems(items: ItemRecord[]): Promise<number>;

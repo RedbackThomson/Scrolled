@@ -1175,6 +1175,52 @@ export const MIGRATIONS: readonly Migration[] = [
       ALTER TABLE map_mob_grind ADD COLUMN respawn_seconds INTEGER;
     `,
   },
+  {
+    version: 44,
+    name: 'content rules: hidden entries and author corrections',
+    sql: `
+      -- The rules file last applied to this database, kept so the site can
+      -- re-run it and the admin app can compare against it.
+      CREATE TABLE content_rules (
+        id        INTEGER PRIMARY KEY CHECK (id = 1),
+        file_json TEXT NOT NULL,
+        applied_at TEXT NOT NULL DEFAULT ''
+      );
+
+      CREATE TABLE content_hidden (
+        kind   TEXT NOT NULL,
+        id     INTEGER NOT NULL,
+        reason TEXT,
+        PRIMARY KEY (kind, id)
+      ) WITHOUT ROWID;
+
+      -- Corrections are written into the game tables; these keep what they
+      -- replaced so the next apply can put the game files' version back first.
+      CREATE TABLE content_value_originals (
+        table_name  TEXT NOT NULL,
+        id          INTEGER NOT NULL,
+        column_name TEXT NOT NULL,
+        value,
+        PRIMARY KEY (table_name, id, column_name)
+      ) WITHOUT ROWID;
+
+      CREATE TABLE content_link_edits (
+        seq        INTEGER PRIMARY KEY,
+        table_name TEXT NOT NULL,
+        op         TEXT NOT NULL,
+        row_json   TEXT NOT NULL
+      );
+
+      -- What the site marks as changed by the dataset's author.
+      CREATE TABLE content_edits (
+        kind  TEXT NOT NULL,
+        id    INTEGER NOT NULL,
+        field TEXT NOT NULL,
+        note  TEXT,
+        PRIMARY KEY (kind, id, field)
+      ) WITHOUT ROWID;
+    `,
+  },
 ];
 
 /**
