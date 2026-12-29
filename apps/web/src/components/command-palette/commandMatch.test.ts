@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { clearlyMeant, isLooseMatch, type MatchableCommand } from './commandMatch';
 
 const one = (query: string, phrases: string[]) =>
-  clearlyMeant(query, [{ id: 'it', phrases }]) === 'it';
+  clearlyMeant(query, [{ id: 'it', phrases }]).join() === 'it';
 
 describe('clearlyMeant, one command', () => {
   const levelUp = ['level up shadeleaf', 'lvl up shadeleaf'];
@@ -52,7 +52,7 @@ describe('clearlyMeant, a set of pages', () => {
     ['quests', 'quests'],
     ['QUEST CHAINS', 'chains'],
   ])('%j means %s', (query, id) => {
-    expect(clearlyMeant(query, pages)).toBe(id);
+    expect(clearlyMeant(query, pages)).toEqual([id]);
   });
 
   it.each([
@@ -69,7 +69,33 @@ describe('clearlyMeant, a set of pages', () => {
     'appearance',
     'settings appearance',
   ])('%j means none of them', (query) => {
-    expect(clearlyMeant(query, pages)).toBeNull();
+    expect(clearlyMeant(query, pages)).toEqual([]);
+  });
+});
+
+describe('clearlyMeant, a group of one kind', () => {
+  const switchTo = (name: string): MatchableCommand => ({
+    id: name,
+    kind: 'switch',
+    phrases: [`switch to ${name}`, name],
+  });
+  const commands = [
+    switchTo('pebble'),
+    switchTo('shadeleaf'),
+    switchTo('pepper'),
+    { id: 'add', phrases: ['add character'] },
+  ];
+
+  it('lifts every match, in the order given', () => {
+    expect(clearlyMeant('switch to', commands)).toEqual(['pebble', 'shadeleaf', 'pepper']);
+    expect(clearlyMeant('switch to pe', commands)).toEqual(['pebble', 'pepper']);
+    expect(clearlyMeant('switch to sha', commands)).toEqual(['shadeleaf']);
+  });
+
+  it('falls back to picking one when the matches are of different kinds', () => {
+    const mixed = [...commands, { id: 'switch-theme', phrases: ['switch to dark theme'] }];
+    expect(clearlyMeant('switch to', mixed)).toEqual([]);
+    expect(clearlyMeant('switch to d', mixed)).toEqual(['switch-theme']);
   });
 });
 

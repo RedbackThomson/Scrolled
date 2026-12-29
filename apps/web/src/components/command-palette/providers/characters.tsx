@@ -16,6 +16,7 @@ interface CharacterCommand {
   value: string;
   /** Text that, typed far enough, can only mean this command. */
   phrases: string[];
+  kind?: string;
   /** Everything a looser search may hit. */
   haystack: string;
   icon: ReactNode;
@@ -26,7 +27,7 @@ interface CharacterCommand {
 
 /**
  * Switching and levelling the character. Mounted twice: `top` sits above search
- * results and shows only the command the typed text clearly means, so an ordinary
+ * results and shows only what the typed text clearly means, so an ordinary
  * item or quest search is never pushed down; `rest` sits below and shows the
  * other matches.
  */
@@ -70,6 +71,7 @@ export function CharactersProvider({ placement }: { placement: 'top' | 'rest' })
     commands.push({
       value: `character-switch-${c.id}`,
       phrases: [`switch to ${name}`, `switch character ${name}`, name],
+      kind: 'switch',
       haystack: `switch to ${name} character characters`,
       icon: <CharacterMonogram character={c} size={30} />,
       label: `Switch to ${c.name}`,
@@ -98,18 +100,22 @@ export function CharactersProvider({ placement }: { placement: 'top' | 'rest' })
     });
   }
 
-  const meant = clearlyMeant(
-    query,
-    commands.map((c) => ({ id: c.value, phrases: c.phrases })),
+  const meant = new Set(
+    clearlyMeant(
+      query,
+      commands.map((c) => ({ id: c.value, phrases: c.phrases, kind: c.kind })),
+    ),
   );
-  const shown =
+  // Characters arrive most recently used first, so the cap keeps the likeliest.
+  const capSwitches = (list: CharacterCommand[]) => {
+    let switches = 0;
+    return list.filter((c) => c.kind !== 'switch' || ++switches <= MAX_SWITCHES);
+  };
+  const top = capSwitches(commands.filter((c) => meant.has(c.value)));
+  const items =
     placement === 'top'
-      ? commands.filter((c) => c.value === meant)
-      : commands.filter((c) => c.value !== meant && isLooseMatch(query, c.haystack));
-  let switches = 0;
-  const items = shown.filter(
-    (c) => !c.value.startsWith('character-switch-') || ++switches <= MAX_SWITCHES,
-  );
+      ? top
+      : capSwitches(commands.filter((c) => !top.includes(c) && isLooseMatch(query, c.haystack)));
   if (items.length === 0) return null;
 
   return (

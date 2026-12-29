@@ -51,7 +51,7 @@ Rules of thumb pulled from prior reviews:
 
 - **Read-only context actions outrank search; writes do not.** "Add to <collection>" is a returning user filing an entity into an existing list — pin it above search. "Create collection X with this entity" is a destructive write triggered by free-text — keep it below search where it won't be hit by accident.
 - **Pin context above globals on detail pages.** That's the requirements doc's only ranking rule; everything else flows from it.
-- **A global command outranks search only when the text clearly means it.** Use `clearlyMeant` (`commandMatch.ts`) rather than a provider-specific check: the text must be one of the command's phrases in full ("quests"), or its start past the first word ("go to char", "level u"), and must pick out one command of the provider's set ("go to s" lifts nothing). Mount the provider twice, `placement="top"` above search for that one command and `placement="rest"` in its usual tier for the other matches, so ordinary searches keep their place.
+- **A global command outranks search only when the text clearly means it.** Use `clearlyMeant` (`commandMatch.ts`) rather than a provider-specific check: the text must be one of the command's phrases in full ("quests"), or its start past the first word ("go to char", "level u"), and must pick out one command of the provider's set ("go to s" lifts nothing), unless every match shares a `kind` ("switch to" lifts every character, capped). Mount the provider twice, `placement="top"` above search for that one command and `placement="rest"` in its usual tier for the other matches, so ordinary searches keep their place.
 
 If you add a provider, pick its slot deliberately and add a comment in `Palette.tsx` explaining why.
 

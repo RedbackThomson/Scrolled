@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type * as DbModule from '@/db';
 import type * as UserDbModule from '@/db/user';
+import type { CharacterRecord } from '@/db/user';
 import type { SearchEntry } from '@/db';
 import { useCommandPalette } from '@/stores/useCommandPalette';
 import { appConfig } from '@/config';
@@ -17,7 +18,24 @@ const searchEntries: SearchEntry[] = [
   { entity: 'quest', id: 3, name: 'Quests for the Brave', category: null },
   { entity: 'map', id: 4, name: 'Maps and Charts Room', category: null },
   { entity: 'item', id: 5, name: 'Skills Primer', category: null },
+  { entity: 'map', id: 6, name: 'Switchback Trail', category: null },
 ] as SearchEntry[];
+
+const userData = vi.hoisted(() => ({ characters: [] as CharacterRecord[] }));
+
+// Most recently used first, as the user DB returns them; the first is active.
+const character = (id: number, name: string): CharacterRecord => ({
+  id,
+  key: `k${id}`,
+  name,
+  jobId: 400,
+  level: 30,
+  stats: { str: null, dex: null, int: null, luk: null },
+  color: null,
+  lastUsedAt: 100 - id,
+  createdAt: 0,
+  updatedAt: 0,
+});
 
 // Providers the test doesn't exercise read empty lists from whatever they call.
 const emptyClient = (overrides: Record<string, unknown>) =>
@@ -36,7 +54,11 @@ vi.mock('@/db', async (importOriginal) => ({
 
 vi.mock('@/db/user', async (importOriginal) => ({
   ...(await importOriginal<typeof UserDbModule>()),
-  getUserDbClient: () => emptyClient({ getUserSetting: async () => null }),
+  getUserDbClient: () =>
+    emptyClient({
+      getUserSetting: async () => null,
+      listCharacters: async () => userData.characters,
+    }),
 }));
 
 vi.mock('@/hooks/useFeatures', () => ({
@@ -130,6 +152,7 @@ const PAGES: [string, string][] = [
 
 describe('Palette navigation', () => {
   beforeEach(() => {
+    userData.characters = [];
     act(() => useCommandPalette.getState().setOpen(false));
   });
 
@@ -195,5 +218,77 @@ describe('Palette navigation', () => {
     await waitForResult('Quests for the Brave');
     await userEvent.keyboard('{ArrowDown}');
     expect(selectedLabel()).toBe('Quests for the Brave');
+  });
+});
+
+describe('Palette character switching', () => {
+  const options = () => screen.getAllByRole('option').map((o) => o.textContent ?? '');
+  const switchTarget = (label: string) => /Switch to ([A-Z][a-z]+\d*)/.exec(label)?.[1] ?? null;
+  const three = () => [character(1, 'Shadeleaf'), character(2, 'Pebble'), character(3, 'Pepper')];
+  const twenty = () =>
+    Array.from({ length: 20 }, (_, i) => character(i + 1, `Hero${String(i + 1).padStart(2, '0')}`));
+
+  // Switch commands ahead of everything else, and what follows them, once search hits are in.
+  async function palette(query: string) {
+    renderPalette();
+    await type(query);
+    await waitForResult('Switchback Trail');
+    const all = options();
+    const firstOther = all.findIndex((l) => !switchTarget(l));
+    return {
+      top: all.slice(0, firstOther).map(switchTarget),
+      next: all[firstOther],
+      below: all.slice(firstOther).map(switchTarget).filter(Boolean),
+    };
+  }
+
+  beforeEach(() => {
+    act(() => useCommandPalette.getState().setOpen(false));
+  });
+
+  it('with one character there is no one to switch to, so search leads', async () => {
+    userData.characters = [character(1, 'Shadeleaf')];
+    const { top, below } = await palette('switch to');
+    expect(top).toEqual([]);
+    expect(below).toEqual([]);
+  });
+
+  it('with three characters "switch to" lists the others above search, most recent first', async () => {
+    userData.characters = three();
+    const { top, next } = await palette('switch to');
+    expect(top).toEqual(['Pebble', 'Pepper']);
+    expect(next).toBe('Go to the Lighthouse');
+    expect(switchTarget(selectedLabel() ?? '')).toBe('Pebble');
+  });
+
+  it('with three characters part of a name narrows the group', async () => {
+    userData.characters = three();
+    expect((await palette('switch to pe')).top).toEqual(['Pebble', 'Pepper']);
+  });
+
+  it('with three characters a unique part of a name lifts just that one', async () => {
+    userData.characters = three();
+    const { top, below } = await palette('switch to pep');
+    expect(top).toEqual(['Pepper']);
+    expect(below).toEqual([]);
+  });
+
+  it('with twenty characters "switch to" lifts the five most recent and leaves the rest below search', async () => {
+    userData.characters = twenty();
+    const { top, below } = await palette('switch to');
+    expect(top).toEqual(['Hero02', 'Hero03', 'Hero04', 'Hero05', 'Hero06']);
+    expect(below[0]).toBe('Hero07');
+  });
+
+  it('with twenty characters part of a name narrows the group and keeps the cap', async () => {
+    userData.characters = twenty();
+    const { top } = await palette('switch to hero1');
+    expect(top).toEqual(['Hero10', 'Hero11', 'Hero12', 'Hero13', 'Hero14']);
+  });
+
+  it('with twenty characters a unique name lifts just that one', async () => {
+    userData.characters = twenty();
+    const { top } = await palette('switch to hero17');
+    expect(top).toEqual(['Hero17']);
   });
 });

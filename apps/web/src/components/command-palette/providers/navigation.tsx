@@ -201,7 +201,7 @@ export function NavigationProvider({ placement }: { placement: 'top' | 'rest' })
     ];
   }
 
-  const meant = clearlyMeant(
+  const [meant] = clearlyMeant(
     query,
     entries.map((e) => ({ id: e.id, phrases: phrasesOf(e) })),
   );
