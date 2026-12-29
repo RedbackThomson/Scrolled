@@ -210,28 +210,32 @@ export class ContentWorkbench {
     this.setDraft(saved);
     const before = new Map([...this.hiddenByKind].map(([k, v]) => [k, new Set(v)]));
     const result = this.setDraft(draft);
-    const kinds: HiddenKind[] = ['quest', 'mob', 'item', 'equip', 'map', 'npc'];
-    const typeOf: Record<HiddenKind, ContentType> = {
-      quest: 'quest',
-      mob: 'mob',
-      item: 'item',
-      equip: 'equip',
-      map: 'map',
-      npc: 'npc',
+    // Equips and weapons hide under one kind; split them so the summary can name each.
+    const weapons = new Set(
+      this.sql
+        .selectObjects<{ id: number }>('SELECT id FROM main.equips WHERE equip_type IS NOT NULL')
+        .map((r) => r.id),
+    );
+    const inType = (type: ContentType, ids: Iterable<number>) => {
+      const all = [...ids];
+      if (type === 'equip') return all.filter((id) => !weapons.has(id));
+      if (type === 'weapon') return all.filter((id) => weapons.has(id));
+      return all;
     };
-    const changes = kinds.map((kind) => {
-      const was = before.get(kind) ?? new Set<number>();
-      const now = this.hiddenByKind.get(kind) ?? new Set<number>();
+    const changes = CONTENT_TYPES.map((type) => {
+      const kind = CONTENT_TYPE_DEFS[type].hiddenKind;
+      const was = new Set(inType(type, before.get(kind) ?? []));
+      const now = new Set(inType(type, this.hiddenByKind.get(kind) ?? []));
       const newlyHidden = [...now].filter((id) => !was.has(id));
       const back = [...was].filter((id) => !now.has(id));
       return {
-        kind,
+        type,
         hiddenTotal: now.size,
         newlyHidden: {
           count: newlyHidden.length,
-          sample: this.names(typeOf[kind], newlyHidden.slice(0, 8)),
+          sample: this.names(type, newlyHidden.slice(0, 8)),
         },
-        back: { count: back.length, sample: this.names(typeOf[kind], back.slice(0, 8)) },
+        back: { count: back.length, sample: this.names(type, back.slice(0, 8)) },
       };
     });
     return { changes, dependents: this.dependentsOfHidden(), corrections: result.corrections };

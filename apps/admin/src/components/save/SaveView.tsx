@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Save, TriangleAlert } from 'lucide-react';
 import { Button, Callout, ListCard, StatTile } from '@scrolled/design';
-import { CONTENT_TYPE_DEFS, type ContentType, type HiddenKind } from '@scrolled/game-db/db/content';
+import { CONTENT_TYPE_DEFS, CONTENT_TYPES, type ContentType } from '@scrolled/game-db/db/content';
 import { getAdmin } from '@/lib/client';
 import { plural } from '@/lib/text';
 import { useApplied } from '@/lib/useApplied';
@@ -9,15 +9,6 @@ import { changeCount, useDraft } from '@/stores/draft';
 import { useUi } from '@/stores/ui';
 import { CorrectionList } from '@/components/save/CorrectionList';
 import { FileSide } from '@/components/save/FileSide';
-
-const KIND_TYPE: Record<HiddenKind, ContentType> = {
-  quest: 'quest',
-  mob: 'mob',
-  item: 'item',
-  equip: 'equip',
-  map: 'map',
-  npc: 'npc',
-};
 
 function NameList({
   type,
@@ -66,7 +57,7 @@ export function SaveView() {
   const newly = s?.changes.reduce((a, c) => a + c.newlyHidden.count, 0) ?? 0;
   const back = s?.changes.reduce((a, c) => a + c.back.count, 0) ?? 0;
   const deps = s?.dependents ?? [];
-  const totals = new Map((s?.changes ?? []).map((c) => [c.kind, c.hiddenTotal]));
+  const totals = new Map((s?.changes ?? []).map((c) => [c.type, c.hiddenTotal]));
 
   return (
     <>
@@ -84,14 +75,14 @@ export function SaveView() {
           {(s?.changes ?? [])
             .filter((c) => c.newlyHidden.count || c.back.count)
             .map((c) => (
-              <ListCard key={c.kind}>
+              <ListCard key={c.type}>
                 <div className="flex flex-col gap-1 px-4 py-3 text-[13px]">
-                  <b>{CONTENT_TYPE_DEFS[KIND_TYPE[c.kind]].label}</b>
+                  <b>{CONTENT_TYPE_DEFS[c.type].label}</b>
                   {c.newlyHidden.count > 0 && (
                     <div>
                       Become hidden:{' '}
                       <NameList
-                        type={KIND_TYPE[c.kind]}
+                        type={c.type}
                         names={c.newlyHidden.sample}
                         count={c.newlyHidden.count}
                       />
@@ -100,11 +91,7 @@ export function SaveView() {
                   {c.back.count > 0 && (
                     <div>
                       Come back:{' '}
-                      <NameList
-                        type={KIND_TYPE[c.kind]}
-                        names={c.back.sample}
-                        count={c.back.count}
-                      />
+                      <NameList type={c.type} names={c.back.sample} count={c.back.count} />
                     </div>
                   )}
                 </div>
@@ -122,12 +109,9 @@ export function SaveView() {
           )}
           <div className="text-muted-foreground text-xs">
             Hidden after saving:{' '}
-            {(['quest', 'mob', 'item', 'equip', 'map', 'npc'] as const)
-              .map(
-                (k) =>
-                  `${(totals.get(k) ?? 0).toLocaleString()} ${CONTENT_TYPE_DEFS[KIND_TYPE[k]].many}`,
-              )
-              .join(' · ')}
+            {CONTENT_TYPES.map(
+              (k) => `${(totals.get(k) ?? 0).toLocaleString()} ${CONTENT_TYPE_DEFS[k].many}`,
+            ).join(' · ')}
           </div>
           <div className="flex gap-2">
             <Button

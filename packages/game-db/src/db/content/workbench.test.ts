@@ -121,7 +121,7 @@ describe('content workbench', () => {
 
   it('reports what saving changes', () => {
     const cmp = wb.compare(emptyRulesFile(), draft);
-    const mob = cmp.changes.find((c) => c.kind === 'mob')!;
+    const mob = cmp.changes.find((c) => c.type === 'mob')!;
     expect(mob.newlyHidden.count).toBe(1);
     expect(cmp.dependents).toEqual([]);
   });
