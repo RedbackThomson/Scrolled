@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
-import { LayoutGrid, Table2 } from 'lucide-react';
+import { LayoutGrid, ListFilter, Save, Search, Table2 } from 'lucide-react';
 import { Segmented } from '../../src/components/forms/Segmented';
 
 const meta = {
@@ -38,6 +38,17 @@ export const Backdrop: Story = {
     options: [
       { value: 'sky', label: 'Sky' },
       { value: 'clouds', label: 'Sky + clouds' },
+    ],
+  },
+};
+
+export const WithBadges: Story = {
+  args: {
+    value: 'browse',
+    options: [
+      { value: 'browse', icon: Search, label: 'Browse' },
+      { value: 'rules', icon: ListFilter, label: 'Rules' },
+      { value: 'save', icon: Save, label: 'Save', badge: 4 },
     ],
   },
 };

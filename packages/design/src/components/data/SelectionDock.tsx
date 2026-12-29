@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { BookmarkPlus, ChevronUp, GitCompare, X } from 'lucide-react';
 import { Button } from '../core/Button';
 import { Icon } from '../core/Icon';
@@ -11,7 +12,9 @@ export interface SelectionDockProps {
   allMatching?: boolean;
   onSelectAll: () => void;
   /** Opens the collection picker anchored above the dock */
-  onAdd: (anchor: HTMLElement) => void;
+  onAdd?: (anchor: HTMLElement) => void;
+  /** Replaces Compare and Add with other buttons, for tools that act on rows differently */
+  actions?: ReactNode;
   /** The picker is showing */
   addOpen?: boolean;
   /** Omit to hide Compare */
@@ -28,6 +31,7 @@ export function SelectionDock({
   allMatching,
   onSelectAll,
   onAdd,
+  actions,
   addOpen,
   onCompare,
   onClear,
@@ -83,7 +87,7 @@ export function SelectionDock({
           fullWidth
           aria-haspopup="dialog"
           aria-expanded={addOpen ?? false}
-          onClick={(e) => onAdd(e.currentTarget)}
+          onClick={(e) => onAdd?.(e.currentTarget)}
           style={{ height: 44, borderRadius: 14, fontSize: 15 }}
         >
           Add {count.toLocaleString()} to collection
@@ -148,39 +152,43 @@ export function SelectionDock({
           </button>
         )}
         <span aria-hidden style={{ width: 1, height: 22, background: 'var(--tooltip-line)' }} />
-        {onCompare && (
-          <button
-            type="button"
-            onClick={onCompare}
-            className="sc-focus-ring"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              height: 32,
-              padding: '0 12px',
-              border: 'none',
-              borderRadius: 10,
-              background: 'rgba(255,255,255,.1)',
-              color: 'inherit',
-              font: '700 13px var(--font-body)',
-              cursor: 'pointer',
-            }}
-          >
-            <Icon icon={GitCompare} size={14} />
-            Compare
-          </button>
+        {actions ?? (
+          <>
+            {onCompare && (
+              <button
+                type="button"
+                onClick={onCompare}
+                className="sc-focus-ring"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  height: 32,
+                  padding: '0 12px',
+                  border: 'none',
+                  borderRadius: 10,
+                  background: 'rgba(255,255,255,.1)',
+                  color: 'inherit',
+                  font: '700 13px var(--font-body)',
+                  cursor: 'pointer',
+                }}
+              >
+                <Icon icon={GitCompare} size={14} />
+                Compare
+              </button>
+            )}
+            <Button
+              size="sm"
+              icon={BookmarkPlus}
+              iconRight={ChevronUp}
+              aria-haspopup="dialog"
+              aria-expanded={addOpen ?? false}
+              onClick={(e) => onAdd?.(e.currentTarget)}
+            >
+              Add to collection
+            </Button>
+          </>
         )}
-        <Button
-          size="sm"
-          icon={BookmarkPlus}
-          iconRight={ChevronUp}
-          aria-haspopup="dialog"
-          aria-expanded={addOpen ?? false}
-          onClick={(e) => onAdd(e.currentTarget)}
-        >
-          Add to collection
-        </Button>
         <button
           type="button"
           aria-label="Clear selection"

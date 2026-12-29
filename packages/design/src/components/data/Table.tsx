@@ -43,9 +43,23 @@ export const TableBody = forwardRef<
 ));
 TableBody.displayName = 'TableBody';
 
-export const TableRow = forwardRef<HTMLTableRowElement, HTMLAttributes<HTMLTableRowElement>>(
-  ({ className, ...props }, ref) => (
-    <tr ref={ref} className={cn('hover:bg-muted transition-colors', className)} {...props} />
+export interface TableRowProps extends HTMLAttributes<HTMLTableRowElement> {
+  /** The row whose details are open elsewhere on screen */
+  selected?: boolean;
+}
+
+export const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
+  ({ className, selected, ...props }, ref) => (
+    <tr
+      ref={ref}
+      aria-selected={selected || undefined}
+      className={cn(
+        'hover:bg-muted transition-colors',
+        selected && 'bg-[var(--surface-selected)] hover:bg-[var(--surface-selected)]',
+        className,
+      )}
+      {...props}
+    />
   ),
 );
 TableRow.displayName = 'TableRow';

@@ -26,8 +26,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
-  render: () => (
+function Demo({ selected }: { selected?: string }) {
+  return (
     <Table>
       <TableHeader>
         <TableRow>
@@ -40,7 +40,7 @@ export const Default: Story = {
       </TableHeader>
       <TableBody>
         {ROWS.map(([name, atk, slots, lv]) => (
-          <TableRow key={name}>
+          <TableRow key={name} selected={name === selected}>
             <TableCell>
               <SlotTile icon={Sword} tint="equip" size={36} />
             </TableCell>
@@ -54,5 +54,8 @@ export const Default: Story = {
         ))}
       </TableBody>
     </Table>
-  ),
-};
+  );
+}
+
+export const Default: Story = { render: () => <Demo /> };
+export const SelectedRow: Story = { render: () => <Demo selected={ROWS[1]![0]} /> };

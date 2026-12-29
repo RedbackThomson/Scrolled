@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
+import { Eye, EyeOff } from 'lucide-react';
+import { Button } from '../../src/components/core/Button';
 import { SelectionDock } from '../../src/components/data/SelectionDock';
 
 const meta = {
@@ -34,6 +36,20 @@ export const Some: Story = {};
 export const AllMatching: Story = { args: { count: 38, allMatching: true } };
 export const WithCompare: Story = { args: { onCompare: () => {} } };
 export const PickerOpen: Story = { args: { addOpen: true } };
+export const CustomActions: Story = {
+  args: {
+    actions: (
+      <>
+        <Button size="sm" variant="secondary" icon={EyeOff}>
+          Hide
+        </Button>
+        <Button size="sm" variant="secondary" icon={Eye}>
+          Keep visible
+        </Button>
+      </>
+    ),
+  },
+};
 export const Mobile: Story = {
   args: { variant: 'mobile' },
   parameters: { viewport: { defaultViewport: 'mobile2' } },
