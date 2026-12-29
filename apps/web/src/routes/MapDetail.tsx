@@ -25,8 +25,7 @@ import {
 } from '@/components/layout/DetailPageLayout';
 import { EntityIcon } from '@/components/entity-display/EntityIcon';
 import { EntityRow } from '@/components/entity-display/EntityRow';
-import { SpawnPointUnknown } from '@/components/entity-display/SpawnPointUnknown';
-import { GrindScoreGauge } from '@/components/entity-display/GrindScoreGauge';
+import { GrindScoreCell, RowActionSpacer } from '@/components/entity-display/GrindScoreCell';
 import { useServerProfile } from '@/hooks/useServerProfile';
 import { ListSortControl } from '@/components/common/ListSortControl';
 import { Button, Chip, InfoRow, SlotTile } from '@scrolled/design';
@@ -133,6 +132,14 @@ export default function MapDetail() {
     queryFn: () => client.getMapGrindScores(id, spawnRate),
     enabled: Number.isFinite(id) && features.hasMobs,
   });
+  const mobsLayout = useMemo(
+    () => ({
+      pins: !!mapQ.data?.minimapPath && (mobsQ.data ?? []).some((mob) => mob.count !== null),
+      scores:
+        (grindQ.data?.length ?? 0) > 0 || (mobsQ.data ?? []).some((mob) => mob.count === null),
+    }),
+    [mapQ.data, mobsQ.data, grindQ.data],
+  );
   const mobsWithGrind = useMemo(() => {
     if (!mobsQ.data) return undefined;
     const grind = new Map((grindQ.data ?? []).map((g) => [g.mobId, g]));
@@ -469,9 +476,7 @@ export default function MapDetail() {
                   }
                   trailing={
                     <>
-                      {mob.grind && <GrindScoreGauge score={mob.grind} />}
-                      {mob.count === null && <SpawnPointUnknown />}
-                      {m.minimapPath && mob.count !== null && (
+                      {m.minimapPath && mob.count !== null ? (
                         <button
                           type="button"
                           onClick={() => openViewer({ kind: 'mob', key: String(mob.mobId) })}
@@ -481,6 +486,11 @@ export default function MapDetail() {
                         >
                           <MapPin className="h-4 w-4" />
                         </button>
+                      ) : (
+                        mobsLayout.pins && <RowActionSpacer />
+                      )}
+                      {mobsLayout.scores && (
+                        <GrindScoreCell score={mob.grind} spawnUnknown={mob.count === null} />
                       )}
                     </>
                   }

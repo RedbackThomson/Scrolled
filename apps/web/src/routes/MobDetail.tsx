@@ -25,7 +25,6 @@ import {
 } from '@/components/layout/DetailPageLayout';
 import { EntityAvatar } from '@/components/entity-display/EntityAvatar';
 import { EntityRow } from '@/components/entity-display/EntityRow';
-import { SpawnPointUnknown } from '@/components/entity-display/SpawnPointUnknown';
 import { ExpValue } from '@/components/entity-display/ExpValue';
 import { ListSortControl } from '@/components/common/ListSortControl';
 import { CollectionBadgeStrip } from '@/components/collections';
@@ -44,7 +43,7 @@ import {
 } from '@/components/entity-display/MobComparisonSection';
 import { useMobComparison } from '@/hooks/useMobComparison';
 import { useIsMobile } from '@/hooks/useIsMobile';
-import { GrindScoreGauge } from '@/components/entity-display/GrindScoreGauge';
+import { GrindScoreCell, RowActionSpacer } from '@/components/entity-display/GrindScoreCell';
 import { useServerProfile } from '@/hooks/useServerProfile';
 import { inventoryCategoryOf } from '@scrolled/game-db/domain/itemCategory';
 
@@ -83,6 +82,15 @@ export default function MobDetail() {
     queryFn: () => client.getMobGrindScores(id, spawnRate),
     enabled: Number.isFinite(id) && features.hasMaps,
   });
+  // Which trailing columns the list needs, so every row reserves the same ones.
+  const mapsLayout = useMemo(
+    () => ({
+      pins: (mapsQ.data ?? []).some((mp) => mp.minimapPath && mp.spawnCount !== null),
+      scores:
+        (grindQ.data?.length ?? 0) > 0 || (mapsQ.data ?? []).some((mp) => mp.spawnCount === null),
+    }),
+    [mapsQ.data, grindQ.data],
+  );
   const mapsWithGrind = useMemo(() => {
     if (!mapsQ.data) return undefined;
     const grind = new Map((grindQ.data ?? []).map((g) => [g.mapId, g]));
@@ -315,9 +323,7 @@ export default function MobDetail() {
               meta={mp.spawnCount !== null && mp.spawnCount > 0 ? `×${mp.spawnCount}` : undefined}
               trailing={
                 <>
-                  {mp.grind && <GrindScoreGauge score={mp.grind} />}
-                  {mp.spawnCount === null && <SpawnPointUnknown />}
-                  {mp.minimapPath && mp.spawnCount !== null && (
+                  {mp.minimapPath && mp.spawnCount !== null ? (
                     <Link
                       to={`/maps/${mp.id}?viewer=mob:${m.id}`}
                       aria-label={`Show ${m.name} on ${mp.name ?? `Map ${mp.id}`}`}
@@ -326,6 +332,11 @@ export default function MobDetail() {
                     >
                       <MapPin className="h-4 w-4" />
                     </Link>
+                  ) : (
+                    mapsLayout.pins && <RowActionSpacer />
+                  )}
+                  {mapsLayout.scores && (
+                    <GrindScoreCell score={mp.grind} spawnUnknown={mp.spawnCount === null} />
                   )}
                 </>
               }
