@@ -11,6 +11,9 @@ import { USER_MIGRATIONS } from '../migrations';
 import type { CollectionsExportJson, ImportConflictMode, ImportReport } from '../collectionsJson';
 import type {
   AddMemberOptions,
+  CharacterRecord,
+  CreateCharacterInput,
+  UpdateCharacterPatch,
   BulkAddRef,
   BulkAddResult,
   CollectionEntityType,
@@ -46,6 +49,7 @@ import * as collectionGroups from './collectionGroups';
 import * as pinned from './pinnedSearches';
 import * as userSettings from './userSettings';
 import * as recents from './recents';
+import * as characters from './characters';
 import * as sync from './sync';
 
 export class UserDbApi implements UserDatabase {
@@ -269,6 +273,28 @@ export class UserDbApi implements UserDatabase {
 
   async reorderPinnedSearches(ids: readonly number[]): Promise<void> {
     pinned.reorderPinnedSearches(this.db, ids);
+  }
+
+  // -- characters -------------------------------------------------------------
+
+  async listCharacters(): Promise<CharacterRecord[]> {
+    return characters.listCharacters(this.db);
+  }
+
+  async createCharacter(input: CreateCharacterInput): Promise<CharacterRecord> {
+    return characters.createCharacter(this.db, input);
+  }
+
+  async updateCharacter(id: number, patch: UpdateCharacterPatch): Promise<CharacterRecord> {
+    return characters.updateCharacter(this.db, id, patch);
+  }
+
+  async touchCharacter(id: number): Promise<CharacterRecord> {
+    return characters.touchCharacter(this.db, id);
+  }
+
+  async deleteCharacter(id: number): Promise<void> {
+    characters.deleteCharacter(this.db, id);
   }
 
   // -- user settings ----------------------------------------------------------

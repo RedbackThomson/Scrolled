@@ -247,6 +247,47 @@ export interface UpdatePinnedSearchPatch {
   pinned?: boolean;
 }
 
+/** Optional character stats; each is null until the player enters it. */
+export interface CharacterStats {
+  str: number | null;
+  dex: number | null;
+  int: number | null;
+  luk: number | null;
+}
+
+/** A saved player character. `key` is its synced identity, stable across renames. */
+export interface CharacterRecord {
+  id: number;
+  key: string;
+  name: string;
+  /** A job id in the installed dataset's numbering; null when not chosen. */
+  jobId: number | null;
+  level: number;
+  stats: CharacterStats;
+  /** Colour registry key; null uses the default. */
+  color: string | null;
+  /** When it was last made active; 0 when never. */
+  lastUsedAt: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface CreateCharacterInput {
+  name: string;
+  jobId?: number | null;
+  level: number;
+  stats?: Partial<CharacterStats>;
+  color?: string | null;
+}
+
+export interface UpdateCharacterPatch {
+  name?: string;
+  jobId?: number | null;
+  level?: number;
+  stats?: Partial<CharacterStats>;
+  color?: string | null;
+}
+
 /** A row in the synced `user_settings` key-value table. Value is an opaque
  *  JSON string; the consumer parses + validates it with its own schema. */
 export interface UserSettingRecord {
@@ -408,6 +449,15 @@ export interface UserDatabase {
   deletePinnedSearch(id: number): Promise<void>;
   /** Rewrite the shelf order of one scope's saved searches, first id first. */
   reorderPinnedSearches(ids: readonly number[]): Promise<void>;
+
+  /** Most recently used first. */
+  listCharacters(): Promise<CharacterRecord[]>;
+  /** Rejects past the character cap; the new character becomes the most recently used. */
+  createCharacter(input: CreateCharacterInput): Promise<CharacterRecord>;
+  updateCharacter(id: number, patch: UpdateCharacterPatch): Promise<CharacterRecord>;
+  /** Mark a character as just used, which makes it the active one. */
+  touchCharacter(id: number): Promise<CharacterRecord>;
+  deleteCharacter(id: number): Promise<void>;
 
   /** User setting read; null when the key has never been written. */
   getUserSetting(key: string): Promise<UserSettingRecord | null>;

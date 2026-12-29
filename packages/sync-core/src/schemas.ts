@@ -17,8 +17,11 @@ import { SYNC_ENTITIES, ENTITY_KEY_COLUMNS, type RemoteRow, type SyncEntity } fr
  * v4: a collection member's natural key gained `group_key`, so the same entity
  * can live in more than one group of a collection. A v3 client keys members
  * without the group and would collapse the new placements onto one row.
+ *
+ * v5: saved characters and their finished quests sync. A v4 client rejects a
+ * pull page naming an entity it doesn't know, so it must update first.
  */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 export const syncEntitySchema = z.enum(SYNC_ENTITIES);
 export const syncOpSchema = z.enum(['upsert', 'delete']);

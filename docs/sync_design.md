@@ -25,6 +25,7 @@ database (`/user.sqlite3`) participates.
 | Pinned searches                                                   | `pinned_searches`             |
 | Home layout, accent colour, theme override, active server profile | `user_settings`               |
 | Recents (entities + queries)                                      | `recents` (capped, coalesced) |
+| Saved characters (class, level, stats)                            | `characters`                  |
 
 The active server profile syncs in generic mode only (§5.3).
 

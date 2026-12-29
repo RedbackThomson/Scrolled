@@ -6,6 +6,7 @@ import {
   CollectionsCreateProvider,
   CollectionsNavigationProvider,
 } from './providers/collections';
+import { CharactersProvider } from './providers/characters';
 import { ContextProvider } from './providers/context';
 import { DataProvider } from './providers/data';
 import { FilterKeysHintProvider } from './providers/filterKeys';
@@ -64,6 +65,7 @@ export function Palette() {
         <NavigationProvider />
         <CollectionsNavigationProvider />
         <CollectionsCreateProvider />
+        <CharactersProvider />
         <TogglesProvider />
         <SyncProvider />
         <ServerProfileProvider />

@@ -98,6 +98,10 @@ export const router = createBrowserRouter(
           lazy: () => import('@/routes/SkillDetail').then((m) => ({ Component: m.default })),
         },
         {
+          path: 'characters',
+          lazy: () => import('@/routes/Characters').then((m) => ({ Component: m.default })),
+        },
+        {
           path: 'saved-searches',
           lazy: () => import('@/routes/SavedSearches').then((m) => ({ Component: m.default })),
         },

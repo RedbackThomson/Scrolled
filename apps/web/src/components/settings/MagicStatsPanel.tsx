@@ -14,17 +14,29 @@ export function MagicStatsPanel() {
   if (stats.loading) {
     return <p className="text-muted-foreground text-sm">Loading…</p>;
   }
-  return <MagicStatsForm value={stats.value} onChange={stats.set} onReset={stats.reset} />;
+  return (
+    <MagicStatsForm
+      value={stats.stored}
+      onChange={stats.set}
+      onReset={stats.reset}
+      fromCharacter={stats.fromCharacter}
+      effective={stats.value}
+    />
+  );
 }
 
 function MagicStatsForm({
   value,
   onChange,
   onReset,
+  fromCharacter,
+  effective,
 }: {
   value: MagicStats;
   onChange: (next: MagicStats) => Promise<void>;
   onReset: () => Promise<void>;
+  fromCharacter: { name: string; level: boolean; int: boolean } | null;
+  effective: MagicStats;
 }) {
   const [form, setForm] = useState<MagicStats>(value);
   const loadout = useMagicLoadout();
@@ -91,14 +103,22 @@ function MagicStatsForm({
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Total INT">
-          <NumberInput value={form.totalInt} min={0} onChange={(n) => patch({ totalInt: n })} />
+          {fromCharacter?.int ? (
+            <FromCharacter value={effective.totalInt} name={fromCharacter.name} />
+          ) : (
+            <NumberInput value={form.totalInt} min={0} onChange={(n) => patch({ totalInt: n })} />
+          )}
         </Field>
         <Field label="Character Lvl">
-          <NumberInput
-            value={form.characterLevel}
-            min={1}
-            onChange={(n) => patch({ characterLevel: n })}
-          />
+          {fromCharacter?.level ? (
+            <FromCharacter value={effective.characterLevel} name={fromCharacter.name} />
+          ) : (
+            <NumberInput
+              value={form.characterLevel}
+              min={1}
+              onChange={(n) => patch({ characterLevel: n })}
+            />
+          )}
         </Field>
         <Field label="Element Amplification %" hint="100 = none">
           <NumberInput
@@ -127,6 +147,16 @@ function MagicStatsForm({
         </p>
       )}
     </SettingsCard>
+  );
+}
+
+/** A value the active character supplies; edit the character to change it. */
+function FromCharacter({ value, name }: { value: number; name: string }) {
+  return (
+    <div className="flex h-7 items-baseline gap-1.5 text-sm">
+      <span className="font-bold tabular-nums">{value.toLocaleString()}</span>
+      <span className="text-muted-foreground truncate text-xs">from {name}</span>
+    </div>
   );
 }
 

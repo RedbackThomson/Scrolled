@@ -8,7 +8,8 @@ export type SyncEntity =
   | 'collection_group'
   | 'pinned_search'
   | 'user_setting'
-  | 'recent';
+  | 'recent'
+  | 'character';
 
 /** Ordered so a record's parent always comes first. */
 export const SYNC_ENTITIES = [
@@ -18,6 +19,7 @@ export const SYNC_ENTITIES = [
   'pinned_search',
   'user_setting',
   'recent',
+  'character',
 ] as const satisfies readonly SyncEntity[];
 
 export const ENTITY_TABLE = {
@@ -27,6 +29,7 @@ export const ENTITY_TABLE = {
   pinned_search: 'sync_pinned_searches',
   user_setting: 'sync_user_settings',
   recent: 'sync_recents',
+  character: 'sync_characters',
 } as const satisfies Record<SyncEntity, string>;
 
 export type SyncTable = (typeof ENTITY_TABLE)[SyncEntity];
@@ -44,6 +47,7 @@ export const ENTITY_KEY_COLUMNS = {
   pinned_search: ['key'],
   user_setting: ['key'],
   recent: ['kind', 'ref'],
+  character: ['key'],
 } as const satisfies Record<SyncEntity, readonly string[]>;
 
 /**
@@ -54,6 +58,7 @@ export const ENTITY_UNIQUE_NAME = {
   collection: { column: 'name', scope: [] },
   collection_group: { column: 'name', scope: ['collection_key'] },
   pinned_search: { column: 'name', scope: [] },
+  character: { column: 'name', scope: [] },
 } as const satisfies Partial<Record<SyncEntity, { column: string; scope: readonly string[] }>>;
 
 export type NameCollidingEntity = keyof typeof ENTITY_UNIQUE_NAME;

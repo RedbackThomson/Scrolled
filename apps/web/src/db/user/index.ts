@@ -6,6 +6,10 @@
 
 export type {
   AddMemberOptions,
+  CharacterRecord,
+  CharacterStats,
+  CreateCharacterInput,
+  UpdateCharacterPatch,
   BulkAddResult,
   CollectionEntityType,
   CollectionGroup,
@@ -47,3 +51,9 @@ export {
   COLLECTION_SORT_KEYS,
 } from './types';
 export { getUserDbClient, terminateUserDbClient } from './client';
+export {
+  CHARACTER_LIMIT_MESSAGE,
+  MAX_CHARACTERS,
+  MAX_CHARACTER_LEVEL,
+  MIN_CHARACTER_LEVEL,
+} from './characterLimits';

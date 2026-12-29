@@ -10,6 +10,8 @@
 // fallback for the same reason it doesn't ship game data — that belongs
 // to the user's WZ files. When those exist, their names win.
 
+import type { EquipClass } from './equipJobs';
+
 /**
  * Job id → display name. Pure ASCII, English, no trademark references —
  * these are the in-game class names that have been the same since v83.
@@ -72,3 +74,67 @@ export const JOB_LEVEL_BRACKETS: readonly { name: string; min: number; max: numb
   { name: 'Third Job', min: 70, max: 120 },
   { name: 'End Game', min: 120, max: null },
 ];
+
+// Job ids in this game family encode advancement: the thousands digit is the
+// class family (0 for the original classes), the hundreds digit the class, the
+// tens digit the branch and the ones digit the advancement within it. So 412
+// is Thief (400) → Assassin (410) → Hermit (411) → Night Lord (412). The jobs
+// table stores no parent column, so every "earlier class" question goes
+// through these helpers.
+
+function familyBase(jobId: number): number {
+  return Math.floor(jobId / 1000) * 1000;
+}
+
+/** The job's class before any branch: 412 → 400, 2112 → 2100, 0 → 0. */
+export function firstJobOf(jobId: number): number {
+  return Math.floor(jobId / 100) * 100;
+}
+
+/** The job's branch at its first advancement: 412 → 410; a first job is its own branch. */
+export function branchOf(jobId: number): number {
+  return Math.floor(jobId / 10) * 10;
+}
+
+/** True for a beginner or a first job, which hasn't chosen a branch yet. */
+export function isUnbranched(jobId: number): boolean {
+  return jobId % 100 === 0;
+}
+
+/**
+ * The job and every job a character held on the way to it, beginner first:
+ * 412 → [0, 400, 410, 411, 412]. Ids the dataset doesn't define are still
+ * returned; callers that need real jobs intersect with the jobs table.
+ */
+export function jobLineage(jobId: number): number[] {
+  const out = new Set<number>([familyBase(jobId)]);
+  const first = firstJobOf(jobId);
+  if (first !== familyBase(jobId)) out.add(first);
+  if (!isUnbranched(jobId)) {
+    for (let id = branchOf(jobId); id <= jobId; id++) out.add(id);
+  }
+  out.add(jobId);
+  return [...out];
+}
+
+/** True when both jobs are advancements of one branch, e.g. 410 and 412. */
+export function isSameBranch(a: number, b: number): boolean {
+  return !isUnbranched(a) && !isUnbranched(b) && branchOf(a) === branchOf(b);
+}
+
+/**
+ * The equip class a job wears gear for. The hundreds digit picks the class in
+ * every family (1 Warrior … 5 Pirate); 0 is a beginner of any family.
+ */
+export function equipClassOfJob(jobId: number): EquipClass {
+  return EQUIP_CLASS_BY_DIGIT[Math.floor((jobId % 1000) / 100)] ?? 'Beginner';
+}
+
+const EQUIP_CLASS_BY_DIGIT: Readonly<Record<number, EquipClass>> = {
+  0: 'Beginner',
+  1: 'Warrior',
+  2: 'Magician',
+  3: 'Bowman',
+  4: 'Thief',
+  5: 'Pirate',
+};

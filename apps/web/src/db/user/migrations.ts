@@ -452,4 +452,32 @@ export const USER_MIGRATIONS: readonly Migration[] = [
       CREATE INDEX pinned_searches_entity_idx ON pinned_searches (entity, position);
     `,
   },
+  {
+    version: 13,
+    name: 'characters',
+    // A character's class and level point at the installed dataset only by
+    // number, so a character outlives a dataset switch even when its class id
+    // means nothing there. Stats are nullable: most players never enter them.
+    sql: `
+      CREATE TABLE characters (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        name          TEXT    NOT NULL UNIQUE,
+        job_id        INTEGER,
+        level         INTEGER NOT NULL DEFAULT 1,
+        stat_str      INTEGER,
+        stat_dex      INTEGER,
+        stat_int      INTEGER,
+        stat_luk      INTEGER,
+        color         TEXT,
+        last_used_at  INTEGER NOT NULL DEFAULT 0,
+        created_at    INTEGER NOT NULL DEFAULT 0,
+        updated_at    INTEGER NOT NULL DEFAULT 0,
+        uuid          TEXT    NOT NULL DEFAULT '',
+        remote_seq    INTEGER NOT NULL DEFAULT 0,
+        deleted_at    INTEGER,
+        origin_device TEXT    NOT NULL DEFAULT ''
+      );
+      CREATE INDEX characters_uuid_idx ON characters (uuid);
+    `,
+  },
 ];

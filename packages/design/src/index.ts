@@ -18,6 +18,7 @@ export { Chip, type ChipProps } from './components/core/Chip';
 export { Icon, type IconProps } from './components/core/Icon';
 export { IconButton, type IconButtonProps } from './components/core/IconButton';
 export { Kbd, type KbdProps } from './components/core/Kbd';
+export { Monogram, type MonogramProps } from './components/core/Monogram';
 
 export {
   Checkbox,
@@ -37,6 +38,7 @@ export {
   type SwatchOption,
   type SwatchPickerProps,
 } from './components/forms/SwatchPicker';
+export { NumberStepper, type NumberStepperProps } from './components/forms/NumberStepper';
 export { Switch, type SwitchProps } from './components/forms/Switch';
 export {
   TextArea,

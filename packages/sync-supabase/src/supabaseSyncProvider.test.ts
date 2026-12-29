@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SyncAuthError, SyncTransientError, type RemoteRow } from '@scrolled/sync-core';
+import {
+  SYNC_ENTITIES,
+  SyncAuthError,
+  SyncTransientError,
+  type RemoteRow,
+} from '@scrolled/sync-core';
 import {
   createSupabaseSyncProvider,
   UniqueViolation,
@@ -200,7 +205,7 @@ describe('gcTombstones', () => {
 
     await provider.gcTombstones('2026-01-01T00:00:00.000Z');
 
-    expect(deleteTombstones).toHaveBeenCalledTimes(6);
+    expect(deleteTombstones).toHaveBeenCalledTimes(SYNC_ENTITIES.length);
   });
 });
 

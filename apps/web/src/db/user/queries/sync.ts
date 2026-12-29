@@ -34,6 +34,7 @@ const ENTITY_TABLE: Record<SyncEntity, string> = {
   pinned_search: 'pinned_searches',
   user_setting: 'user_settings',
   recent: 'recents',
+  character: 'characters',
 };
 
 /** TanStack query-key root each entity feeds, so a remote apply invalidates the
@@ -45,6 +46,7 @@ const ENTITY_QUERY_KEY: Record<SyncEntity, string[]> = {
   pinned_search: ['user', 'pinned'],
   user_setting: ['user', 'settings'],
   recent: ['recents'],
+  character: ['user', 'characters'],
 };
 
 function mintId(db: Sqlite): string {
@@ -518,6 +520,8 @@ function liveMatchByRow(db: Sqlite, entity: SyncEntity, row: RemoteRow): LiveMat
       return { table: 'collection_groups', where: 'uuid = ?', params: [str(row.key)] };
     case 'pinned_search':
       return { table: 'pinned_searches', where: 'uuid = ?', params: [str(row.key)] };
+    case 'character':
+      return { table: 'characters', where: 'uuid = ?', params: [str(row.key)] };
     case 'user_setting':
       return { table: 'user_settings', where: 'key = ?', params: [str(row.key)] };
     case 'recent':
@@ -570,6 +574,8 @@ function liveMatchByKey(entity: SyncEntity, key: string): LiveMatch | null {
       return { table: 'collection_groups', where: 'uuid = ?', params: [parts[0]] };
     case 'pinned_search':
       return { table: 'pinned_searches', where: 'uuid = ?', params: [parts[0]] };
+    case 'character':
+      return { table: 'characters', where: 'uuid = ?', params: [parts[0]] };
     case 'user_setting':
       return { table: 'user_settings', where: 'key = ?', params: [parts[0]] };
     case 'recent':
@@ -637,6 +643,22 @@ function localColumns(
         // Clients from before pins never send the flag; their searches all
         // showed on Home, so a missing flag reads as pinned.
         pinned: row.pinned == null ? 1 : bit(row.pinned),
+        created_at: num(row.created_at),
+        updated_at: num(row.updated_at),
+        ...sync,
+      };
+    case 'character':
+      return {
+        uuid: str(row.key),
+        name: str(row.name),
+        job_id: nnum(row.job_id),
+        level: num(row.level),
+        stat_str: nnum(row.stat_str),
+        stat_dex: nnum(row.stat_dex),
+        stat_int: nnum(row.stat_int),
+        stat_luk: nnum(row.stat_luk),
+        color: nstr(row.color),
+        last_used_at: num(row.last_used_at),
         created_at: num(row.created_at),
         updated_at: num(row.updated_at),
         ...sync,
@@ -734,6 +756,21 @@ function toRemoteRow(db: Sqlite, entity: SyncEntity, stored: Row, uuid: string):
         color: nstr(stored.color),
         position: nnum(stored.position),
         pinned: !!num(stored.pinned),
+        created_at: num(stored.created_at),
+      };
+    case 'character':
+      return {
+        ...base,
+        key: uuid,
+        name: str(stored.name),
+        job_id: nnum(stored.job_id),
+        level: num(stored.level),
+        stat_str: nnum(stored.stat_str),
+        stat_dex: nnum(stored.stat_dex),
+        stat_int: nnum(stored.stat_int),
+        stat_luk: nnum(stored.stat_luk),
+        color: nstr(stored.color),
+        last_used_at: num(stored.last_used_at),
         created_at: num(stored.created_at),
       };
     case 'collection_group': {

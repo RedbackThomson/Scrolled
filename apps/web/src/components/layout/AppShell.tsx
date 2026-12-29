@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { CharacterEditorHost } from '@/components/characters/CharacterEditorHost';
 import { CommandPaletteHost } from '@/components/command-palette/CommandPaletteHost';
 import { DataUpdatePrompt } from '@/components/data/DataUpdatePrompt';
 import { DatasetAutoUpdate } from '@/components/dataset/DatasetAutoUpdate';
@@ -56,6 +57,7 @@ export function AppShell() {
         </main>
       </div>
       <CommandPaletteHost />
+      <CharacterEditorHost />
       <DataUpdatePrompt />
       <DatasetAutoUpdate />
     </div>
