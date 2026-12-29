@@ -3,6 +3,7 @@
 // These cross the worker boundary, so they must be structured-cloneable.
 // Domain types here mirror the SQL schema 1:1.
 
+import type { ClassWeaponFacts } from '../domain/classWeapons';
 import type { MobComparison, MobComparisonMetric } from '../domain/mobComparison';
 
 export type { MobComparison, MobComparisonMetric };
@@ -1196,6 +1197,8 @@ export interface GameDatabase {
   /** Every job, ordered by id ascending. Cheap (≤ ~50 rows) — clients
    *  fetch the whole table and build their own id → name map. */
   listJobs(): Promise<JobRecord[]>;
+  /** Skills' required weapons and weapon class locks, for `weaponTypesForJob`. */
+  getClassWeaponFacts(): Promise<ClassWeaponFacts>;
 
   upsertSkills(skills: SkillRecord[]): Promise<number>;
   getSkill(id: number): Promise<SkillRecord | null>;

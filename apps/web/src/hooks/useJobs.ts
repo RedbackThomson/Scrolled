@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getDbClient, type JobRecord } from '@/db';
 import { useShowEntityIds } from '@/stores/showEntityIds';
+import { ANY_CLASS } from '@scrolled/game-db/domain/equipJobs';
 
 /**
  * Format a job-id reference for display. Pairs the numeric id with the
@@ -35,17 +36,23 @@ export function useJobsMap(): Map<number, string> {
 
 /**
  * Enum options for a "Job" list filter: every job id in branch order
- * (0 Beginner, 100 Warrior, 110 Fighter, …), labelled with its name.
+ * (0 Beginner, 100 Warrior, 110 Fighter, …), labelled with its name. With
+ * `withAny`, a last option matches rows open to every class.
  */
-export function useJobFilterOptions(): {
+export function useJobFilterOptions(opts: { withAny?: boolean } = {}): {
   values: readonly string[];
   label: (value: string) => string;
 } {
   const jobs = useJobsMap();
   const showIds = useShowEntityIds((s) => s.enabled);
-  const values = useMemo(() => [...jobs.keys()].sort((a, b) => a - b).map(String), [jobs]);
+  const withAny = opts.withAny ?? false;
+  const values = useMemo(() => {
+    const ids = [...jobs.keys()].sort((a, b) => a - b).map(String);
+    return withAny && ids.length > 0 ? [...ids, ANY_CLASS] : ids;
+  }, [jobs, withAny]);
   const label = useMemo(
     () => (value: string) => {
+      if (value === ANY_CLASS) return 'Any class';
       const id = Number(value);
       const name = jobs.get(id);
       if (!name) return value;

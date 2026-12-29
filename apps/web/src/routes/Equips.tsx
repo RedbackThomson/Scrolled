@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { DataTable, useColumnFilters, useTableUrlState } from '@/components/data-table';
 import { TablePageLayout } from '@/components/layout/TablePageLayout';
+import { equipClassLabel } from '@/lib/classLabels';
 import { getDbClient } from '@/db';
 import { labelForEquipSlot } from '@scrolled/game-db/domain/equipTypes';
-import { ALL_EQUIP_CLASSES } from '@scrolled/game-db/domain/equipJobs';
+import { ALL_EQUIP_CLASSES, ANY_CLASS } from '@scrolled/game-db/domain/equipJobs';
 import {
   columns,
   defaultSort,
@@ -77,6 +78,7 @@ export default function Equips() {
     >
       <DataTable
         source="equip"
+        characterScope="equip"
         facets={facets}
         entityPlural="equips"
         data={equipsQ.data?.rows ?? []}
@@ -106,9 +108,9 @@ export default function Equips() {
         entity="equip"
         enumOptions={{
           slot: (slotsQ.data ?? []).filter((s) => s !== 'weapon'),
-          requiredJob: ALL_EQUIP_CLASSES,
+          requiredJob: [...ALL_EQUIP_CLASSES, ANY_CLASS],
         }}
-        enumLabels={{ slot: labelForEquipSlot }}
+        enumLabels={{ slot: labelForEquipSlot, requiredJob: equipClassLabel }}
       />
     </TablePageLayout>
   );

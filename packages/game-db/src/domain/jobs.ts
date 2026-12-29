@@ -138,3 +138,15 @@ const EQUIP_CLASS_BY_DIGIT: Readonly<Record<number, EquipClass>> = {
   4: 'Thief',
   5: 'Pirate',
 };
+
+/**
+ * Weapon types a branch fights with, for branches whose skills name no
+ * weapon. The game files carry this only in the wording of their mastery
+ * skills, so it lives here rather than being read from English names. Any
+ * weapon a branch's skills do name takes precedence over this table.
+ */
+export const BRANCH_WEAPON_TYPES_FALLBACK: Readonly<Record<number, readonly string[]>> = {
+  110: ['one-handed-sword', 'two-handed-sword', 'one-handed-axe', 'two-handed-axe'],
+  120: ['one-handed-sword', 'two-handed-sword', 'one-handed-mace', 'two-handed-mace'],
+  130: ['spear', 'polearm'],
+};

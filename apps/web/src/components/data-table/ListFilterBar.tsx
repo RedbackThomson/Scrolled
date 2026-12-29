@@ -30,6 +30,12 @@ import { NAME_COLUMN, suggest, type FilterSuggestion } from './smartQuery';
 import { useFacetSuggestions, withSuggestion } from './useFacetSuggestions';
 import { AllFiltersSheet } from './AllFiltersSheet';
 import { MobileListSearch } from './MobileListSearch';
+import {
+  CharacterFilterMarker,
+  ForCharacterButton,
+} from '@/components/characters/ForCharacterButton';
+import { sameFilter, type CharacterListScope } from '@/components/characters/characterFilters';
+import { useCharacterListFilters } from '@/components/characters/useCharacterListFilters';
 
 const MORE = 'more';
 const LIST_ID = 'facet-suggestions';
@@ -47,6 +53,8 @@ interface ListFilterBarProps {
   onClearAll: () => void;
   /** Lets phone search results show avatars and link to rows */
   entity?: CollectionEntityType;
+  /** Offers "For my character" filling this page's filters */
+  characterScope?: CharacterListScope;
 }
 
 /** The list page's search field and facet pills, each pill opening its column's value panel. */
@@ -60,6 +68,7 @@ export function ListFilterBar({
   total,
   onClearAll,
   entity,
+  characterScope,
 }: ListFilterBarProps) {
   const isMobile = useIsMobile();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -150,6 +159,35 @@ export function ListFilterBar({
 
   const byId = useMemo(() => new Map(filterable.map((c) => [c.id, c])), [filterable]);
 
+  const forCharacter = useCharacterListFilters(characterScope);
+  const characterEntries = Object.entries(forCharacter?.filters ?? {}).filter(([id]) =>
+    byId.has(id),
+  );
+  const fromCharacter = new Set(
+    characterEntries.filter(([id, f]) => sameFilter(filters[id], f)).map(([id]) => id),
+  );
+  const characterApplied =
+    characterEntries.length > 0 && fromCharacter.size === characterEntries.length;
+  const toggleCharacter = () => {
+    for (const [id, f] of characterEntries) {
+      if (characterApplied) onChange(id, null);
+      else if (!fromCharacter.has(id)) onChange(id, f);
+    }
+  };
+  const marker = (id: string) =>
+    forCharacter && fromCharacter.has(id) ? (
+      <CharacterFilterMarker character={forCharacter.character} />
+    ) : undefined;
+  const characterButton = (size: 'md' | 'lg') =>
+    characterScope ? (
+      <ForCharacterButton
+        character={forCharacter?.character ?? null}
+        applied={characterApplied}
+        onToggle={toggleCharacter}
+        size={size}
+      />
+    ) : null;
+
   const pills: FacetBarFacet[] = facets.flatMap((f) => {
     const col = byId.get(f.columnId);
     if (!col) return [];
@@ -160,6 +198,7 @@ export function ListFilterBar({
         label: f.label,
         hue: f.hue,
         valueLabel: isFilterActive(filter) ? filterValueLabel(col, filter) : undefined,
+        marker: marker(f.columnId),
       },
     ];
   });
@@ -175,6 +214,7 @@ export function ListFilterBar({
         label: col.label,
         value: filterValueLabel(col, filter),
         hue: columnHue(col.id),
+        marker: marker(col.id),
       },
     ];
   });
@@ -255,6 +295,7 @@ export function ListFilterBar({
             <SlidersHorizontal className="h-3.5 w-3.5" />
             All filters{activeChips.length > 0 ? ` · ${activeChips.length}` : ''}
           </button>
+          {characterButton('lg')}
           {pills.map((p) => (
             <FacetPill
               key={p.id}
@@ -262,6 +303,7 @@ export function ListFilterBar({
               label={p.label}
               valueLabel={p.valueLabel}
               hue={p.hue}
+              marker={p.marker}
               open={shownId === p.id}
               onClick={(e) => toggle(p.id, e.currentTarget)}
             />
@@ -332,6 +374,7 @@ export function ListFilterBar({
           onChange(id, null);
         }}
         openId={shownId}
+        actions={characterButton('md')}
         inputRef={inputRef}
         placeholder={hints.placeholder}
         shortcut="/"

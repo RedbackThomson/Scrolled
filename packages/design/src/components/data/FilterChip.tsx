@@ -11,9 +11,19 @@ export interface FilterChipProps {
   /** Render the dashed + "add filter" chip instead */
   add?: boolean;
   onClick?: () => void;
+  /** Small mark before the label saying where the value came from, e.g. a monogram */
+  marker?: ReactNode;
 }
 
-export function FilterChip({ label, value, hue = 235, onRemove, add, onClick }: FilterChipProps) {
+export function FilterChip({
+  label,
+  value,
+  hue = 235,
+  onRemove,
+  add,
+  onClick,
+  marker,
+}: FilterChipProps) {
   if (add)
     return (
       <button
@@ -49,6 +59,7 @@ export function FilterChip({ label, value, hue = 235, onRemove, add, onClick }: 
         whiteSpace: 'nowrap',
       }}
     >
+      {marker}
       <span style={{ color: 'var(--text-2)', fontWeight: 600 }}>{label}</span>
       <b>{value}</b>
       <button

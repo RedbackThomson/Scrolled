@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { Gauge, Layers, TextSearch, Users } from 'lucide-react';
 import { FacetBar, type FacetBarFacet } from '../../src/components/data/FacetBar';
+import { Monogram } from '../../src/components/core/Monogram';
 import { SuggestionList, type SuggestionItem } from '../../src/components/data/SuggestionList';
 import { Histogram } from '../../src/components/data/Histogram';
 import { RangeSlider } from '../../src/components/forms/RangeSlider';
@@ -216,6 +217,48 @@ export const ValuePopover: Story = {
   decorators: [
     (Story) => (
       <div style={{ minHeight: 420 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+/** A leading action that fills several filters at once, with those filters marked. */
+export const WithActions: Story = {
+  args: {
+    ...base,
+    actions: (
+      <button
+        type="button"
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 6,
+          padding: '2px 10px 2px 3px',
+          borderRadius: 999,
+          border: '2px solid oklch(0.65 0.13 300)',
+          background: 'oklch(0.72 0.12 300 / .16)',
+          font: '700 13px var(--font-body)',
+          color: 'var(--text-1)',
+        }}
+      >
+        <Monogram name="Shadeleaf" hue={300} size={22} />
+        For Shadeleaf
+      </button>
+    ),
+    facets: FACETS.map((f) =>
+      f.id === 'class' || f.id === 'level'
+        ? {
+            ...f,
+            valueLabel: f.id === 'class' ? 'Thief, Any class' : '≤ 110',
+            marker: <Monogram name="Shadeleaf" hue={300} size={16} />,
+          }
+        : f,
+    ),
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 1100 }}>
         <Story />
       </div>
     ),

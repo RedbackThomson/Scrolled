@@ -18,6 +18,8 @@ export interface FacetBarFacet {
   hue: number;
   /** Set when the facet has a value */
   valueLabel?: string;
+  /** Mark shown before the value, e.g. whose filter filled it */
+  marker?: ReactNode;
 }
 
 /** An active filter on a column that isn't one of the pinned facets */
@@ -26,6 +28,8 @@ export interface FacetBarChip {
   label: string;
   value: ReactNode;
   hue?: number;
+  /** Mark shown before the label, e.g. whose filter filled it */
+  marker?: ReactNode;
 }
 
 export interface FacetBarProps {
@@ -50,6 +54,8 @@ export interface FacetBarProps {
   >;
   /** Rendered under the bar, e.g. the suggestion popover */
   children?: ReactNode;
+  /** Controls placed before the facet pills, e.g. a button that fills several filters */
+  actions?: ReactNode;
 }
 
 export const FACET_BAR_PLACEHOLDER = 'Filter by name, or type “thief”, “30-50”, “fire”…';
@@ -69,6 +75,7 @@ export function FacetBar({
   inputRef,
   inputProps,
   children,
+  actions,
 }: FacetBarProps) {
   const localInput = useRef<HTMLInputElement | null>(null);
   const targets = useRef(new Map<string, HTMLElement>());
@@ -132,6 +139,7 @@ export function FacetBar({
                 <Kbd>{shortcut}</Kbd>
               </span>
             )}
+            {actions}
             {facets.map((f) => (
               <FacetPill
                 key={f.id}
@@ -139,6 +147,7 @@ export function FacetBar({
                 label={f.label}
                 valueLabel={f.valueLabel}
                 hue={f.hue}
+                marker={f.marker}
                 open={openId === f.id}
                 onClick={(e) => onOpenFacet(f.id, e.currentTarget)}
                 onKeyDown={f.valueLabel != null ? clearFromKey(f.id) : undefined}
@@ -155,6 +164,7 @@ export function FacetBar({
                   label={c.label}
                   value={c.value}
                   hue={c.hue}
+                  marker={c.marker}
                   onRemove={() => onClear(c.id)}
                 />
               </span>

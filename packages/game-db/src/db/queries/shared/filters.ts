@@ -1,4 +1,5 @@
 import {
+  ANY_CLASS,
   BEGINNER_EQUIP_REQ_JOB,
   EQUIP_REQ_JOB_BIT,
   type EquipClass,
@@ -9,6 +10,8 @@ import {
   type ElementStatus,
 } from '../../../domain/mobElements';
 import type { ColumnFilter } from '../../types';
+
+export { ANY_CLASS };
 
 /**
  * Per-entity column-filter allowlist. Mirrors the ORDER BY allowlists:
@@ -207,12 +210,21 @@ export function applyFilters(
       where.push(`${spec.col} IN (${placeholders})`);
       params.push(...numeric);
     } else if (spec.type === 'jsonNumberList' && filter.kind === 'enum') {
-      // Matches rows whose JSON array holds any of the chosen numbers.
+      // Matches rows whose JSON array holds any of the chosen numbers, plus
+      // rows with no list at all when `ANY_CLASS` is among the values.
       const numeric = filter.values.map((v) => Number(v)).filter((n) => Number.isFinite(n));
-      if (numeric.length === 0) continue;
-      const placeholders = numeric.map(() => '?').join(', ');
-      where.push(`EXISTS (SELECT 1 FROM json_each(${spec.col}) WHERE value IN (${placeholders}))`);
-      params.push(...numeric);
+      const includeAny = filter.values.includes(ANY_CLASS);
+      const parts: string[] = [];
+      if (numeric.length > 0) {
+        const placeholders = numeric.map(() => '?').join(', ');
+        parts.push(
+          `EXISTS (SELECT 1 FROM json_each(${spec.col}) WHERE value IN (${placeholders}))`,
+        );
+        params.push(...numeric);
+      }
+      if (includeAny) parts.push(`${spec.col} IS NULL`);
+      if (parts.length === 0) continue;
+      where.push(parts.length === 1 ? parts[0]! : `(${parts.join(' OR ')})`);
     } else if (spec.type === 'presence' && filter.kind === 'range') {
       // Boolean picker writes {min:max:1} for present, {min:max:0} for absent.
       if (filter.min === 1 && filter.max === 1) {
@@ -259,13 +271,19 @@ export function applyFilters(
       // the other five classes are positive bits in EQUIP_REQ_JOB_BIT. We OR
       // those positive bits into one mask and, if Beginner was picked too,
       // add the sentinel check as an alternate condition. Unrestricted gear
-      // (reqJob IS NULL / = 0) is intentionally excluded — the filter UX
-      // scopes to class-locked gear so generic items don't drown the result.
+      // (reqJob IS NULL / = 0) is excluded unless ANY_CLASS is picked too —
+      // by default the filter scopes to class-locked gear so generic items
+      // don't drown the result.
       let combined = 0;
       let includeBeginner = false;
+      let includeAny = false;
       for (const v of filter.values) {
         if (v === 'Beginner') {
           includeBeginner = true;
+          continue;
+        }
+        if (v === ANY_CLASS) {
+          includeAny = true;
           continue;
         }
         const bit = EQUIP_REQ_JOB_BIT[v as Exclude<EquipClass, 'Beginner'>];
@@ -281,6 +299,7 @@ export function applyFilters(
         parts.push(`${spec.col} = ?`);
         params.push(BEGINNER_EQUIP_REQ_JOB);
       }
+      if (includeAny) parts.push(`(${spec.col} IS NULL OR ${spec.col} = 0)`);
       if (parts.length === 0) continue;
       where.push(`(${parts.join(' OR ')})`);
     } else if (spec.type === 'classMask' && filter.kind === 'string' && filter.value) {

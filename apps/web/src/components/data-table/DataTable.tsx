@@ -25,6 +25,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@scrolled/design';
 import { DisplayOptionsMenu } from './DisplayOptionsMenu';
 import { ListFilterBar } from './ListFilterBar';
+import type { CharacterListScope } from '@/components/characters/characterFilters';
 import { ListMetaRow } from './ListMetaRow';
 import { collectFilterable } from './Filterable';
 import { activeFilterChips, isFilterActive } from './filterSummary';
@@ -103,6 +104,8 @@ export interface DataTableProps<TData> {
   entityPlural: string;
   /** Suggested filter sets shown as tiles above the list. */
   presets?: readonly ListPreset[];
+  /** Offers "For my character" in the filter bar, filling this page's filters. */
+  characterScope?: CharacterListScope;
   /** Extra controls at the right of the result-count row, before the view
    *  toggle. Use for page-level global controls (e.g. saved searches). */
   toolbarRightExtra?: ReactNode;
@@ -142,6 +145,7 @@ export function DataTable<TData>({
   facets = NO_FACETS,
   entityPlural,
   presets = NO_PRESETS,
+  characterScope,
   toolbarRightExtra,
   entity,
   mobileCard,
@@ -337,6 +341,7 @@ export function DataTable<TData>({
           total={total}
           onClearAll={clearFilters}
           entity={entity}
+          characterScope={characterScope}
         />
       )}
       {isMobile && savedSearch.loaded && savedSearch.dirty && (

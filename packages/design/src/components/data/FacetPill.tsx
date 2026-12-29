@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes } from 'react';
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Icon } from '../core/Icon';
 import { cn } from '../../lib/cn';
@@ -12,11 +12,13 @@ export interface FacetPillProps extends Omit<ButtonHTMLAttributes<HTMLButtonElem
   open?: boolean;
   /** lg = the 36px pills of the phone facet row */
   size?: 'md' | 'lg';
+  /** Small mark before an active value saying where it came from, e.g. a monogram */
+  marker?: ReactNode;
 }
 
 /** A per-column dropdown pill in the facet bar. Opens that column's value popover. */
 export const FacetPill = forwardRef<HTMLButtonElement, FacetPillProps>(function FacetPill(
-  { label, valueLabel, hue = 235, open, size = 'md', className, style, ...props },
+  { label, valueLabel, hue = 235, open, size = 'md', marker, className, style, ...props },
   ref,
 ) {
   const active = valueLabel != null;
@@ -48,6 +50,7 @@ export const FacetPill = forwardRef<HTMLButtonElement, FacetPillProps>(function 
     >
       {active ? (
         <>
+          {marker}
           <span style={{ color: 'var(--text-2)' }}>{label}</span>
           <b style={{ fontWeight: 700 }}>{valueLabel}</b>
         </>

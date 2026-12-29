@@ -55,6 +55,7 @@ export default function Skills() {
     <TablePageLayout title="Skills" entityPlural="skills" isEmpty={isEmpty}>
       <DataTable
         source="skill"
+        characterScope="skill"
         facets={facets}
         entityPlural="skills"
         data={skillsQ.data?.rows ?? []}

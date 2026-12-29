@@ -55,6 +55,7 @@ export default function Mobs() {
     <TablePageLayout title="Mobs" entityPlural="mobs" isEmpty={isEmpty}>
       <DataTable
         source="mob"
+        characterScope="mob"
         facets={facets}
         entityPlural="mobs"
         data={mobsQ.data?.rows ?? []}

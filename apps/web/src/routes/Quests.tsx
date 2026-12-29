@@ -24,7 +24,7 @@ export default function Quests() {
   });
   const { filters, setFilter, clearAll, active: filtersActive } = useColumnFilters(columns);
 
-  const jobOptions = useJobFilterOptions();
+  const jobOptions = useJobFilterOptions({ withAny: true });
 
   const parentsQ = useQuery({
     queryKey: ['db', 'quest-parents'],
@@ -60,6 +60,7 @@ export default function Quests() {
     <TablePageLayout title="Quests" entityPlural="quests" isEmpty={isEmpty}>
       <DataTable
         source="quest"
+        characterScope="quest"
         facets={facets}
         entityPlural="quests"
         data={questsQ.data?.rows ?? []}

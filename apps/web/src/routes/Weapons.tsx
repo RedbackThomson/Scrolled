@@ -2,9 +2,10 @@ import { useMemo } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { DataTable, useColumnFilters, useTableUrlState } from '@/components/data-table';
 import { TablePageLayout } from '@/components/layout/TablePageLayout';
+import { equipClassLabel } from '@/lib/classLabels';
 import { getDbClient } from '@/db';
 import { labelForEquipType } from '@scrolled/game-db/domain/equipTypes';
-import { ALL_EQUIP_CLASSES } from '@scrolled/game-db/domain/equipJobs';
+import { ALL_EQUIP_CLASSES, ANY_CLASS } from '@scrolled/game-db/domain/equipJobs';
 import {
   columns,
   defaultSort,
@@ -78,6 +79,7 @@ export default function Weapons() {
     >
       <DataTable
         source="weapon"
+        characterScope="weapon"
         facets={facets}
         entityPlural="weapons"
         data={weaponsQ.data?.rows ?? []}
@@ -107,9 +109,9 @@ export default function Weapons() {
         entity="equip"
         enumOptions={{
           equipType: typesQ.data ?? [],
-          requiredJob: ALL_EQUIP_CLASSES,
+          requiredJob: [...ALL_EQUIP_CLASSES, ANY_CLASS],
         }}
-        enumLabels={{ equipType: labelForEquipType }}
+        enumLabels={{ equipType: labelForEquipType, requiredJob: equipClassLabel }}
       />
     </TablePageLayout>
   );

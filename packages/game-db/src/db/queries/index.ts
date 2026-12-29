@@ -6,6 +6,7 @@
 // function so the comlink passthrough in `workers/dbWorker.ts` stays a stable,
 // uniform surface.
 
+import type { ClassWeaponFacts } from '../../domain/classWeapons';
 import type { Sqlite } from '../sqlite';
 import type {
   CategoryCount,
@@ -550,6 +551,10 @@ export class DbApi implements GameDatabase {
 
   async listJobs(): Promise<JobRecord[]> {
     return jobs.listJobs(this.sql);
+  }
+
+  async getClassWeaponFacts(): Promise<ClassWeaponFacts> {
+    return jobs.getClassWeaponFacts(this.sql);
   }
 
   // -- skills -----------------------------------------------------------------

@@ -20,6 +20,13 @@
 // Each scheme has its own parser. Don't pass an equip's required_job through
 // the reward parser or vice versa — the answers will be wrong by one class.
 
+/**
+ * A class-filter value meaning "no class restriction": gear any class can wear,
+ * or a quest any class can start. Picked alongside a class, it turns "made for
+ * this class" into "this class can use".
+ */
+export const ANY_CLASS = 'any';
+
 export type EquipClass = 'Beginner' | 'Warrior' | 'Magician' | 'Bowman' | 'Thief' | 'Pirate';
 
 export const ALL_EQUIP_CLASSES: readonly EquipClass[] = [

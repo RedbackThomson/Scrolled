@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { FacetPill } from '../../src/components/data/FacetPill';
+import { Monogram } from '../../src/components/core/Monogram';
 
 const meta = {
   title: 'Data/FacetPill',
@@ -16,6 +17,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Empty: Story = {};
+/** Filled in from a saved character; the monogram says where the value came from. */
+export const WithMarker: Story = {
+  args: { valueLabel: '≤ 110', marker: <Monogram name="Shadeleaf" hue={300} size={16} /> },
+};
 export const Open: Story = { args: { open: true } };
 export const Active: Story = { args: { valueLabel: '30 – 50' } };
 export const ActiveOpen: Story = { args: { valueLabel: '30 – 50', open: true } };
