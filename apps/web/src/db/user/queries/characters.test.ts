@@ -17,6 +17,7 @@ import {
   touchCharacter,
   updateCharacter,
 } from './characters';
+import { markQuestsDone } from './characterQuests';
 import { createCollection, listCollections } from './collections';
 import { createPinnedSearch, listPinnedSearches } from './pinnedSearches';
 import { getUserSetting, setUserSetting } from './userSettings';
@@ -198,5 +199,40 @@ describe('character sync', () => {
     expect(listCharacters(a).map((c) => c.name)).toEqual(['Pebble']);
     expect(listCharacters(b).map((c) => c.name)).toEqual(['Pebble']);
     expect(listCharacters(a)[0]!.key).toBe(listCharacters(b)[0]!.key);
+  });
+
+  it('drops a character deleted elsewhere even after ticking a quest for it offline', async () => {
+    const server = createMockSyncServer();
+    const engine = (d: Sqlite) =>
+      new SyncEngine({
+        provider: createMockSyncProvider({ server }),
+        backend: {
+          drainOutbox: (limit) => Promise.resolve(drainOutbox(d, limit)),
+          markOutboxSynced: (seqs, applied) => Promise.resolve(markOutboxSynced(d, seqs, applied)),
+          applyRemoteRows: (rows) => Promise.resolve(applyRemoteRows(d, rows)),
+          replaceAllFromSnapshot: (rows) => Promise.resolve(replaceAllFromSnapshot(d, rows)),
+          rekeyLocal: (entity, from, to) => Promise.resolve(rekeyLocal(d, entity, from, to)),
+          getSyncMeta: () => Promise.resolve(getSyncMeta(d)),
+          setCursor: (cursor) => Promise.resolve(setCursor(d, cursor)),
+          pendingCount: () => Promise.resolve(pendingCount(d)),
+        },
+        invalidate: () => {},
+      });
+
+    const a = await openAt(Infinity);
+    const moss = createCharacter(a, { name: 'Moss', level: 70 });
+    bootstrapSyncAccount(a, 'acct');
+    await engine(a).syncNow();
+    const b = await openAt(Infinity);
+    bootstrapSyncAccount(b, 'acct');
+    await engine(b).syncNow();
+
+    deleteCharacter(b, listCharacters(b)[0]!.id);
+    await engine(b).syncNow();
+    markQuestsDone(a, moss.id, [6001]);
+    await engine(a).syncNow();
+
+    expect(listCharacters(a)).toEqual([]);
+    expect(listCharacters(b)).toEqual([]);
   });
 });

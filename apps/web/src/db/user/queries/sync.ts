@@ -246,6 +246,9 @@ export function markOutboxSynced(
   applied: { key: string; seq: number }[],
 ): number {
   let removed = 0;
+  // A child's key starts with its parent's, so stamping every kind would mark the
+  // parent as holding the child's seq and make it skip a newer parent change.
+  const acked = new Set<SyncEntity>();
   db.transaction(() => {
     for (const seq of seqs) {
       const row = db.selectObject<Row>(
@@ -254,6 +257,7 @@ export function markOutboxSynced(
       );
       if (!row) continue;
       const entity = String(row.entity) as SyncEntity;
+      acked.add(entity);
       const key = outboxKey(db, entity, row);
       if (key == null) {
         db.exec('DELETE FROM sync_outbox WHERE seq = ?', [seq]);
@@ -275,7 +279,7 @@ export function markOutboxSynced(
       }
     }
     for (const a of applied) {
-      for (const entity of SYNC_ENTITIES) {
+      for (const entity of acked) {
         const match = liveMatchByKey(entity, a.key);
         if (!match) continue;
         db.exec(`UPDATE ${match.table} SET remote_seq = ? WHERE ${match.where}`, [
