@@ -3,13 +3,20 @@
 // search never apply these rules.
 
 import type { Row, Sqlite } from '../sqlite';
+import { bandPercentile, scoreMobs } from '../../domain/mobComparison';
+import { levelsAbove, rankTrainingSpots, type TrainingCandidate } from '../../domain/trainingSpots';
+import { scoreAllRows } from './grind';
+import type { SpawnRateRule } from '../../serverProfiles/types';
+import { loadComparablePopulation } from './mobs';
+import { ROOT_WORLD_MAPS } from './shared/mapArea';
 import type {
   QuestSuggestion,
   QuestSuggestionInput,
   QuestSuggestions,
   StartableQuestInput,
-  TrainingSuggestion,
+  GrindScore,
   TrainingSuggestionInput,
+  TrainingSuggestions,
   WorldMapArea,
 } from '../types';
 
@@ -130,86 +137,106 @@ export function getStartableQuestIds(sql: Sqlite, input: StartableQuestInput): n
 }
 
 /**
- * Event and quest-only mobs give far more EXP per HP than mobs near their level;
- * in real data they sit above 7x the median, ordinary mobs below 6x. With too
- * few neighbours there is no median to trust, so the mob stays.
- */
-const WEAK_MOB_RULE = { factor: 7, levelSpan: 5, minNeighbours: 8 } as const;
-
-function isOddlyWeak(
-  mob: { id: number; level: number; ratio: number },
-  pool: readonly { id: number; level: number; ratio: number }[],
-): boolean {
-  const near = pool
-    .filter((o) => o.id !== mob.id && Math.abs(o.level - mob.level) <= WEAK_MOB_RULE.levelSpan)
-    .map((o) => o.ratio)
-    .sort((a, b) => a - b);
-  if (near.length < WEAK_MOB_RULE.minNeighbours) return false;
-  const mid = near.length >> 1;
-  const median = near.length % 2 ? near[mid]! : (near[mid - 1]! + near[mid]!) / 2;
-  return mob.ratio > WEAK_MOB_RULE.factor * median;
-}
-
-/**
- * Mobs near the character's level that spawn somewhere known, best EXP per HP
- * first. Bosses and oddly weak mobs are left out; mobs sharing a name keep
- * their best entry.
+ * Training spots near the character's level: mobs that pay well for their level
+ * by the same standing their own page shows, grouped by their best map by grind
+ * score. Never above the server's EXP level limit (see `domain/trainingSpots`).
  */
 export function getTrainingSuggestions(
   sql: Sqlite,
   input: TrainingSuggestionInput,
-): TrainingSuggestion[] {
-  const span = WEAK_MOB_RULE.levelSpan;
-  const pool = sql
-    .selectObjects<{ id: number; name: string; level: number; hp: number; exp: number }>(
-      `SELECT m.id, m.name, m.level, m.hp, m.exp FROM mobs m
-       WHERE m.level BETWEEN ? AND ?
-         AND COALESCE(m.is_boss, 0) = 0
-         AND m.exp > 0 AND m.hp > 0
-         AND EXISTS (SELECT 1 FROM map_mobs mm WHERE mm.mob_id = m.id AND mm.count > 0)`,
-      [input.minLevel - span, input.maxLevel + span],
-    )
-    .map((r) => ({
-      id: Number(r.id),
-      name: r.name,
-      level: Number(r.level),
-      hp: Number(r.hp),
-      exp: Number(r.exp),
-      ratio: Number(r.exp) / Number(r.hp),
-    }));
-  const rows = pool
-    .filter((r) => r.level >= input.minLevel && r.level <= input.maxLevel)
-    .sort((a, b) => b.ratio - a.ratio || b.level - a.level || a.id - b.id);
-  const seen = new Set<string>();
-  const picked: TrainingSuggestion[] = [];
-  for (const r of rows) {
-    if (seen.has(r.name) || isOddlyWeak(r, pool)) continue;
-    seen.add(r.name);
-    const maps = sql
-      .selectObjects<{ id: number; name: string | null }>(
-        `SELECT mm.map_id AS id, mp.name FROM map_mobs mm
-         LEFT JOIN maps mp ON mp.id = mm.map_id
-         WHERE mm.mob_id = ? AND mm.count > 0
-         ORDER BY mm.count DESC, mm.map_id LIMIT 2`,
-        [r.id],
-      )
-      .map((m) => ({ id: Number(m.id), name: m.name }));
-    picked.push({ id: r.id, name: r.name, level: r.level, hp: r.hp, exp: r.exp, maps });
-    if (picked.length >= input.limit) break;
-  }
-  return picked;
+): TrainingSuggestions {
+  const { candidates, grind } = trainingCandidates(sql, input.spawnRate);
+  const ranked = rankTrainingSpots(candidates, {
+    level: input.level,
+    above: levelsAbove(input.expLevelsAbove),
+    limit: input.limit,
+    grind,
+  });
+  return withMapNames(sql, ranked, grind);
 }
 
-/** World maps that are the parent of another, other than themselves: the overview map. */
-const ROOT_WORLD_MAPS = `SELECT w.id FROM world_maps w
-  WHERE w.parent_id IS NULL
-    AND EXISTS (SELECT 1 FROM world_maps c WHERE c.parent_id = w.id AND c.id <> w.id)`;
+/** Every rankable mob with its standing and best map; `grind` is false without grind data. */
+export function trainingCandidates(
+  sql: Sqlite,
+  spawnRate: SpawnRateRule,
+): { candidates: TrainingCandidate[]; grind: boolean } {
+  const scored = scoreMobs(loadComparablePopulation(sql), 'exp-per-hp');
+  const bestByMob = new Map<number, GrindScore>();
+  for (const g of scoreAllRows(sql, spawnRate)) {
+    const cur = bestByMob.get(g.mobId);
+    if (!cur || g.score > cur.score) bestByMob.set(g.mobId, g);
+  }
+  const grind = bestByMob.size > 0;
+  const busiest = new Map<number, number>();
+  if (!grind) {
+    for (const r of sql.selectObjects<{ mob_id: number; map_id: number }>(
+      `SELECT mob_id, map_id FROM map_mobs WHERE count > 0 ORDER BY count DESC, map_id`,
+    )) {
+      if (!busiest.has(r.mob_id)) busiest.set(r.mob_id, r.map_id);
+    }
+  }
 
-/** Each map's area: the marker on the overview world map that lists it. */
-export const MAP_AREA_EXPR = `(SELECT a.marker_id FROM world_map_marker_maps a
-  JOIN world_map_markers k ON k.id = a.marker_id
-  WHERE a.map_id = maps.id AND k.world_map_id IN (${ROOT_WORLD_MAPS})
-  ORDER BY a.marker_id LIMIT 1)`;
+  const candidates: TrainingCandidate[] = [];
+  for (const m of scored) {
+    const percentile = bandPercentile(scored, m, 'exp-per-hp');
+    if (percentile === null) continue;
+    const best = bestByMob.get(m.id);
+    candidates.push({
+      id: m.id,
+      name: m.name,
+      level: m.level,
+      hp: m.hp,
+      exp: m.exp,
+      percentile,
+      best: best
+        ? {
+            mapId: best.mapId,
+            killsPerMin: best.killsPerMin * best.spawnRateFactor,
+            spawns: best.spawns,
+            reachable: best.reachable,
+          }
+        : null,
+      busiestMapId: busiest.get(m.id) ?? null,
+    });
+  }
+
+  return { candidates, grind };
+}
+
+function withMapNames(
+  sql: Sqlite,
+  ranked: ReturnType<typeof rankTrainingSpots>,
+  grind: boolean,
+): TrainingSuggestions {
+  const mapIds = ranked.spots.flatMap((s) => (s.mapId === null ? [] : [s.mapId]));
+  const names = new Map<number, string | null>();
+  if (mapIds.length > 0) {
+    for (const r of sql.selectObjects<{ id: number; name: string | null }>(
+      `SELECT id, name FROM maps WHERE id IN (${mapIds.map(() => '?').join(', ')})`,
+      mapIds,
+    )) {
+      names.set(Number(r.id), r.name);
+    }
+  }
+  return {
+    minLevel: ranked.minLevel,
+    maxLevel: ranked.maxLevel,
+    grind,
+    spots: ranked.spots.map((s) => ({
+      map: s.mapId === null ? null : { id: s.mapId, name: names.get(s.mapId) ?? null },
+      mobs: s.mobs.map((c) => ({
+        id: c.id,
+        name: c.name,
+        level: c.level,
+        hp: c.hp,
+        exp: c.exp,
+        percentile: c.percentile,
+        spawns: c.best?.spawns ?? null,
+        killsPerMin: c.best?.killsPerMin ?? null,
+      })),
+    })),
+  };
+}
 
 /**
  * The places on the game's overview world map, each named after its first map

@@ -225,6 +225,21 @@ export function verdictFor(percentile: number): MobComparisonVerdict {
   return 'much-worse';
 }
 
+/**
+ * A scored mob's percentile within its own band: the number its page shows.
+ * Null for an oddity, which isn't ranked.
+ */
+export function bandPercentile(
+  scored: ScoredMob[],
+  mob: ScoredMob,
+  metric: MobComparisonMetric,
+): number | null {
+  if (mob.status === 'oddity') return null;
+  const { peers } = levelBand(scored, mob.level);
+  const counted = peers.filter((p) => p.status !== 'oddity' && p.id !== mob.id);
+  return percentileOf(mob.value, counted, metric);
+}
+
 /** Rank `mobId` within its band, or null when it isn't in the population. */
 export function compareMob(
   population: ComparableMob[],
@@ -242,7 +257,7 @@ export function compareMob(
       counted.filter((p) => p.id !== m.id),
       metric,
     );
-  const percentile = subject.status === 'oddity' ? null : standing(subject);
+  const percentile = bandPercentile(scored, subject, metric);
   return {
     metric,
     population: scored,

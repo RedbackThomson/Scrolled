@@ -640,20 +640,42 @@ export interface QuestSuggestions {
 }
 
 export interface TrainingSuggestionInput {
-  minLevel: number;
-  maxLevel: number;
+  level: number;
+  /** The server's EXP level limit (`systems.expLevelsAbove`); null when it sets none. */
+  expLevelsAbove: number | null;
+  spawnRate: SpawnRateRule;
+  /** Most spots to return. */
   limit: number;
 }
 
-export interface TrainingSuggestion {
+export interface TrainingMob {
   id: number;
   name: string;
   level: number;
   hp: number;
   /** Base EXP, before any server rate. */
   exp: number;
-  /** Up to two maps that spawn it, busiest first. */
-  maps: { id: number; name: string | null }[];
+  /** Share of mobs near its level it beats on EXP per HP, as on its own page. */
+  percentile: number;
+  /** On the spot's map; null without grind data. */
+  spawns: number | null;
+  killsPerMin: number | null;
+}
+
+/** One map to train on, with the suggested mobs that do best there. */
+export interface TrainingSpot {
+  /** The mobs' best map by grind score, or their busiest map without grind data. */
+  map: { id: number; name: string | null } | null;
+  mobs: TrainingMob[];
+}
+
+export interface TrainingSuggestions {
+  spots: TrainingSpot[];
+  /** The mob levels searched, after widening below the player when spots were scarce. */
+  minLevel: number;
+  maxLevel: number;
+  /** False when the library has no grind data, so spots aren't density-checked. */
+  grind: boolean;
 }
 
 /** A place on the game's overview world map. */
@@ -1401,7 +1423,7 @@ export interface GameDatabase {
   getQuestSuggestions(input: QuestSuggestionInput): Promise<QuestSuggestions>;
   /** The given quests the character can start now, by the same rules as suggestions. */
   getStartableQuestIds(input: StartableQuestInput): Promise<number[]>;
-  getTrainingSuggestions(input: TrainingSuggestionInput): Promise<TrainingSuggestion[]>;
+  getTrainingSuggestions(input: TrainingSuggestionInput): Promise<TrainingSuggestions>;
   /** Places on the overview world map; empty when the dataset has none. */
   listWorldMapAreas(): Promise<WorldMapArea[]>;
   /** Each quest's direct finish-first prerequisites. */

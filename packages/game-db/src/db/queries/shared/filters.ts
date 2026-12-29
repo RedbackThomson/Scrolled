@@ -10,7 +10,7 @@ import {
   type ElementStatus,
 } from '../../../domain/mobElements';
 import type { ColumnFilter, FilterContext } from '../../types';
-import { MAP_AREA_EXPR } from '../suggestions';
+import { MAP_AREA_EXPR } from './mapArea';
 
 export { ANY_CLASS };
 

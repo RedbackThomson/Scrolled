@@ -70,56 +70,71 @@ describe('quest suggestions', () => {
 });
 
 describe('training suggestions', () => {
-  it('ranks non-boss mobs with a known spawn point by EXP per HP', () => {
-    sql.exec(`
-      INSERT INTO maps (id, name, source_path) VALUES (100, 'Field', 'm');
-      INSERT INTO mobs (id, name, source_path, level, hp, exp, is_boss) VALUES
-        (1, 'Steady', 'm', 34, 1000, 100, 0),
-        (2, 'Juicy', 'm', 35, 100, 50, 0),
-        (3, 'Boss', 'm', 34, 10, 1000, 1),
-        (4, 'Book only', 'm', 34, 10, 1000, 0),
-        (5, 'Far', 'm', 60, 10, 1000, 0);
-      INSERT INTO map_mobs (map_id, mob_id, count) VALUES
-        (100, 1, 4), (100, 2, 2), (100, 3, 1), (100, 4, NULL), (100, 5, 3);
-    `);
-    const got = getTrainingSuggestions(sql, { minLevel: 29, maxLevel: 39, limit: 5 });
-    expect(got.map((m) => m.name)).toEqual(['Juicy', 'Steady']);
-    expect(got[0]!.maps).toEqual([{ id: 100, name: 'Field' }]);
-  });
+  // [id, name, level, hp, exp, flagged boss, best map, kills/min, respawn seconds]
+  type Row = [number, string, number, number, number, 0 | 1, number, number, number];
+  const ROWS: Row[] = [
+    [1, 'Dense', 30, 100, 50, 0, 200, 30, 0],
+    [2, 'Partner', 31, 100, 45, 0, 200, 28, 0],
+    [3, 'Sparse', 30, 100, 60, 0, 201, 2, 0],
+    [4, 'Too high', 36, 100, 80, 0, 202, 30, 0],
+    [5, 'Field boss', 32, 100, 55, 1, 203, 30, 0],
+    [6, 'Real boss', 33, 100, 70, 1, 204, 30, -1],
+    [7, 'Plain', 29, 100, 30, 0, 205, 25, 0],
+  ];
 
-  function addMobs(mobs: [id: number, name: string, level: number, hp: number, exp: number][]) {
-    sql.exec(`INSERT OR IGNORE INTO maps (id, name, source_path) VALUES (100, 'Field', 'm')`);
-    for (const [id, name, level, hp, exp] of mobs) {
+  function seed(withGrind: boolean) {
+    for (const [id, name, level, hp, exp, boss, map, kpm, respawn] of ROWS) {
+      sql.exec(`INSERT OR IGNORE INTO maps (id, name, source_path) VALUES (?, ?, 'm')`, [
+        map,
+        `Map ${map}`,
+      ]);
       sql.exec(
-        `INSERT INTO mobs (id, name, source_path, level, hp, exp, is_boss) VALUES (?, ?, 'm', ?, ?, ?, 0)`,
-        [id, name, level, hp, exp],
+        `INSERT INTO mobs (id, name, source_path, level, hp, exp, is_boss) VALUES (?, ?, 'm', ?, ?, ?, ?)`,
+        [id, name, level, hp, exp, boss],
       );
-      sql.exec(`INSERT INTO map_mobs (map_id, mob_id, count) VALUES (100, ?, 1)`, [id]);
+      sql.exec(`INSERT INTO map_mobs (map_id, mob_id, count) VALUES (?, ?, 4)`, [map, id]);
+      if (withGrind) {
+        sql.exec(
+          `INSERT INTO map_mob_grind (map_id, mob_id, spawns, map_spawns, stops, lap_seconds,
+             kills_per_min, respawn_seconds, reachable) VALUES (?, ?, 4, 4, 2, 10, ?, ?, 1)`,
+          [map, id, kpm, respawn],
+        );
+      }
     }
   }
-  const ordinary = (n: number, level: number) =>
-    Array.from({ length: n }, (_, i): [number, string, number, number, number] => [
-      10 + i,
-      `Ordinary ${i}`,
-      level + (i % 3),
-      1000,
-      100 + i,
-    ]);
+  const input = { level: 30, expLevelsAbove: 5, spawnRate: 'ignore', limit: 3 } as const;
+  const names = (r: ReturnType<typeof getTrainingSuggestions>) =>
+    r.spots.map((s) => [s.map?.name, s.mobs.map((m) => m.name)]);
 
-  it('leaves out mobs that give far more EXP per HP than others near their level', () => {
-    addMobs([...ordinary(8, 33), [1, 'Event toy', 34, 10, 10], [2, 'Generous', 34, 200, 100]]);
-    const names = getTrainingSuggestions(sql, { minLevel: 29, maxLevel: 39, limit: 3 }).map(
-      (m) => m.name,
-    );
-    expect(names).toEqual(['Generous', 'Ordinary 7', 'Ordinary 6']);
+  it('ranks by standing for level, groups a shared best map, and drops sparse, too-high and boss-like mobs', () => {
+    seed(true);
+    const got = getTrainingSuggestions(sql, input);
+    expect(names(got)).toEqual([
+      ['Map 203', ['Field boss']],
+      ['Map 200', ['Dense', 'Partner']],
+      ['Map 205', ['Plain']],
+    ]);
+    expect(got.spots[1]!.mobs[0]).toMatchObject({ spawns: 4, killsPerMin: 30 });
+    expect(got).toMatchObject({ minLevel: 25, maxLevel: 35, grind: true });
   });
 
-  it('keeps every mob when too few others sit near its level', () => {
-    addMobs([...ordinary(6, 33), [1, 'Event toy', 34, 10, 10]]);
-    const names = getTrainingSuggestions(sql, { minLevel: 29, maxLevel: 39, limit: 1 }).map(
-      (m) => m.name,
-    );
-    expect(names).toEqual(['Event toy']);
+  it('looks further below the player before running out of spots', () => {
+    seed(true);
+    const got = getTrainingSuggestions(sql, { ...input, level: 40 });
+    expect(got.minLevel).toBe(30);
+    expect(got.spots.map((s) => s.mobs[0]!.name)).toEqual(['Too high', 'Field boss', 'Dense']);
+  });
+
+  it('without grind data, uses each mob’s busiest map and skips the density check', () => {
+    seed(false);
+    const got = getTrainingSuggestions(sql, input);
+    expect(got.grind).toBe(false);
+    // Without respawn data every flagged mob stays a boss.
+    expect(names(got)).toEqual([
+      ['Map 201', ['Sparse']],
+      ['Map 200', ['Dense', 'Partner']],
+      ['Map 205', ['Plain']],
+    ]);
   });
 });
 

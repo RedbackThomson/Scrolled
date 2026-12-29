@@ -11,8 +11,8 @@ import type {
   QuestSuggestionInput,
   QuestSuggestions,
   StartableQuestInput,
-  TrainingSuggestion,
   TrainingSuggestionInput,
+  TrainingSuggestions,
   WorldMapArea,
 } from '../types';
 import * as suggestions from './suggestions';
@@ -572,7 +572,7 @@ export class DbApi implements GameDatabase {
     return suggestions.getStartableQuestIds(this.sql, input);
   }
 
-  async getTrainingSuggestions(input: TrainingSuggestionInput): Promise<TrainingSuggestion[]> {
+  async getTrainingSuggestions(input: TrainingSuggestionInput): Promise<TrainingSuggestions> {
     return suggestions.getTrainingSuggestions(this.sql, input);
   }
 
