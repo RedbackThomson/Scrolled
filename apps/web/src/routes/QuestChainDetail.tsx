@@ -363,16 +363,6 @@ function MemberRow({
   const done = ticks.done.has(member.questId);
   return (
     <li className="flex items-center">
-      {ticks.character && (
-        <span className="pl-3">
-          <TickButton
-            size={24}
-            checked={done}
-            label={done ? `Mark ${member.questName} not done` : `Mark ${member.questName} done`}
-            onChange={() => ticks.toggle(member.questId, member.questName)}
-          />
-        </span>
-      )}
       <QuestLink
         id={member.questId}
         className={cn(
@@ -418,6 +408,16 @@ function MemberRow({
           <span className="text-muted-foreground shrink-0 font-mono text-xs">{member.questId}</span>
         )}
       </QuestLink>
+      {ticks.character && (
+        <span className="pr-3">
+          <TickButton
+            size={24}
+            checked={done}
+            label={done ? `Mark ${member.questName} not done` : `Mark ${member.questName} done`}
+            onChange={() => ticks.toggle(member.questId, member.questName)}
+          />
+        </span>
+      )}
     </li>
   );
 }

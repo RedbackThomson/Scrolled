@@ -46,10 +46,10 @@ export default function Quests() {
   const tableColumns = useMemo(() => {
     if (!tracking) return columns;
     const at = columns.findIndex((c) => c.id === 'name') + 1;
-    return [questDoneColumn, ...columns.slice(0, at), questStatusColumn, ...columns.slice(at)];
+    return [...columns.slice(0, at), questStatusColumn, ...columns.slice(at), questDoneColumn];
   }, [tracking]);
   const tablePinned = useMemo(
-    () => (tracking ? ['done', ...pinnedColumns, 'questStatus'] : pinnedColumns),
+    () => (tracking ? [...pinnedColumns, 'questStatus', 'done'] : pinnedColumns),
     [tracking],
   );
 
