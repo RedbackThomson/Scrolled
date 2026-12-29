@@ -24,7 +24,7 @@ import type { Condition, ConditionGroup, ContentRule, RulesFile } from './rulesF
  */
 
 export type EntryDecision =
-  | { by: 'choice'; hidden: boolean }
+  | { by: 'choice'; hidden: boolean; overrides: string[] }
   | { by: 'keepRule'; hidden: false; rules: string[]; overridden: string[] }
   | { by: 'hideRule'; hidden: true; rules: string[] }
   | { by: null; hidden: false };
@@ -240,9 +240,15 @@ export class ContentWorkbench {
   decision(type: ContentType, id: number): EntryDecision {
     const st = this.state.get(type);
     const choice = st?.choices.get(id);
-    if (choice) return { by: 'choice', hidden: choice === 'hide' };
     const keep = st?.keep.get(id);
     const hide = st?.hide.get(id) ?? [];
+    if (choice) {
+      return {
+        by: 'choice',
+        hidden: choice === 'hide',
+        overrides: choice === 'hide' ? (keep ?? []) : hide,
+      };
+    }
     if (keep) return { by: 'keepRule', hidden: false, rules: keep, overridden: hide };
     if (hide.length) return { by: 'hideRule', hidden: true, rules: hide };
     return { by: null, hidden: false };
@@ -336,7 +342,9 @@ export class ContentWorkbench {
       .selectObjects<{
         q: number;
         p: number;
-      }>("SELECT quest_id AS q, target_id AS p FROM main.quest_requirements WHERE kind = 'questPre'")
+      }>(
+        "SELECT quest_id AS q, target_id AS p FROM main.quest_requirements WHERE kind = 'questPre'",
+      )
       .map((r) => [r.q, r.p]);
     return this.questPre;
   }
@@ -386,7 +394,10 @@ export class ContentWorkbench {
     const ids = this.sql
       .selectObjects<{
         id: number;
-      }>(`SELECT t.id AS id FROM main.${def.table} t WHERE ${def.base ? `(${def.base}) AND ` : ''}(${where.sql})`, bind(where.params))
+      }>(
+        `SELECT t.id AS id FROM main.${def.table} t WHERE ${def.base ? `(${def.base}) AND ` : ''}(${where.sql})`,
+        bind(where.params),
+      )
       .map((r) => r.id);
     this.matchCache.set(key, ids);
     return ids;
@@ -688,7 +699,10 @@ export class ContentWorkbench {
         ...this.sql
           .selectObjects<{
             name: string;
-          }>(`SELECT DISTINCT t.name FROM main.${def.table} t WHERE t.name LIKE ? ESCAPE '\\'${def.base ? ` AND ${def.base}` : ''} LIMIT 3`, [`%${escapeLikeLiteral(text)}%`])
+          }>(
+            `SELECT DISTINCT t.name FROM main.${def.table} t WHERE t.name LIKE ? ESCAPE '\\'${def.base ? ` AND ${def.base}` : ''} LIMIT 3`,
+            [`%${escapeLikeLiteral(text)}%`],
+          )
           .map((r) => r.name),
       );
     }

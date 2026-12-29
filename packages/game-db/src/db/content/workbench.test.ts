@@ -91,7 +91,7 @@ describe('content workbench', () => {
 
   it('explains each decision', () => {
     wb.setDraft(draft);
-    expect(wb.decision('quest', 11)).toEqual({ by: 'choice', hidden: false });
+    expect(wb.decision('quest', 11)).toEqual({ by: 'choice', hidden: false, overrides: ['nl'] });
     expect(wb.decision('quest', 13)).toEqual({ by: 'hideRule', hidden: true, rules: ['nl'] });
     expect(wb.decision('mob', 501)).toEqual({ by: null, hidden: false });
   });
