@@ -4,7 +4,11 @@
   "description": "Community-built to match the popular private server — not official or endorsed, and subject to change.",
   "version": "2026-05-26",
   "rates": { "exp": 3.2 },
-  "systems": { "equipStatCalculation": "mapleroyals-v1", "spawnRate": "linear" },
+  "systems": {
+    "equipStatCalculation": "mapleroyals-v1",
+    "spawnRate": "linear",
+    "expLevelsAbove": 5
+  },
   "fingerprints": [
     { "file": "String.wz", "path": "EULA.img/EULA/Text00", "contains": "MapleRoyals" }
   ]

@@ -26,6 +26,7 @@ export const serverProfileSchema: z.ZodType<ServerProfile, z.ZodTypeDef, unknown
     .object({
       equipStatCalculation: z.string().optional(),
       spawnRate: z.enum(SPAWN_RATE_RULES).optional(),
+      expLevelsAbove: z.number().int().nonnegative().optional(),
     })
     .default({}),
   fingerprints: z.array(fingerprintSchema).optional(),

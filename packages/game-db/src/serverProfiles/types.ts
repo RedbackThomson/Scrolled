@@ -48,6 +48,11 @@ export interface ServerProfile {
     equipStatCalculation?: string;
     /** How the server turns a map's `info/mobRate` into live mob counts. Defaults to `ignore`. */
     spawnRate?: SpawnRateRule;
+    /**
+     * How many levels above the player a mob may be and still give EXP.
+     * Absent means the server sets no such limit.
+     */
+    expLevelsAbove?: number;
   };
   /** Optional signals used to auto-detect this profile from loaded game files. */
   fingerprints?: ServerFingerprint[];

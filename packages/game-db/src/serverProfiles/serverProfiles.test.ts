@@ -204,6 +204,21 @@ describe('calculateEquipRanges — built-in calculators', () => {
 // --- serverProfileSchema ---------------------------------------------------
 
 describe('serverProfileSchema', () => {
+  it('accepts an EXP level limit and leaves it out when unset', () => {
+    const r = serverProfileSchema.safeParse({
+      id: 'x',
+      name: 'X',
+      systems: { expLevelsAbove: 5 },
+    });
+    expect(r.success && r.data.systems.expLevelsAbove).toBe(5);
+    expect(
+      serverProfileSchema.safeParse({ id: 'x', name: 'X', systems: { expLevelsAbove: -1 } })
+        .success,
+    ).toBe(false);
+    const bare = serverProfileSchema.safeParse({ id: 'x', name: 'X' });
+    expect(bare.success && bare.data.systems.expLevelsAbove).toBeUndefined();
+  });
+
   it('accepts a minimal profile and applies rate/system defaults', () => {
     const r = serverProfileSchema.safeParse({ id: 'x', name: 'X' });
     expect(r.success).toBe(true);
