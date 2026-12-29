@@ -91,6 +91,9 @@ const MOB_SACKS = count(
   `main.consumable_specs cs WHERE cs.summon_mob_json IS NOT NULL
    AND instr(cs.summon_mob_json, '"mobId":' || t.id || ',') > 0`,
 );
+const MOB_SPAWNERS = count(
+  '(SELECT DISTINCT parent_id FROM main.mob_summons ms WHERE ms.child_id = t.id)',
+);
 const DROPPED_BY = count('main.mob_drops d WHERE d.item_id = t.id');
 const REWARDED_BY = count(
   "main.quest_rewards w WHERE w.kind = 'item' AND w.target_id = t.id AND COALESCE(w.amount, 1) > 0",
@@ -205,17 +208,21 @@ export const CONTENT_FIELDS: Record<ContentType, ContentField[]> = {
     num('drops', 'items it drops', MOB_DROPS, { group: 'Links', absence: 'zero' }),
     num('questKills', 'quests that ask you to kill it', MOB_QUEST_KILLS, { group: 'Links' }),
     num('summonItems', 'items that summon it', MOB_SACKS, { group: 'Links', absence: 'zero' }),
+    num('spawnedBy', 'mobs that summon or revive into it', MOB_SPAWNERS, {
+      group: 'Links',
+      absence: 'zero',
+    }),
     num('expPerHp', 'EXP per HP', 'CAST(t.exp AS REAL) / NULLIF(t.hp, 0)', {
       group: 'Calculated',
     }),
     num(
       'evidence',
       'kinds of evidence it is in the game',
-      `((${MOB_MAPS}) > 0) + ((${MOB_DROPS}) > 0) + ((${MOB_QUEST_KILLS}) > 0) + ((${MOB_SACKS}) > 0)`,
+      `((${MOB_MAPS}) > 0) + ((${MOB_DROPS}) > 0) + ((${MOB_QUEST_KILLS}) > 0) + ((${MOB_SACKS}) > 0) + ((${MOB_SPAWNERS}) > 0)`,
       {
         group: 'Calculated',
         absence: 'zero',
-        help: 'Counts maps, drops, quest kills and summoning items.',
+        help: 'Counts maps, drops, quest kills, summoning items and mobs that spawn it.',
       },
     ),
   ],

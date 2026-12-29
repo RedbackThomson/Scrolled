@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Sqlite } from '../sqlite';
 import { DbApi } from './index';
 import type { MobRecord } from '../types';
+import { emptyRulesFile } from '../content';
 
 function makeMob(id: number, overrides: Partial<MobRecord> = {}): MobRecord {
   return {
@@ -94,6 +95,21 @@ describe('mob summons and comparison', () => {
   it('does not count a monster book map as a spawn', async () => {
     await db.replaceMobBookMaps([{ mobId: 102, mapId: 100_000_000 }]);
     expect(await db.getMobComparison(102, 'exp-per-hp')).toBeNull();
+  });
+
+  it('leaves mobs a rules file hides out of the comparison and spawn list', async () => {
+    await db.applyContentRules(
+      JSON.stringify({
+        ...emptyRulesFile(),
+        choices: [
+          { type: 'mob', id: 5, name: 'Mob 5', decision: 'hide' },
+          { type: 'mob', id: 100, name: 'Summoner', decision: 'hide' },
+        ],
+      }),
+    );
+    const c = await db.getMobComparison(1, 'exp');
+    expect(c!.population.map((m) => m.id)).not.toContain(5);
+    expect(await db.getMobSpawnedBy(101)).toEqual([]);
   });
 
   it('returns null for bosses and unreachable mobs', async () => {

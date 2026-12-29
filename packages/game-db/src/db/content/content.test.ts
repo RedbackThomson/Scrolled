@@ -128,6 +128,19 @@ describe('content rules', () => {
       ]);
     });
 
+    it('counts a mob another mob spawns as evidence it is in the game', () => {
+      const noEvidence = {
+        type: 'mob' as const,
+        conditions: [{ field: 'evidence', op: 'eq' as const, value: 0 }],
+      };
+      expect(ids(noEvidence)).toEqual([501]);
+      sql.exec(`INSERT INTO mob_summons (parent_id, child_id, kind) VALUES (500, 501, 'summon')`);
+      expect(
+        ids({ type: 'mob', conditions: [{ field: 'spawnedBy', op: 'gte', value: 1 }] }),
+      ).toEqual([501]);
+      expect(ids(noEvidence)).toEqual([]);
+    });
+
     it('splits equips and weapons', () => {
       expect(ids({ type: 'equip', conditions: [{ field: 'level', op: 'gte', value: 0 }] })).toEqual(
         [1000],
