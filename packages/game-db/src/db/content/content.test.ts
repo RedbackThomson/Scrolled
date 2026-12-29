@@ -435,6 +435,20 @@ describe('content rules', () => {
   });
 
   describe('website reads', () => {
+    it('can still be wrapped in a Proxy, as the website worker does', async () => {
+      const db = new DbApi(new Sqlite({ logTag: 'content-proxy-test' }));
+      await db.open();
+      const wrapped = new Proxy(db, {
+        get(target, prop, receiver) {
+          const value = Reflect.get(target, prop, receiver);
+          return typeof value === 'function'
+            ? (...args: unknown[]) => (value as (...a: unknown[]) => unknown).apply(target, args)
+            : value;
+        },
+      });
+      await expect(wrapped.clearAllData()).resolves.toBeUndefined();
+    });
+
     it('hidden entries leave lists, search and counts; direct links still open', async () => {
       const db = new DbApi(new Sqlite({ logTag: 'content-views-test' }));
       await db.open();

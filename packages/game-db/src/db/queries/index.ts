@@ -141,8 +141,11 @@ export class DbApi implements GameDatabase {
     for (const name of Object.getOwnPropertyNames(proto)) {
       if (!WRITE_METHOD.test(name)) continue;
       const original = (proto[name] as (...args: unknown[]) => unknown).bind(this);
+      // Writable and configurable, so a worker can still wrap the instance in a Proxy.
       Object.defineProperty(this, name, {
         value: (...args: unknown[]) => this.withViewsOff(() => original(...args)),
+        writable: true,
+        configurable: true,
       });
     }
   }
