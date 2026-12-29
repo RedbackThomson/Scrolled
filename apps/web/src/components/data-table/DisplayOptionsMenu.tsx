@@ -9,7 +9,7 @@
 import type { Table } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, Settings2 } from 'lucide-react';
 import { usePopover } from '@/hooks/usePopover';
-import { cn } from '@scrolled/design';
+import { cn, Select } from '@scrolled/design';
 import type { TableUrlState, TableUrlStatePatch, TableSortDir } from './useTableUrlState';
 import { toolbarIconButton } from './toolbarStyles';
 import { PopoverPanel } from '@/components/common/PopoverPanel';
@@ -69,28 +69,23 @@ export function DisplayOptionsMenu<TData>({
           {/* Grouping stubs — not URL-wired yet; the plan calls these out
            *  as placeholders that will gain real options in a follow-up. */}
           <Row label="Grouping">
-            <select
-              disabled
-              className="border-border bg-card text-muted-foreground h-7 w-32 rounded-[10px] border-2 px-2 text-xs"
-            >
+            <Select disabled size="sm" className="w-32">
               <option>No grouping</option>
-            </select>
+            </Select>
           </Row>
           <Row label="Sub-grouping">
-            <select
-              disabled
-              className="border-border bg-card text-muted-foreground h-7 w-32 rounded-[10px] border-2 px-2 text-xs"
-            >
+            <Select disabled size="sm" className="w-32">
               <option>No grouping</option>
-            </select>
+            </Select>
           </Row>
 
           <Row label="Ordering">
             <div className="flex items-center gap-1.5">
-              <select
+              <Select
                 value={state.sort}
                 onChange={(e) => setOrdering(e.target.value, state.dir)}
-                className="border-border bg-card h-7 w-32 rounded-[10px] border-2 px-2 text-xs"
+                size="sm"
+                className="w-32"
                 aria-label="Sort column"
               >
                 {sortableColumns.map((col) => (
@@ -98,7 +93,7 @@ export function DisplayOptionsMenu<TData>({
                     {headerLabel(col.id, col.columnDef.header)}
                   </option>
                 ))}
-              </select>
+              </Select>
               <DirectionToggle dir={state.dir} onChange={(d) => setOrdering(state.sort, d)} />
             </div>
           </Row>

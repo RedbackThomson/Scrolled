@@ -19,6 +19,7 @@ import {
   Kbd,
   Pagination,
   Segmented,
+  Select,
   SelectableSlot,
   Skeleton,
 } from '@scrolled/design';
@@ -537,17 +538,18 @@ export function DataTable<TData>({
         pageSizeControl={
           <label className="flex items-center gap-1.5">
             Rows
-            <select
+            <Select
               value={state.size}
               onChange={(e) => setState({ size: Number(e.target.value), page: 1 })}
-              className="border-border bg-card h-8 rounded-[10px] border-2 px-1.5 text-base font-semibold sm:text-xs"
+              size="sm"
+              className="w-auto"
             >
               {pageSizes.map((s) => (
                 <option key={s} value={s}>
                   {s}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         }
       />

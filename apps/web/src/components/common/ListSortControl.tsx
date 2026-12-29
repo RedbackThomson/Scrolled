@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowDownUp, ArrowUp } from 'lucide-react';
-import { cn } from '@scrolled/design';
+import { cn, Select } from '@scrolled/design';
 import { PopoverPanel } from '@/components/common/PopoverPanel';
 import { usePopover } from '@/hooks/usePopover';
 import type { SortDir, SortState } from '@/hooks/useListSort';
@@ -52,8 +52,9 @@ export function ListSortControl({ fields, value, onChange }: ListSortControlProp
           <label className="text-muted-foreground block px-1 pb-1 text-xs uppercase tracking-wide">
             Sort by
           </label>
-          <select
-            className="border-input bg-background mb-3 block w-full rounded-md border px-2 py-1 text-base sm:text-sm"
+          <Select
+            size="md"
+            className="mb-3"
             value={value.field}
             onChange={(e) => onChange({ field: e.target.value, dir: value.dir ?? 'asc' })}
           >
@@ -62,7 +63,7 @@ export function ListSortControl({ fields, value, onChange }: ListSortControlProp
                 {f.label}
               </option>
             ))}
-          </select>
+          </Select>
           <div className="text-muted-foreground px-1 pb-1 text-xs uppercase tracking-wide">
             Direction
           </div>

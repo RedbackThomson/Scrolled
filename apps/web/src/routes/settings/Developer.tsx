@@ -11,7 +11,7 @@ import {
   Save,
 } from 'lucide-react';
 import { FilePicker } from '@/components/data/FilePicker';
-import { Button, cn, TextField } from '@scrolled/design';
+import { Button, cn, Select, TextField } from '@scrolled/design';
 import { ExtractAllPanel } from '@/components/data/ExtractAllPanel';
 import { ProgressBar } from '@/components/common/ProgressBar';
 import { getParserClient, type WzNodeInfo, type WzMapleVersionName } from '@/parser';
@@ -98,9 +98,10 @@ export default function SettingsDeveloper() {
           <label className="text-sm font-medium" htmlFor="wz-version">
             Encryption version
           </label>
-          <select
+          <Select
             id="wz-version"
-            className="border-input bg-background h-9 rounded-md border px-2 text-sm"
+            size="md"
+            className="w-auto"
             value={version}
             onChange={(e) => setVersion(e.target.value as WzMapleVersionName)}
             disabled={busy}
@@ -110,7 +111,7 @@ export default function SettingsDeveloper() {
                 {v}
               </option>
             ))}
-          </select>
+          </Select>
           <FilePicker onFiles={handleFiles} disabled={busy} />
           {busy && !loadProgress && (
             <Loader2 className="text-muted-foreground h-4 w-4 animate-spin" />

@@ -10,7 +10,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Checkbox } from '@scrolled/design';
+import { Button, Checkbox, Select } from '@scrolled/design';
 import { getDbClient } from '@/db';
 import { sha256OfFile } from '@/lib/hashFile';
 import { createLogger, describeError } from '@scrolled/game-db/lib/logger';
@@ -623,13 +623,14 @@ function GameVersionAdvancedPanel({
         </p>
         <label className="flex items-center gap-2">
           <span className="text-muted-foreground shrink-0">Force variant:</span>
-          <select
+          <Select
             value={versionOverride ?? ''}
             onChange={(e) => {
               const v = e.target.value;
               onVersionOverrideChange(v === '' ? null : (v as WzMapleVersionName));
             }}
-            className="border-border bg-card rounded-[10px] border-2 px-2 py-1 text-xs"
+            size="sm"
+            className="w-auto"
           >
             <option value="">Auto ({detected ?? 'GMS fallback'})</option>
             {VERSION_OPTIONS.map((o) => (
@@ -637,7 +638,7 @@ function GameVersionAdvancedPanel({
                 {o.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
     </details>
@@ -713,13 +714,14 @@ function ProfileAdvancedPanel({
         </p>
         <label className="flex items-center gap-2">
           <span className="text-muted-foreground shrink-0">Force profile:</span>
-          <select
+          <Select
             value={override ?? ''}
             onChange={(e) => {
               const v = e.target.value;
               onOverrideChange(v === '' ? null : v);
             }}
-            className="border-border bg-card rounded-[10px] border-2 px-2 py-1 text-xs"
+            size="sm"
+            className="w-auto"
           >
             <option value="">Auto ({detectedName ?? 'Classic fallback'})</option>
             {BUILTIN_PROFILES.map((p) => (
@@ -727,7 +729,7 @@ function ProfileAdvancedPanel({
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
     </details>

@@ -12,7 +12,7 @@
 
 import { ArrowDown, ArrowUp, Settings2 } from 'lucide-react';
 import { usePopover } from '@/hooks/usePopover';
-import { cn } from '@scrolled/design';
+import { cn, Select } from '@scrolled/design';
 import { useSetDisplayOptions } from '@/hooks/useCollections';
 import { useCollectionDisplay } from '@/stores/useCollectionDisplay';
 import type {
@@ -119,10 +119,11 @@ export function CollectionDisplayOptionsMenu({ collection }: CollectionDisplayOp
           className="p-3"
         >
           <Row label="Grouping">
-            <select
+            <Select
               value={display.grouping}
               onChange={(e) => setGrouping(e.target.value as CollectionGrouping)}
-              className="border-border bg-card h-7 w-32 rounded-[10px] border-2 px-2 text-xs"
+              size="sm"
+              className="w-32"
               aria-label="Primary grouping"
             >
               {GROUPING_OPTIONS.map((o) => (
@@ -130,14 +131,15 @@ export function CollectionDisplayOptionsMenu({ collection }: CollectionDisplayOp
                   {o.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </Row>
           <Row label="Sub-grouping">
-            <select
+            <Select
               value={display.subgrouping}
               onChange={(e) => setSubgrouping(e.target.value as CollectionGrouping)}
               disabled={display.grouping === 'none'}
-              className="border-border bg-card h-7 w-32 rounded-[10px] border-2 px-2 text-xs disabled:cursor-not-allowed disabled:opacity-50"
+              size="sm"
+              className="w-32"
               aria-label="Secondary grouping"
             >
               {GROUPING_OPTIONS.map((o) => (
@@ -145,12 +147,12 @@ export function CollectionDisplayOptionsMenu({ collection }: CollectionDisplayOp
                   {o.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </Row>
 
           <Row label="Ordering">
             <div className="flex items-center gap-1.5">
-              <select
+              <Select
                 value={display.sortKey}
                 onChange={(e) => setLocal({ sortKey: e.target.value as CollectionSortKey })}
                 className="border-border bg-card h-7 w-28 rounded-[10px] border-2 px-2 text-xs"
@@ -161,7 +163,7 @@ export function CollectionDisplayOptionsMenu({ collection }: CollectionDisplayOp
                     {o.label}
                   </option>
                 ))}
-              </select>
+              </Select>
               <DirectionToggle dir={display.sortDir} onChange={(d) => setLocal({ sortDir: d })} />
             </div>
           </Row>

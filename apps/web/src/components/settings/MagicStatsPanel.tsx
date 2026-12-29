@@ -2,7 +2,7 @@ import { SettingsCard } from '@/components/settings/SettingsSection';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { HelpCircle, Pencil, Plus, RotateCcw, X } from 'lucide-react';
-import { TextField } from '@scrolled/design';
+import { Select, TextField } from '@scrolled/design';
 import { getDbClient } from '@/db';
 import { EntityAvatar } from '@/components/entity-display/EntityAvatar';
 import { useMagicStats } from './useMagicStats';
@@ -404,11 +404,12 @@ function SpellLevelSelect({
   return (
     <label className="flex items-center justify-between gap-2">
       <span className="text-muted-foreground text-xs uppercase tracking-wide">Level</span>
-      <select
+      <Select
         value={levels.includes(level) ? level : ''}
         disabled={levels.length === 0}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="border-border bg-background focus-visible:ring-primary/60 h-7 rounded-md border px-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50"
+        size="sm"
+        className="w-auto"
       >
         {levels.length === 0 && <option value="">—</option>}
         {levels.map((l) => (
@@ -416,7 +417,7 @@ function SpellLevelSelect({
             {l}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }
