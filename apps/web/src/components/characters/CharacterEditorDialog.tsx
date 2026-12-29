@@ -217,10 +217,6 @@ export function CharacterEditorDialog({
               ))}
             </div>
           )}
-          <p className="text-muted-foreground text-xs">
-            Used to hide gear you can&apos;t wear yet, and INT feeds the magic damage calculation.
-            Leave blank to skip.
-          </p>
         </div>
         {error && <p className="text-destructive text-xs">{error}</p>}
       </form>
