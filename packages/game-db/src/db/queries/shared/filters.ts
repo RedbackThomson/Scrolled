@@ -367,6 +367,6 @@ export function applyFilters(
   }
 }
 
-function escapeLikeLiteral(value: string): string {
+export function escapeLikeLiteral(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
 }

@@ -2,6 +2,7 @@
 // database with an in-memory fallback. Runs migrations on open and exposes a
 // small typed surface for the worker to use.
 
+import { NON_LATIN_FN, hasNonLatinLetter } from './content/nonLatin';
 import sqlite3InitModule, {
   type Database,
   type SqlValue,
@@ -159,6 +160,7 @@ export class Sqlite {
     }
 
     this.db.exec('PRAGMA foreign_keys = ON;');
+    this.registerFunctions();
 
     // Destructive-reset fallback (Room-style): clear an incompatible cache
     // before migrating, so breaking migrations run against empty tables.
@@ -399,6 +401,7 @@ export class Sqlite {
     }
 
     this.db.exec('PRAGMA foreign_keys = ON;');
+    this.registerFunctions();
 
     // Same destructive-reset fallback as open(): an incompatible backup is
     // incompatible however it arrived, so clear it before migrating.
@@ -432,6 +435,15 @@ export class Sqlite {
   }
 
   // -- migrations ------------------------------------------------------------
+
+  private registerFunctions(): void {
+    this.require().createFunction({
+      name: NON_LATIN_FN,
+      xFunc: (_ctx: number, value: SqlValue) => hasNonLatinLetter(value),
+      arity: 1,
+      deterministic: true,
+    });
+  }
 
   private currentSchemaVersion(): number {
     if (!this.db) return 0;
