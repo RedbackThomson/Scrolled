@@ -41,7 +41,8 @@ const monstersMapsSchema = z.object({ id: idSchema });
 export const monstersMaps: ToolDefinition<typeof monstersMapsSchema, unknown> = {
   name: 'monsters.listMaps',
   category: 'Monsters',
-  description: 'Maps where this mob spawns, with per-map aggregated count.',
+  description:
+    'Maps where this mob is found. `spawnCount` is the number of spawn points, or null when only the Monster Book lists the map.',
   inputSchema: monstersMapsSchema,
   annotations: READ,
   execute: (input, ctx) => ctx.db.getMobMaps(input.id),

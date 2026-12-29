@@ -364,6 +364,7 @@ export interface MapNpcRecord {
 export interface MapMobRecord {
   mapId: number;
   mobId: number;
+  /** Spawn points on the map; null when only the monster book lists the mob here. */
   count: number | null;
 }
 
@@ -429,7 +430,7 @@ export interface MapMobWithName extends MapMobRecord {
   level: number | null;
 }
 
-/** A map this mob appears on, with the aggregated spawn count from `map_mobs`. */
+/** A map this mob appears on, with its spawn count from `map_mobs` (null = spawn point unknown). */
 export interface MobMapAppearance extends MapRecord {
   spawnCount: number | null;
 }
@@ -527,24 +528,10 @@ export interface MobDropRecord {
   itemId: number;
 }
 
-/** A map the monster book lists for a mob. Not a spawn point. */
+/** A map the monster book lists for a mob, stored in `map_mobs` with no spawn count. */
 export interface MobBookMapRecord {
   mobId: number;
   mapId: number;
-}
-
-/** A monster book map joined to the map's display names; both null when the map isn't in the library. */
-export interface MobBookMap {
-  mapId: number;
-  name: string | null;
-  streetName: string | null;
-}
-
-/** A mob the monster book lists for a map, with its display name and level. */
-export interface MapBookMob {
-  mobId: number;
-  name: string | null;
-  level: number | null;
 }
 
 /** A row from `mob_drops` joined to the item / equip's display name. */
@@ -1133,8 +1120,6 @@ export interface GameDatabase {
   ): Promise<{ mobId: number; name: string; level: number | null }[]>;
   /** Replace `mob_drops` rows for the affected mob IDs in one transaction. */
   replaceMobBookMaps(rows: MobBookMapRecord[]): Promise<void>;
-  getMobBookMaps(mobId: number): Promise<MobBookMap[]>;
-  getMapBookMobs(mapId: number): Promise<MapBookMob[]>;
   replaceMobDrops(drops: MobDropRecord[]): Promise<void>;
 
   upsertNpcs(npcs: NpcRecord[]): Promise<number>;

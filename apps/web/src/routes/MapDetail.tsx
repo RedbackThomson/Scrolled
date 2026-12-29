@@ -2,7 +2,6 @@ import { lazy, Suspense, useCallback, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  BookOpen,
   Copy,
   DoorOpen,
   Globe2,
@@ -26,6 +25,7 @@ import {
 } from '@/components/layout/DetailPageLayout';
 import { EntityIcon } from '@/components/entity-display/EntityIcon';
 import { EntityRow } from '@/components/entity-display/EntityRow';
+import { SpawnPointUnknown } from '@/components/entity-display/SpawnPointUnknown';
 import { ListSortControl } from '@/components/common/ListSortControl';
 import { Button, Chip, InfoRow, SlotTile } from '@scrolled/design';
 import { PORTAL_LAYER_TILE } from '@/components/MapViewer/portalDisplay';
@@ -123,11 +123,6 @@ export default function MapDetail() {
   const mobsQ = useQuery({
     queryKey: ['db', 'map', id, 'mobs'],
     queryFn: () => client.getMapMobs(id),
-    enabled: Number.isFinite(id) && features.hasMobs,
-  });
-  const bookMobsQ = useQuery({
-    queryKey: ['db', 'map', id, 'book-mobs'],
-    queryFn: () => client.getMapBookMobs(id),
     enabled: Number.isFinite(id) && features.hasMobs,
   });
   const portalsQ = useQuery({
@@ -446,15 +441,20 @@ export default function MapDetail() {
                   id={mob.mobId}
                   name={mob.name}
                   meta={
-                    (mob.level !== null || (mob.count !== null && mob.count > 1)) && (
+                    (mob.level !== null || mob.count === null || mob.count > 1) && (
                       <span className="flex items-center gap-3">
                         {mob.level !== null && <span>Lvl {mob.level}</span>}
-                        {mob.count !== null && mob.count > 1 && <span>×{mob.count}</span>}
+                        {mob.count === null ? (
+                          <SpawnPointUnknown />
+                        ) : (
+                          mob.count > 1 && <span>×{mob.count}</span>
+                        )}
                       </span>
                     )
                   }
                   trailing={
-                    m.minimapPath && (
+                    m.minimapPath &&
+                    mob.count !== null && (
                       <button
                         type="button"
                         onClick={() => openViewer({ kind: 'mob', key: String(mob.mobId) })}
@@ -513,25 +513,6 @@ export default function MapDetail() {
                       </button>
                     )
                   }
-                />
-              ))}
-            </DetailListSection>
-          )}
-
-          {(bookMobsQ.data?.length ?? 0) > 0 && (
-            <DetailListSection
-              icon={BookOpen}
-              title="Bestiary mobs"
-              count={bookMobsQ.data?.length}
-              isEmpty={false}
-            >
-              {bookMobsQ.data?.map((b) => (
-                <EntityRow
-                  key={b.mobId}
-                  entity="mob"
-                  id={b.mobId}
-                  name={b.name}
-                  meta={b.level !== null ? `Lvl ${b.level}` : undefined}
                 />
               ))}
             </DetailListSection>

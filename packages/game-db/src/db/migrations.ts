@@ -1102,7 +1102,7 @@ export const MIGRATIONS: readonly Migration[] = [
   },
   {
     version: 39,
-    name: 'quest jobs, dates and max level; monster book maps; placeholder npcs',
+    name: 'quest jobs, dates and max level; placeholder npcs',
     sql: `
       -- Check.img/<id>/0/job is a list of job ids, not a bitfield, so the old
       -- single-integer column never held anything. The list is stored as JSON.
@@ -1115,15 +1115,6 @@ export const MIGRATIONS: readonly Migration[] = [
       -- NPCs a map places or a quest uses can be missing from Npc.wz or have
       -- no localized name; they are kept under a fallback name and flagged.
       ALTER TABLE npcs ADD COLUMN placeholder_name INTEGER NOT NULL DEFAULT 0;
-
-      -- The monster book's "found on" maps. Kept apart from map_mobs because
-      -- they are the book's claim, not a spawn point in the map data.
-      CREATE TABLE mob_book_maps (
-        mob_id INTEGER NOT NULL,
-        map_id INTEGER NOT NULL,
-        PRIMARY KEY (mob_id, map_id)
-      );
-      CREATE INDEX mob_book_maps_map_idx ON mob_book_maps (map_id);
     `,
   },
 ];

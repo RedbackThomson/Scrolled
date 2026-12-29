@@ -292,7 +292,8 @@ export function replaceMapLife(
   sql.transaction(() => {
     for (const id of mapIds) {
       sql.exec('DELETE FROM map_npcs        WHERE map_id = ?', [id]);
-      sql.exec('DELETE FROM map_mobs        WHERE map_id = ?', [id]);
+      // Count-less rows come from the monster book, not this map's life data.
+      sql.exec('DELETE FROM map_mobs        WHERE map_id = ? AND count IS NOT NULL', [id]);
       sql.exec('DELETE FROM map_portals     WHERE map_id = ?', [id]);
       sql.exec('DELETE FROM map_mob_spawns  WHERE map_id = ?', [id]);
     }

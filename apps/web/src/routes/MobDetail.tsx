@@ -1,16 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-  BookOpen,
-  Copy,
-  Crown,
-  Map as MapIcon,
-  MapPin,
-  Package,
-  ScrollText,
-  Wand2,
-} from 'lucide-react';
+import { Copy, Crown, Map as MapIcon, MapPin, Package, ScrollText, Wand2 } from 'lucide-react';
 import { DetailHeader } from '@/components/layout/DetailHeader';
 import { Chip, InfoRow, SectionHeader, StatTile } from '@scrolled/design';
 import { DetailListSection } from '@/components/layout/DetailListSection';
@@ -24,6 +15,7 @@ import {
 } from '@/components/layout/DetailPageLayout';
 import { EntityAvatar } from '@/components/entity-display/EntityAvatar';
 import { EntityRow } from '@/components/entity-display/EntityRow';
+import { SpawnPointUnknown } from '@/components/entity-display/SpawnPointUnknown';
 import { ExpValue } from '@/components/entity-display/ExpValue';
 import { ListSortControl } from '@/components/common/ListSortControl';
 import { CollectionBadgeStrip } from '@/components/collections';
@@ -63,11 +55,6 @@ export default function MobDetail() {
   const mapsQ = useQuery({
     queryKey: ['db', 'mob', id, 'maps'],
     queryFn: () => client.getMobMaps(id),
-    enabled: Number.isFinite(id) && features.hasMaps,
-  });
-  const bookMapsQ = useQuery({
-    queryKey: ['db', 'mob', id, 'book-maps'],
-    queryFn: () => client.getMobBookMaps(id),
     enabled: Number.isFinite(id) && features.hasMaps,
   });
   // Optional — only a handful of mobs are summoned by an item.
@@ -248,9 +235,16 @@ export default function MobDetail() {
               id={mp.id}
               name={mp.name}
               subtitle={mp.streetName}
-              meta={mp.spawnCount !== null && mp.spawnCount > 0 ? `×${mp.spawnCount}` : undefined}
+              meta={
+                mp.spawnCount === null ? (
+                  <SpawnPointUnknown />
+                ) : mp.spawnCount > 0 ? (
+                  `×${mp.spawnCount}`
+                ) : undefined
+              }
               trailing={
-                mp.minimapPath && (
+                mp.minimapPath &&
+                mp.spawnCount !== null && (
                   <Link
                     to={`/maps/${mp.id}?viewer=mob:${m.id}`}
                     aria-label={`Show ${m.name} on ${mp.name ?? `Map ${mp.id}`}`}
@@ -261,26 +255,6 @@ export default function MobDetail() {
                   </Link>
                 )
               }
-            />
-          ))}
-        </DetailListSection>
-      )}
-
-      {(bookMapsQ.data?.length ?? 0) > 0 && (
-        <DetailListSection
-          icon={BookOpen}
-          title="Bestiary maps"
-          count={bookMapsQ.data?.length}
-          isLoading={false}
-          isEmpty={false}
-        >
-          {bookMapsQ.data?.map((b) => (
-            <EntityRow
-              key={b.mapId}
-              entity="map"
-              id={b.mapId}
-              name={b.name}
-              subtitle={b.streetName}
             />
           ))}
         </DetailListSection>

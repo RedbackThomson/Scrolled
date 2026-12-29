@@ -128,6 +128,9 @@ describe('monster book maps', () => {
   let sql: Sqlite;
   let db: DbApi;
 
+  const life = (mobs: { mapId: number; mobId: number; count: number }[]) =>
+    db.replaceMapLife({ npcs: [], mobs, portals: [], mobSpawns: [] });
+
   beforeEach(async () => {
     sql = new Sqlite({ logTag: 'book-maps-test' });
     db = new DbApi(sql);
@@ -135,26 +138,52 @@ describe('monster book maps', () => {
     sql.exec(
       `INSERT INTO maps (id, name, street_name, source_path) VALUES (100, 'Field', 'Road', '')`,
     );
+    sql.exec(
+      `INSERT INTO maps (id, name, street_name, source_path) VALUES (200, 'Cave', 'Road', '')`,
+    );
     sql.exec(`INSERT INTO mobs (id, name, level, source_path) VALUES (5, 'Snail', 1, '')`);
   });
 
-  it('stores book maps apart from spawns and reads them from both sides', async () => {
+  it('lists book-only maps alongside spawns, with no spawn count', async () => {
+    await life([{ mapId: 100, mobId: 5, count: 3 }]);
     await db.replaceMobBookMaps([
       { mobId: 5, mapId: 100 },
-      { mobId: 5, mapId: 999 },
+      { mobId: 5, mapId: 200 },
     ]);
-    expect(await db.getMobBookMaps(5)).toEqual([
-      { mapId: 999, name: null, streetName: null },
-      { mapId: 100, name: 'Field', streetName: 'Road' },
+    const maps = await db.getMobMaps(5);
+    expect(maps.map((m) => [m.id, m.spawnCount])).toEqual([
+      [200, null],
+      [100, 3],
     ]);
-    expect(await db.getMapBookMobs(100)).toEqual([{ mobId: 5, name: 'Snail', level: 1 }]);
-    expect(await db.getMobMaps(5)).toEqual([]);
+    expect((await db.getMapMobs(200)).map((m) => [m.mobId, m.count])).toEqual([[5, null]]);
   });
 
-  it('replaces a mob’s previous list', async () => {
+  it('keeps the real spawn data when the map is extracted after the book', async () => {
     await db.replaceMobBookMaps([{ mobId: 5, mapId: 100 }]);
+    await life([{ mapId: 100, mobId: 5, count: 2 }]);
+    expect((await db.getMobMaps(5)).map((m) => [m.id, m.spawnCount])).toEqual([[100, 2]]);
+  });
+
+  it('keeps book-only rows when a map is re-extracted', async () => {
     await db.replaceMobBookMaps([{ mobId: 5, mapId: 200 }]);
-    expect((await db.getMobBookMaps(5)).map((b) => b.mapId)).toEqual([200]);
+    await life([{ mapId: 200, mobId: 9, count: 1 }]);
+    expect((await db.getMapMobs(200)).map((m) => [m.mobId, m.count]).sort()).toEqual([
+      [5, null],
+      [9, 1],
+    ]);
+  });
+
+  it('replaces only a mob’s book-only rows', async () => {
+    await life([{ mapId: 100, mobId: 5, count: 1 }]);
+    await db.replaceMobBookMaps([{ mobId: 5, mapId: 200 }]);
+    await db.replaceMobBookMaps([{ mobId: 5, mapId: 300 }]);
+    const rows = sql.selectObjects<{ map_id: number; count: number | null }>(
+      'SELECT map_id, count FROM map_mobs WHERE mob_id = 5 ORDER BY map_id',
+    );
+    expect(rows.map((r) => [r.map_id, r.count])).toEqual([
+      [100, 1],
+      [300, null],
+    ]);
   });
 });
 

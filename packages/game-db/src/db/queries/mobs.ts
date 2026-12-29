@@ -2,8 +2,6 @@ import type { Sqlite } from '../sqlite';
 import type {
   CategoryCount,
   ListOptsBase,
-  MapBookMob,
-  MobBookMap,
   MobBookMapRecord,
   MobDropRecord,
   MobDropWithName,
@@ -234,48 +232,25 @@ export function getMobSummonedFrom(sql: Sqlite, mobId: number): MobSummonSource[
     }));
 }
 
+/**
+ * Merge a mob's monster book maps into `map_mobs` as rows with no spawn count.
+ * Rows the map data already spawns keep their real count; re-running replaces
+ * only the count-less rows, so this and map extraction can run in either order.
+ */
 export function replaceMobBookMaps(sql: Sqlite, rows: MobBookMapRecord[]): void {
   const mobIds = new Set<number>();
   for (const r of rows) mobIds.add(r.mobId);
   sql.transaction(() => {
     for (const id of mobIds) {
-      sql.exec('DELETE FROM mob_book_maps WHERE mob_id = ?', [id]);
+      sql.exec('DELETE FROM map_mobs WHERE mob_id = ? AND count IS NULL', [id]);
     }
     for (const r of rows) {
-      sql.exec('INSERT OR IGNORE INTO mob_book_maps (mob_id, map_id) VALUES (?, ?)', [
-        r.mobId,
+      sql.exec('INSERT OR IGNORE INTO map_mobs (map_id, mob_id, count) VALUES (?, ?, NULL)', [
         r.mapId,
+        r.mobId,
       ]);
     }
   });
-}
-
-/** Maps the monster book lists for a mob, whether or not the map data spawns it there. */
-export function getMobBookMaps(sql: Sqlite, mobId: number): MobBookMap[] {
-  return sql
-    .selectObjects<{ map_id: number; name: string | null; street_name: string | null }>(
-      `SELECT b.map_id, m.name, m.street_name
-       FROM mob_book_maps b
-       LEFT JOIN maps m ON m.id = b.map_id
-       WHERE b.mob_id = ?
-       ORDER BY m.street_name, m.name, b.map_id`,
-      [mobId],
-    )
-    .map((r) => ({ mapId: Number(r.map_id), name: r.name, streetName: r.street_name }));
-}
-
-/** Mobs the monster book lists for a map. */
-export function getMapBookMobs(sql: Sqlite, mapId: number): MapBookMob[] {
-  return sql
-    .selectObjects<{ mob_id: number; name: string | null; level: number | null }>(
-      `SELECT b.mob_id, mo.name, mo.level
-       FROM mob_book_maps b
-       LEFT JOIN mobs mo ON mo.id = b.mob_id
-       WHERE b.map_id = ?
-       ORDER BY mo.level, mo.name, b.mob_id`,
-      [mapId],
-    )
-    .map((r) => ({ mobId: Number(r.mob_id), name: r.name, level: r.level }));
 }
 
 export function replaceMobDrops(sql: Sqlite, drops: MobDropRecord[]): void {
