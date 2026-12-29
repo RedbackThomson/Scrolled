@@ -1,4 +1,4 @@
-import { cn } from '@scrolled/design';
+import { cn } from './cn';
 
 /** Square icon trigger for list toolbars; `open` adds the accent ring while its popover is up. */
 export function toolbarIconButton(open: boolean) {

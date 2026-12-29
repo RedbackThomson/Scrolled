@@ -177,3 +177,9 @@ export {
   type ListFilterBarProps,
   type ListFilterBarSearchScreen,
 } from './components/data/ListFilterBar';
+export { toolbarIconButton } from './lib/toolbarStyles';
+export {
+  DisplayOptionsMenu,
+  type DisplayOptionsColumn,
+  type DisplayOptionsMenuProps,
+} from './components/data/DisplayOptionsMenu';
