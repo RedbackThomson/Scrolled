@@ -8,7 +8,7 @@ import { useUserSetting } from '@/hooks/useUserSetting';
 import { useCharacterEditor } from '@/stores/characterEditor';
 import { CharacterMonogram } from '@/components/characters/CharacterMonogram';
 import { LevelStepper } from '@/components/characters/LevelStepper';
-import { useCharacterSummary } from '@/components/characters/useCharacterSummary';
+import { useClassName } from '@/components/characters/useCharacterClass';
 import { CharacterPrompt } from './CharacterPrompt';
 import { HomeSection } from './HomeSection';
 import { QuestSuggestionsPanel } from './QuestSuggestionsPanel';
@@ -21,7 +21,7 @@ const dismissedSchema = z.boolean();
 export function CharacterHomeSection({ features }: { features: Features }) {
   const { character, characters, loading } = useActiveCharacter();
   const dismissed = useUserSetting(PROMPT_DISMISSED_KEY, dismissedSchema, false);
-  const summary = useCharacterSummary();
+  const className = useClassName();
   const openEdit = useCharacterEditor((s) => s.openEdit);
   const leveledTo = useLevelChange(character?.id ?? null, character?.level ?? null);
 
@@ -47,9 +47,12 @@ export function CharacterHomeSection({ features }: { features: Features }) {
             <div className="font-display truncate text-[21px] font-semibold leading-tight">
               {character.name}
             </div>
-            <div className="text-muted-foreground mt-0.5 text-[13.5px] font-semibold">
-              {summary(character)}
-            </div>
+            {/* The level stepper beside it shows the level, so only the class goes here. */}
+            {className(character.jobId) && (
+              <div className="text-muted-foreground mt-0.5 text-[13.5px] font-semibold">
+                {className(character.jobId)}
+              </div>
+            )}
           </div>
           <div className="ml-auto flex items-center gap-2">
             <LevelStepper character={character} />

@@ -1,7 +1,16 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, ChevronDown, EyeOff, Search, UserPlus, UserRound, Users } from 'lucide-react';
-import { cn, TextField } from '@scrolled/design';
+import {
+  Check,
+  ChevronDown,
+  EyeOff,
+  Pencil,
+  Search,
+  UserPlus,
+  UserRound,
+  Users,
+} from 'lucide-react';
+import { cn, IconButton, TextField } from '@scrolled/design';
 import { PopoverPanel } from '@/components/common/PopoverPanel';
 import { CHARACTER_LIMIT_MESSAGE, MAX_CHARACTERS, type CharacterRecord } from '@/db/user';
 import { useActiveCharacter, useCharacterActions } from '@/hooks/useCharacters';
@@ -9,7 +18,6 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { usePopover } from '@/hooks/usePopover';
 import { useCharacterEditor } from '@/stores/characterEditor';
 import { CharacterMonogram } from './CharacterMonogram';
-import { LevelStepper } from './LevelStepper';
 import { useCharacterSummary } from './useCharacterSummary';
 
 /** Past this many, scanning the list is slower than typing a few letters. */
@@ -103,6 +111,8 @@ function SwitcherBody({
   const summary = useCharacterSummary();
   const { activate, browseWithoutCharacter } = useCharacterActions();
   const openAdd = useCharacterEditor((s) => s.openAdd);
+  const openEdit = useCharacterEditor((s) => s.openEdit);
+  const isMobile = useIsMobile();
   const [query, setQuery] = useState('');
   const [limitHit, setLimitHit] = useState(false);
 
@@ -138,17 +148,20 @@ function SwitcherBody({
           {shown.map((c) => {
             const on = c.id === active?.id;
             return (
-              <li key={c.id}>
+              <li
+                key={c.id}
+                className={cn(
+                  'flex items-center gap-1 rounded-[14px] pr-1.5',
+                  on ? 'bg-[var(--surface-selected)]' : 'hover:bg-[var(--surface-row-hover)]',
+                )}
+              >
                 <button
                   type="button"
                   aria-current={on}
                   onClick={() => {
                     if (!on) activate.mutate(c.id);
                   }}
-                  className={cn(
-                    'sc-focus-ring flex w-full items-center gap-3 rounded-[14px] p-2 text-left',
-                    on ? 'bg-[var(--surface-selected)]' : 'hover:bg-[var(--surface-row-hover)]',
-                  )}
+                  className="sc-focus-ring flex min-w-0 flex-1 items-center gap-3 rounded-[14px] p-2 text-left"
                 >
                   <CharacterMonogram character={c} />
                   <span className="min-w-0 flex-1">
@@ -157,14 +170,18 @@ function SwitcherBody({
                       {summary(c)}
                     </span>
                   </span>
-                  {on && <Check className="h-4 w-4 text-[color:var(--accent-text)]" />}
+                  {on && <Check className="h-4 w-4 shrink-0 text-[color:var(--accent-text)]" />}
                 </button>
-                {on && (
-                  <div className="flex items-center gap-2.5 pb-2 pl-[54px] pr-2 pt-1">
-                    <span className="text-muted-foreground text-xs font-semibold">Level</span>
-                    <LevelStepper character={c} />
-                  </div>
-                )}
+                <IconButton
+                  icon={Pencil}
+                  variant="ghost"
+                  size={isMobile ? 44 : 34}
+                  label={`Edit ${c.name}`}
+                  onClick={() => {
+                    onDone();
+                    openEdit(c);
+                  }}
+                />
               </li>
             );
           })}

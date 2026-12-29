@@ -4,7 +4,7 @@ import { Button, Chip, Skeleton } from '@scrolled/design';
 import { CharacterMonogram } from '@/components/characters/CharacterMonogram';
 import { DeleteCharacterDialog } from '@/components/characters/CharacterEditorHost';
 import { LevelStepper } from '@/components/characters/LevelStepper';
-import { useCharacterSummary } from '@/components/characters/useCharacterSummary';
+import { useClassName } from '@/components/characters/useCharacterClass';
 import { CHARACTER_LIMIT_MESSAGE, MAX_CHARACTERS, type CharacterRecord } from '@/db/user';
 import { useActiveCharacter, useCharacterActions } from '@/hooks/useCharacters';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -80,7 +80,7 @@ function CharacterCard({
   doneCount: number;
   onDelete: () => void;
 }) {
-  const summary = useCharacterSummary();
+  const className = useClassName();
   const { activate } = useCharacterActions();
   const openEdit = useCharacterEditor((s) => s.openEdit);
   const stats = STAT_LABELS.filter(([k]) => character.stats[k] != null);
@@ -98,9 +98,12 @@ function CharacterCard({
           <div className="font-display truncate text-[19px] font-semibold leading-tight">
             {character.name}
           </div>
-          <div className="text-muted-foreground mt-0.5 text-[13px] font-semibold">
-            {summary(character)}
-          </div>
+          {/* The level stepper on the card shows the level, so only the class goes here. */}
+          {className(character.jobId) && (
+            <div className="text-muted-foreground mt-0.5 text-[13px] font-semibold">
+              {className(character.jobId)}
+            </div>
+          )}
         </div>
         {active && (
           <span className="ml-auto self-start">
