@@ -25,13 +25,9 @@ function NameList({
       {names.slice(0, 6).map((n, i) => (
         <span key={n.id}>
           {i > 0 && ', '}
-          <button
-            type="button"
-            className="sc-focus-ring font-semibold hover:underline"
-            onClick={() => openEntry(type, n.id)}
-          >
+          <Button variant="link" size="inline" onClick={() => openEntry(type, n.id)}>
             {n.name}
-          </button>
+          </Button>
         </span>
       ))}
       {count > 6 && ` and ${(count - 6).toLocaleString()} more`}

@@ -48,16 +48,10 @@ export function TopBar() {
         disabled={!canRedo}
         onClick={() => useDraft.getState().redo()}
       />
-      <button
-        type="button"
-        className="sc-focus-ring rounded-full"
-        onClick={() => setUi({ tab: 'save' })}
-      >
-        <Chip icon={FileText} size="md">
-          {file.name}
-          {changes ? ' · draft' : ''}
-        </Chip>
-      </button>
+      <Chip icon={FileText} size="md" onClick={() => setUi({ tab: 'save' })}>
+        {file.name}
+        {changes ? ' · draft' : ''}
+      </Chip>
       <Chip size="md">
         {datasetName.data ?? 'Dataset'} · revision {status.data?.dataRevision ?? '…'}
       </Chip>

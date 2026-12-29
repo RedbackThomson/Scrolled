@@ -258,13 +258,9 @@ export function EntryPanel({
           {e.hiddenNeeds.map((n, i) => (
             <span key={n.id}>
               {i > 0 && ', '}
-              <button
-                type="button"
-                className="sc-focus-ring font-semibold underline"
-                onClick={() => go('quest', n.id)}
-              >
+              <Button variant="link" size="inline" onClick={() => go('quest', n.id)}>
                 {n.name}
-              </button>
+              </Button>
             </span>
           ))}
           , which {e.hiddenNeeds.length > 1 ? 'are' : 'is'} hidden. This quest stays visible.
@@ -368,13 +364,14 @@ export function EntryPanel({
                   key={`${row.type}:${row.id}`}
                   className="flex min-h-8 items-center gap-2 text-[13px]"
                 >
-                  <button
-                    type="button"
-                    className="sc-focus-ring truncate text-left font-semibold hover:underline"
+                  <Button
+                    variant="link"
+                    size="inline"
+                    className="truncate"
                     onClick={() => go(row.type, row.id)}
                   >
                     {row.name}
-                  </button>
+                  </Button>
                   {row.spawnUnknown && !added && (
                     <span className="text-muted-foreground text-xs">spawn point unknown</span>
                   )}
