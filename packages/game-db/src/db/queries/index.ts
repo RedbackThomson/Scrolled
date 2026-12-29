@@ -7,6 +7,14 @@
 // uniform surface.
 
 import type { ClassWeaponFacts } from '../../domain/classWeapons';
+import type {
+  QuestSuggestionInput,
+  QuestSuggestions,
+  TrainingSuggestion,
+  TrainingSuggestionInput,
+  WorldMapArea,
+} from '../types';
+import * as suggestions from './suggestions';
 import type { Sqlite } from '../sqlite';
 import type {
   CategoryCount,
@@ -541,6 +549,18 @@ export class DbApi implements GameDatabase {
 
   async getQuestChainMemberIds(chainIds: readonly number[]): Promise<Record<number, number[]>> {
     return questChains.getQuestChainMemberIds(this.sql, chainIds);
+  }
+
+  async getQuestSuggestions(input: QuestSuggestionInput): Promise<QuestSuggestions> {
+    return suggestions.getQuestSuggestions(this.sql, input);
+  }
+
+  async getTrainingSuggestions(input: TrainingSuggestionInput): Promise<TrainingSuggestion[]> {
+    return suggestions.getTrainingSuggestions(this.sql, input);
+  }
+
+  async listWorldMapAreas(): Promise<WorldMapArea[]> {
+    return suggestions.listWorldMapAreas(this.sql);
   }
 
   async getQuestPrerequisiteClosure(questId: number): Promise<number[]> {

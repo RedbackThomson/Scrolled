@@ -11,10 +11,11 @@ import { z } from 'zod';
 
 export const HOME_SECTION_IDS = [
   'continue',
+  'character',
+  'areas',
   'pinned-collections',
   'pinned-searches',
   'browse',
-  'regions',
   'library',
 ] as const;
 
@@ -25,11 +26,17 @@ export type HomeSectionId = (typeof HOME_SECTION_IDS)[number];
  *  hidden rows without importing the widget components. */
 export const HOME_SECTION_LABEL: Record<HomeSectionId, string> = {
   continue: 'Continue',
+  character: 'Your character',
+  areas: 'Areas by town',
   'pinned-collections': 'Pinned collections',
   'pinned-searches': 'Saved searches',
   browse: 'Browse',
-  regions: 'Regions',
   library: 'Library',
+};
+
+/** Ids a saved layout may still hold for a section that has since been renamed. */
+const RENAMED_SECTIONS: Readonly<Record<string, HomeSectionId>> = {
+  regions: 'areas',
 };
 
 /** Default order, used by first-time visitors and as the baseline the
@@ -41,8 +48,10 @@ export const DEFAULT_HOME_LAYOUT: HomeLayoutEntry[] = HOME_SECTION_IDS.map((id) 
 
 export const homeSectionIdSchema = z.enum(HOME_SECTION_IDS);
 
+// Saved ids stay plain strings so a layout naming a retired or renamed section
+// still parses; `reconcileLayout` decides what each one means today.
 export const homeLayoutEntrySchema = z.object({
-  id: homeSectionIdSchema,
+  id: z.string(),
   visible: z.boolean(),
 });
 
@@ -50,33 +59,43 @@ export const homeLayoutSchema = z.object({
   entries: z.array(homeLayoutEntrySchema),
 });
 
-export type HomeLayoutEntry = z.infer<typeof homeLayoutEntrySchema>;
 export type HomeLayout = z.infer<typeof homeLayoutSchema>;
+export interface HomeLayoutEntry {
+  id: HomeSectionId;
+  visible: boolean;
+}
 
 /**
  * Merge a saved layout with the canonical id list.
  *
  *   - Saved entries keep their order and `visible` flag.
- *   - Ids not in the saved layout are appended at the end (visible).
- *   - Saved ids no longer in the registry are dropped — they're stale
- *     from an old build and don't match a known widget.
+ *   - Renamed sections keep the old entry's place and visibility.
+ *   - Ids missing from the saved layout are inserted after the section that
+ *     precedes them in the default order, so a new section lands where it was
+ *     designed to sit rather than at the bottom.
+ *   - Saved ids no longer in the registry are dropped.
  *
  * Pure function so the unit case is testable without React.
  */
 export function reconcileLayout(saved: HomeLayout | null | undefined): HomeLayoutEntry[] {
-  const knownIds = new Set<HomeSectionId>(HOME_SECTION_IDS);
+  const knownIds = new Set<string>(HOME_SECTION_IDS);
   const out: HomeLayoutEntry[] = [];
   const seen = new Set<HomeSectionId>();
-  if (saved?.entries) {
-    for (const entry of saved.entries) {
-      if (!knownIds.has(entry.id) || seen.has(entry.id)) continue;
-      seen.add(entry.id);
-      out.push(entry);
-    }
+  for (const entry of saved?.entries ?? []) {
+    const id = (RENAMED_SECTIONS[entry.id] ?? entry.id) as HomeSectionId;
+    if (!knownIds.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id, visible: entry.visible });
   }
-  for (const id of HOME_SECTION_IDS) {
-    if (!seen.has(id)) out.push({ id, visible: true });
-  }
+  HOME_SECTION_IDS.forEach((id, i) => {
+    if (seen.has(id)) return;
+    const before = HOME_SECTION_IDS.slice(0, i)
+      .reverse()
+      .find((b) => seen.has(b));
+    const at = before ? out.findIndex((e) => e.id === before) + 1 : 0;
+    out.splice(at, 0, { id, visible: true });
+    seen.add(id);
+  });
   return out;
 }
 

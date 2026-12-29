@@ -1,5 +1,5 @@
 import type { ColumnDef } from '@tanstack/react-table';
-import { Activity, Hash, MapPin, RotateCcw } from 'lucide-react';
+import { Activity, Globe, Hash, MapPin, RotateCcw } from 'lucide-react';
 import { EntityAvatar } from '@/components/entity-display/EntityAvatar';
 import { MapLink } from '@/components/entity-links';
 import type { MapRecord } from '@/db';
@@ -38,6 +38,16 @@ export const columns: ColumnDef<MapRecord>[] = [
     header: 'Street',
     meta: { filter: 'string', icon: MapPin },
     cell: ({ row }) => row.original.streetName ?? '—',
+  },
+  {
+    // Filter only: the overview world map's area a map sits in, which the home
+    // page's area links open. Rows don't carry it, so it is never shown.
+    id: 'area',
+    header: 'Area',
+    enableSorting: false,
+    enableHiding: false,
+    meta: { filter: 'enum', icon: Globe },
+    cell: () => null,
   },
   {
     id: 'mobRate',

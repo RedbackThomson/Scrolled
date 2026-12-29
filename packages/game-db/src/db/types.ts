@@ -554,6 +554,64 @@ export interface MobSpawnSource {
   kind: MobSummonRecord['kind'];
 }
 
+export interface QuestSuggestionInput {
+  level: number;
+  /** Lowest required level that counts as near the character. */
+  minLevel: number;
+  /** The character's job, or null to ignore class requirements. */
+  jobId: number | null;
+  /** Quests the character has finished. */
+  doneIds: readonly number[];
+  /** Now, as `YYYY-MM-DDTHH:mm`, to tell which quests have ended. */
+  now: string;
+  limit: number;
+}
+
+export interface QuestSuggestion {
+  id: number;
+  name: string;
+  requiredLevel: number | null;
+  rewardExp: number | null;
+  startNpcName: string | null;
+  /** Follows a quest the character finished. */
+  nextInChain: boolean;
+}
+
+export interface QuestSuggestions {
+  quests: QuestSuggestion[];
+  /** Every quest that would qualify, before the limit. */
+  readyCount: number;
+  /** Near the character's level but waiting on an earlier quest. */
+  lockedCount: number;
+  /** Ready by every other measure but left out, with why. */
+  leftOut: { id: number; name: string; reason: 'noStartNpc' | 'ended' }[];
+}
+
+export interface TrainingSuggestionInput {
+  minLevel: number;
+  maxLevel: number;
+  limit: number;
+}
+
+export interface TrainingSuggestion {
+  id: number;
+  name: string;
+  level: number;
+  hp: number;
+  /** Base EXP, before any server rate. */
+  exp: number;
+  /** Up to two maps that spawn it, busiest first. */
+  maps: { id: number; name: string | null }[];
+}
+
+/** A place on the game's overview world map. */
+export interface WorldMapArea {
+  /** The marker id, which the maps list's area filter takes. */
+  id: string;
+  name: string;
+  mapCount: number;
+}
+
 /** A row from `mob_drops` joined to the item / equip's display name. */
 export interface MobDropWithName extends MobDropRecord {
   itemName: string | null;
@@ -1277,6 +1335,10 @@ export interface GameDatabase {
   getQuestChainMemberIds(chainIds: readonly number[]): Promise<Record<number, number[]>>;
   /** Every quest that must be finished before this one, however far back. */
   getQuestPrerequisiteClosure(questId: number): Promise<number[]>;
+  getQuestSuggestions(input: QuestSuggestionInput): Promise<QuestSuggestions>;
+  getTrainingSuggestions(input: TrainingSuggestionInput): Promise<TrainingSuggestion[]>;
+  /** Places on the overview world map; empty when the dataset has none. */
+  listWorldMapAreas(): Promise<WorldMapArea[]>;
   /** Each quest's direct finish-first prerequisites. */
   getQuestPrerequisitesMany(questIds: readonly number[]): Promise<Record<number, number[]>>;
 

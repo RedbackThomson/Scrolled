@@ -10,6 +10,7 @@ import {
   type ElementStatus,
 } from '../../../domain/mobElements';
 import type { ColumnFilter } from '../../types';
+import { MAP_AREA_EXPR } from '../suggestions';
 
 export { ANY_CLASS };
 
@@ -118,6 +119,7 @@ export const MAP_FILTER: Record<string, FilterSpec> = {
   streetName: { col: 'street_name', type: 'string' },
   mobRate: { col: 'mob_rate', type: 'number' },
   returnMapId: { col: 'return_map_id', type: 'number' },
+  area: { col: MAP_AREA_EXPR, type: 'string' },
   id: { col: 'id', type: 'string' },
 };
 

@@ -115,8 +115,7 @@ export function BrowseTiles({ features }: { features: Features }) {
     {
       entity: 'map',
       label: 'Maps',
-      // MapsByRegion handles the breakdown separately — keep the tile
-      // simple here so the two widgets don't repeat the same data.
+      // Areas by town shows the breakdown, so the tile stays a count.
       enabled: features.hasMaps,
       count: counts?.maps ?? 0,
       rows: null,

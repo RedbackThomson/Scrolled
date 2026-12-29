@@ -11,11 +11,12 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, LayoutDashboard, Pencil, Sparkles } from 'lucide-react';
 import { Banner, Button } from '@scrolled/design';
 import {
+  AreasByTown,
   BrowseTiles,
+  CharacterHomeSection,
   ContinueStrip,
   HomeSectionProvider,
   LibraryStats,
-  MapsByRegion,
   PinnedCollectionsPanel,
   PinnedSearchesRow,
 } from '@/components/home';
@@ -130,8 +131,10 @@ function sectionContent(id: HomeSectionId, features: Features): ReactNode {
       return <PinnedSearchesRow />;
     case 'browse':
       return <BrowseTiles features={features} />;
-    case 'regions':
-      return <MapsByRegion features={features} />;
+    case 'character':
+      return <CharacterHomeSection features={features} />;
+    case 'areas':
+      return <AreasByTown features={features} />;
     case 'library':
       return <LibraryStats features={features} />;
   }

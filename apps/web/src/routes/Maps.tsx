@@ -23,6 +23,14 @@ export default function Maps() {
   });
   const { filters, setFilter, clearAll, active: filtersActive } = useColumnFilters(columns);
 
+  const areasQ = useQuery({
+    queryKey: ['db', 'world-map-areas'],
+    queryFn: () => client.listWorldMapAreas(),
+    staleTime: Infinity,
+  });
+  const areas = areasQ.data ?? [];
+  const areaLabel = (id: string) => areas.find((a) => a.id === id)?.name ?? id;
+
   const mapsQ = useQuery({
     queryKey: [
       'db',
@@ -46,6 +54,8 @@ export default function Maps() {
     <TablePageLayout title="Maps" entityPlural="maps" isEmpty={isEmpty}>
       <DataTable
         source="map"
+        enumOptions={{ area: areas.map((a) => a.id) }}
+        enumLabels={{ area: areaLabel }}
         facets={facets}
         entityPlural="maps"
         data={mapsQ.data?.rows ?? []}
