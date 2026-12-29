@@ -59,13 +59,15 @@ export function Palette() {
         {/* Personal curation above globals. */}
         <RecentsProvider />
         <PinnedSearchesProvider />
+        {/* Character commands the typed text clearly means; the rest sit below search. */}
+        <CharactersProvider placement="top" />
         {/* Search results. */}
         <GlobalSearchProvider />
         {/* Static navigation and write actions. */}
         <NavigationProvider />
         <CollectionsNavigationProvider />
         <CollectionsCreateProvider />
-        <CharactersProvider />
+        <CharactersProvider placement="rest" />
         <TogglesProvider />
         <SyncProvider />
         <ServerProfileProvider />

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ArrowDown, ArrowUp, EyeOff, UserPlus } from 'lucide-react';
 import { CommandGroup, CommandItem as CommandItemPrimitive } from '@scrolled/design';
 import { CharacterMonogram } from '@/components/characters/CharacterMonogram';
@@ -7,15 +8,29 @@ import { MAX_CHARACTERS, MAX_CHARACTER_LEVEL, MIN_CHARACTER_LEVEL } from '@/db/u
 import { useActiveCharacter, useCharacterActions } from '@/hooks/useCharacters';
 import { useCharacterEditor } from '@/stores/characterEditor';
 import { useCommandPalette } from '@/stores/useCommandPalette';
+import { isClearMatch, isLooseMatch } from './characterCommandMatch';
 
-function fuzzy(q: string, hay: string): boolean {
-  const t = q.trim().toLowerCase();
-  if (!t) return true;
-  return hay.toLowerCase().includes(t);
+const MAX_SWITCHES = 5;
+
+interface CharacterCommand {
+  value: string;
+  /** Text that, typed far enough, can only mean this command. */
+  phrases: string[];
+  /** Everything a looser search may hit. */
+  haystack: string;
+  icon: ReactNode;
+  label: string;
+  detail?: string;
+  run: () => void;
 }
 
-/** Switching and levelling the character; query-gated so a cold palette stays short. */
-export function CharactersProvider() {
+/**
+ * Switching and levelling the character. Mounted twice: `top` sits above search
+ * results and shows only commands the typed text clearly means, so an ordinary
+ * item or quest search is never pushed down; `rest` sits below and shows the
+ * other matches.
+ */
+export function CharactersProvider({ placement }: { placement: 'top' | 'rest' }) {
   const query = useCommandPalette((s) => s.query);
   const setOpen = useCommandPalette((s) => s.setOpen);
   const { character, characters } = useActiveCharacter();
@@ -25,80 +40,91 @@ export function CharactersProvider() {
 
   if (!query.trim()) return null;
 
-  const run = (fn: () => void) => () => {
-    fn();
-    setOpen(false);
-  };
+  const commands: CharacterCommand[] = [];
+  if (character) {
+    const name = character.name.toLowerCase();
+    if (character.level < MAX_CHARACTER_LEVEL) {
+      commands.push({
+        value: 'character-level-up',
+        phrases: [`level up ${name}`, `lvl up ${name}`],
+        haystack: `level lvl up ${name} character characters`,
+        icon: <PaletteIcon icon={ArrowUp} />,
+        label: `Level up ${character.name} to ${character.level + 1}`,
+        run: () => update.mutate({ id: character.id, patch: { level: character.level + 1 } }),
+      });
+    }
+    if (character.level > MIN_CHARACTER_LEVEL) {
+      commands.push({
+        value: 'character-level-down',
+        phrases: [`level down ${name}`, `lvl down ${name}`],
+        haystack: `level lvl down ${name} character characters`,
+        icon: <PaletteIcon icon={ArrowDown} />,
+        label: `Level down ${character.name} to ${character.level - 1}`,
+        run: () => update.mutate({ id: character.id, patch: { level: character.level - 1 } }),
+      });
+    }
+  }
+  for (const c of characters) {
+    if (c.id === character?.id) continue;
+    const name = c.name.toLowerCase();
+    commands.push({
+      value: `character-switch-${c.id}`,
+      phrases: [`switch to ${name}`, `switch character ${name}`, name],
+      haystack: `switch to ${name} character characters`,
+      icon: <CharacterMonogram character={c} size={30} />,
+      label: `Switch to ${c.name}`,
+      detail: summary(c, true),
+      run: () => activate.mutate(c.id),
+    });
+  }
+  if (characters.length < MAX_CHARACTERS) {
+    commands.push({
+      value: 'character-add',
+      phrases: ['add character', 'new character', 'add a character'],
+      haystack: 'add new character characters',
+      icon: <PaletteIcon icon={UserPlus} />,
+      label: 'Add character',
+      run: openAdd,
+    });
+  }
+  if (character) {
+    commands.push({
+      value: 'character-none',
+      phrases: ['browse without a character', 'browse without character'],
+      haystack: 'browse without a character characters none',
+      icon: <PaletteIcon icon={EyeOff} />,
+      label: 'Browse without a character',
+      run: () => void browseWithoutCharacter(),
+    });
+  }
 
-  const switches = characters
-    .filter((c) => c.id !== character?.id)
-    .filter((c) => fuzzy(query, `switch character ${c.name} ${summary(c)}`))
-    .slice(0, 5);
-
-  const level = (delta: 1 | -1) =>
-    character &&
-    character.level + delta >= MIN_CHARACTER_LEVEL &&
-    character.level + delta <= MAX_CHARACTER_LEVEL &&
-    fuzzy(query, `level ${delta > 0 ? 'up' : 'down'} ${character.name}`)
-      ? character
-      : null;
-  const up = level(1);
-  const down = level(-1);
-  const add = characters.length < MAX_CHARACTERS && fuzzy(query, 'add character new');
-  const without = character && fuzzy(query, 'browse without a character');
-
-  if (switches.length === 0 && !up && !down && !add && !without) return null;
+  const clear = (c: CharacterCommand) => isClearMatch(query, c.phrases);
+  const shown =
+    placement === 'top'
+      ? commands.filter(clear)
+      : commands.filter((c) => !clear(c) && isLooseMatch(query, c.haystack));
+  let switches = 0;
+  const items = shown.filter(
+    (c) => !c.value.startsWith('character-switch-') || ++switches <= MAX_SWITCHES,
+  );
+  if (items.length === 0) return null;
 
   return (
     <CommandGroup heading="Characters">
-      {up && (
+      {items.map((c) => (
         <CommandItemPrimitive
-          value="character-level-up"
-          onSelect={run(() => update.mutate({ id: up.id, patch: { level: up.level + 1 } }))}
+          key={c.value}
+          value={c.value}
+          onSelect={() => {
+            c.run();
+            setOpen(false);
+          }}
         >
-          <PaletteIcon icon={ArrowUp} />
-          <span className="min-w-0 flex-1 truncate">
-            Level up {up.name} to {up.level + 1}
-          </span>
-        </CommandItemPrimitive>
-      )}
-      {down && (
-        <CommandItemPrimitive
-          value="character-level-down"
-          onSelect={run(() => update.mutate({ id: down.id, patch: { level: down.level - 1 } }))}
-        >
-          <PaletteIcon icon={ArrowDown} />
-          <span className="min-w-0 flex-1 truncate">
-            Level down {down.name} to {down.level - 1}
-          </span>
-        </CommandItemPrimitive>
-      )}
-      {switches.map((c) => (
-        <CommandItemPrimitive
-          key={c.id}
-          value={`character-switch-${c.id}`}
-          onSelect={run(() => activate.mutate(c.id))}
-        >
-          <CharacterMonogram character={c} size={30} />
-          <span className="min-w-0 flex-1 truncate">Switch to {c.name}</span>
-          <span className="text-muted-foreground shrink-0 text-xs">{summary(c, true)}</span>
+          {c.icon}
+          <span className="min-w-0 flex-1 truncate">{c.label}</span>
+          {c.detail && <span className="text-muted-foreground shrink-0 text-xs">{c.detail}</span>}
         </CommandItemPrimitive>
       ))}
-      {add && (
-        <CommandItemPrimitive value="character-add" onSelect={run(openAdd)}>
-          <PaletteIcon icon={UserPlus} />
-          <span>Add character</span>
-        </CommandItemPrimitive>
-      )}
-      {without && (
-        <CommandItemPrimitive
-          value="character-none"
-          onSelect={run(() => void browseWithoutCharacter())}
-        >
-          <PaletteIcon icon={EyeOff} />
-          <span>Browse without a character</span>
-        </CommandItemPrimitive>
-      )}
     </CommandGroup>
   );
 }
