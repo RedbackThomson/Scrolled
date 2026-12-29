@@ -8,9 +8,35 @@
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSupabaseSyncProvider } from '@scrolled/sync-supabase';
-import type { RemoteRow, SyncProvider } from '@scrolled/sync-core';
+import { PROTOCOL_VERSION, type RemoteRow, type SyncProvider } from '@scrolled/sync-core';
 import { PRIMARY, SECONDARY, accessTokenFor, seedAccount, wipeAccount } from './accounts.ts';
 import { isRunning, readLocalSupabase, type LocalSupabase } from './localSupabase.ts';
+
+const character = (key: string, name: string, device = 'dev-a'): RemoteRow => ({
+  key,
+  name,
+  job_id: null,
+  level: 30,
+  stat_str: null,
+  stat_dex: null,
+  stat_int: null,
+  stat_luk: null,
+  color: null,
+  last_used_at: 1,
+  created_at: 1,
+  updated_at: 1,
+  origin_device: device,
+  deleted_at: null,
+});
+
+const tick = (characterKey: string, questId: number, device = 'dev-a'): RemoteRow => ({
+  character_key: characterKey,
+  quest_id: questId,
+  done_at: 1,
+  updated_at: 1,
+  origin_device: device,
+  deleted_at: null,
+});
 
 const describeLocal = isRunning() ? describe : describe.skip;
 
@@ -49,7 +75,7 @@ const member = (collectionKey: string, entityId: number, device = 'dev-a'): Remo
   collection_key: collectionKey,
   entity_type: 'mob',
   entity_id: entityId,
-  group_key: null,
+  group_key: '',
   note: null,
   quantity: null,
   done: false,
@@ -74,7 +100,10 @@ describeLocal('sync adapter against local Supabase', () => {
   });
 
   it('advertises the relational protocol', async () => {
-    expect(await provider.hello()).toEqual({ protocolVersion: 3, minClientRevision: 3 });
+    expect(await provider.hello()).toEqual({
+      protocolVersion: PROTOCOL_VERSION,
+      minClientRevision: PROTOCOL_VERSION,
+    });
   });
 
   it('stores a row and returns the seq Postgres stamped', async () => {
@@ -172,6 +201,30 @@ describeLocal('sync adapter against local Supabase', () => {
 
   it('rejects a member whose collection the backend has never seen', async () => {
     await expect(provider.upsert('collection_member', [member('missing', 1)])).rejects.toThrow();
+  });
+
+  it('reports two characters with one name as a collision', async () => {
+    await provider.upsert('character', [character('k1', 'Shadeleaf')]);
+
+    const result = await provider.upsert('character', [character('k2', 'Shadeleaf', 'dev-b')]);
+
+    expect(result.applied).toEqual([]);
+    expect(result.nameCollisions.map((c) => c.key)).toEqual(['k2']);
+    expect((await provider.findByUnique('character', { name: 'Shadeleaf' }))?.key).toBe('k1');
+  });
+
+  it('collapses the same finished quest written by two devices', async () => {
+    await provider.upsert('character', [character('k1', 'Shadeleaf')]);
+    await provider.upsert('character_quest', [tick('k1', 2177, 'dev-a')]);
+    await provider.upsert('character_quest', [tick('k1', 2177, 'dev-b')]);
+
+    const rows = (await provider.fetchAll()).filter((r) => r.entity === 'character_quest');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].row.origin_device).toBe('dev-b');
+  });
+
+  it('rejects a finished quest whose character the backend has never seen', async () => {
+    await expect(provider.upsert('character_quest', [tick('missing', 1)])).rejects.toThrow();
   });
 
   it('rings the realtime doorbell with the writing device', async () => {

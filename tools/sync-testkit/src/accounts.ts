@@ -67,9 +67,10 @@ export async function wipeAccount(
   const admin = createClient(config.apiUrl, config.serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  // Collections cascade to their groups and members.
+  // Collections cascade to their groups and members, characters to their finished quests.
   for (const table of [
     'sync_collections',
+    'sync_characters',
     'sync_pinned_searches',
     'sync_user_settings',
     'sync_recents',
