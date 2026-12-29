@@ -59,12 +59,13 @@ export function Palette() {
         {/* Personal curation above globals. */}
         <RecentsProvider />
         <PinnedSearchesProvider />
-        {/* Character commands the typed text clearly means; the rest sit below search. */}
+        {/* Commands the typed text clearly means ("go to quests", "level u"); the rest sit below search. */}
+        <NavigationProvider placement="top" />
         <CharactersProvider placement="top" />
         {/* Search results. */}
         <GlobalSearchProvider />
         {/* Static navigation and write actions. */}
-        <NavigationProvider />
+        <NavigationProvider placement="rest" />
         <CollectionsNavigationProvider />
         <CollectionsCreateProvider />
         <CharactersProvider placement="rest" />

@@ -8,7 +8,7 @@ import { MAX_CHARACTERS, MAX_CHARACTER_LEVEL, MIN_CHARACTER_LEVEL } from '@/db/u
 import { useActiveCharacter, useCharacterActions } from '@/hooks/useCharacters';
 import { useCharacterEditor } from '@/stores/characterEditor';
 import { useCommandPalette } from '@/stores/useCommandPalette';
-import { isClearMatch, isLooseMatch } from './characterCommandMatch';
+import { clearlyMeant, isLooseMatch } from '@/components/command-palette/commandMatch';
 
 const MAX_SWITCHES = 5;
 
@@ -26,7 +26,7 @@ interface CharacterCommand {
 
 /**
  * Switching and levelling the character. Mounted twice: `top` sits above search
- * results and shows only commands the typed text clearly means, so an ordinary
+ * results and shows only the command the typed text clearly means, so an ordinary
  * item or quest search is never pushed down; `rest` sits below and shows the
  * other matches.
  */
@@ -98,11 +98,14 @@ export function CharactersProvider({ placement }: { placement: 'top' | 'rest' })
     });
   }
 
-  const clear = (c: CharacterCommand) => isClearMatch(query, c.phrases);
+  const meant = clearlyMeant(
+    query,
+    commands.map((c) => ({ id: c.value, phrases: c.phrases })),
+  );
   const shown =
     placement === 'top'
-      ? commands.filter(clear)
-      : commands.filter((c) => !clear(c) && isLooseMatch(query, c.haystack));
+      ? commands.filter((c) => c.value === meant)
+      : commands.filter((c) => c.value !== meant && isLooseMatch(query, c.haystack));
   let switches = 0;
   const items = shown.filter(
     (c) => !c.value.startsWith('character-switch-') || ++switches <= MAX_SWITCHES,

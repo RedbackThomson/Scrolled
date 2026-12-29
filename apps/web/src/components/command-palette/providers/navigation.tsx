@@ -24,6 +24,7 @@ import { useFeatures } from '@/hooks/useFeatures';
 import { appConfig } from '@/config';
 import { getSettingsGroups } from '@/components/settings/settingsGroups';
 import { PaletteIcon } from '@/components/command-palette/PaletteIcon';
+import { clearlyMeant } from '@/components/command-palette/commandMatch';
 
 interface NavEntry {
   id: string;
@@ -36,16 +37,37 @@ interface NavEntry {
   icon: LucideIcon;
   /** Tints the row's tile, for entity pages. */
   hue?: number;
+  /** Names that pick this entry after "go to", besides its label. */
+  aliases?: string[];
+}
+
+const GO_TO = 'go to';
+
+/** "Settings → Appearance" is also "settings appearance" and "appearance". */
+function aliasesOf(entry: NavEntry): string[] {
+  const [parent, child] = entry.label.split(' → ');
+  const sub = child ? [`${parent} ${child}`, child] : [];
+  return [...(entry.aliases ?? []), ...sub];
 }
 
 function matches(query: string, entry: NavEntry): boolean {
   const q = query.trim().toLowerCase();
-  if (!q) return true;
-  const hay = [entry.label, ...entry.keywords].join(' ').toLowerCase();
-  return hay.includes(q);
+  const rest = q.startsWith(`${GO_TO} `) ? q.slice(GO_TO.length + 1).trim() : q;
+  if (!rest) return true;
+  const hay = [entry.label, ...entry.keywords, ...aliasesOf(entry)].join(' ').toLowerCase();
+  return hay.includes(rest);
 }
 
-export function NavigationProvider() {
+/** Its label on its own, or "go to" plus its label or an alias. */
+function phrasesOf(entry: NavEntry): string[] {
+  return [entry.label, ...[entry.label, ...aliasesOf(entry)].map((n) => `${GO_TO} ${n}`)];
+}
+
+/**
+ * Mounted twice: `top` sits above search results and shows only the page the
+ * typed text clearly means; `rest` sits below and shows the other matches.
+ */
+export function NavigationProvider({ placement }: { placement: 'top' | 'rest' }) {
   const navigate = useNavigate();
   const features = useFeatures();
   const query = useCommandPalette((s) => s.query);
@@ -70,6 +92,7 @@ export function NavigationProvider() {
       id: `nav-${k}`,
       label: labelForEntityKind(k, true),
       keywords: [k, labelForEntityKind(k).toLowerCase()],
+      aliases: [labelForEntityKind(k)],
       to: listingRouteForEntity(k),
       icon: iconForEntity(k),
       hue: ENTITY_HUES[k as keyof typeof ENTITY_HUES],
@@ -78,6 +101,7 @@ export function NavigationProvider() {
       id: 'nav-collections',
       label: 'Collections',
       keywords: ['saved', 'lists'],
+      aliases: ['collection'],
       to: '/collections',
       icon: Bookmark,
     },
@@ -85,6 +109,7 @@ export function NavigationProvider() {
       id: 'nav-characters',
       label: 'Characters',
       keywords: ['character', 'class', 'level', 'manage'],
+      aliases: ['character'],
       to: '/characters',
       icon: Users,
     },
@@ -92,6 +117,7 @@ export function NavigationProvider() {
       id: 'nav-saved-searches',
       label: 'Saved searches',
       keywords: ['pinned', 'filters', 'manage'],
+      aliases: ['saved search'],
       to: '/saved-searches',
       icon: BookmarkCheck,
     },
@@ -175,7 +201,14 @@ export function NavigationProvider() {
     ];
   }
 
-  const visible = entries.filter((e) => matches(query, e));
+  const meant = clearlyMeant(
+    query,
+    entries.map((e) => ({ id: e.id, phrases: phrasesOf(e) })),
+  );
+  const visible =
+    placement === 'top'
+      ? entries.filter((e) => e.id === meant)
+      : entries.filter((e) => e.id !== meant && matches(query, e));
   if (visible.length === 0) return null;
 
   return (
