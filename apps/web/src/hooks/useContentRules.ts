@@ -43,16 +43,23 @@ export async function syncContentRules(qc: QueryClient): Promise<ApplyReport | n
     await db.setShowHiddenContent(false);
     return null;
   }
-  await db.setShowHiddenContent(await loadShowHidden());
+  // The database starts each session hiding entries, and lists may already
+  // have loaded that way, so a visitor who shows hidden content needs a refresh.
+  const showHidden = await loadShowHidden();
+  await db.setShowHiddenContent(showHidden);
   const stored = await loadStoredRulesFile();
-  if (stored === null) return null;
-  let wanted: string;
-  try {
-    wanted = normalize(stored);
-  } catch {
+  let wanted: string | null = null;
+  if (stored !== null) {
+    try {
+      wanted = normalize(stored);
+    } catch {
+      wanted = null;
+    }
+  }
+  if (wanted === null || (await db.getContentRulesJson()) === wanted) {
+    if (showHidden) await refreshEverything(qc);
     return null;
   }
-  if ((await db.getContentRulesJson()) === wanted) return null;
   const report = await db.applyContentRules(wanted);
   await refreshEverything(qc);
   return report;

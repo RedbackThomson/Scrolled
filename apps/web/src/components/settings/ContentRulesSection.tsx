@@ -7,12 +7,19 @@ import { SettingsCard, SettingsSection } from '@/components/settings/SettingsSec
 import { useContentRulesSettings } from '@/hooks/useContentRules';
 import { acceptForDesktop } from '@/lib/filePickerAccept';
 
+function count(n: number, one: string, many = `${one}s`): string {
+  return `${n.toLocaleString()} ${n === 1 ? one : many}`;
+}
+
 function summary(report: ApplyReport): string {
   const hidden = Object.values(report.hidden).reduce((a, b) => a + b, 0);
   const flagged = report.corrections.filter(
     (c) => c.status === 'changed' || c.status === 'missing',
   ).length;
-  const parts = [`${hidden.toLocaleString()} hidden`, `${report.corrections.length} corrections`];
+  const parts = [
+    `${hidden.toLocaleString()} hidden`,
+    count(report.corrections.length, 'correction'),
+  ];
   if (flagged) parts.push(`${flagged} no longer match the game files`);
   return parts.join(' · ');
 }
@@ -48,8 +55,9 @@ export function ContentRulesSection() {
             <div className="font-semibold">{file.name}</div>
             <div className="text-muted-foreground text-xs">
               {file.owner ? `${file.owner} · ` : ''}
-              {file.rules.filter((r) => r.enabled).length} rules on · {file.choices.length} single
-              choices · {file.corrections.length} corrections
+              {count(file.rules.filter((r) => r.enabled).length, 'rule')} on ·{' '}
+              {count(file.choices.length, 'single choice', 'single choices')} ·{' '}
+              {count(file.corrections.length, 'correction')}
             </div>
             {file.notes && <p className="text-muted-foreground mt-1 text-xs">{file.notes}</p>}
           </div>
