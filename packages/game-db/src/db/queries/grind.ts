@@ -36,44 +36,52 @@ interface GrindRow {
   kills_per_min: number;
   reachable: number;
   mob_rate: number | null;
-  shared_best: number;
+  is_boss: number;
 }
 
-// `shared_best` counts the other non-boss mobs whose own best map, by the
-// simple spawns × share rule, is this one: maps that suit several mobs at once
-// are worth more, and the rule needs no score of its own to settle.
 const GRIND_ROWS = `
-  WITH ranked AS (
-    SELECT g.mob_id, g.map_id,
-           ROW_NUMBER() OVER (
-             PARTITION BY g.mob_id
-             ORDER BY CAST(g.spawns AS REAL) * g.spawns / g.map_spawns DESC, g.map_id ASC
-           ) AS rn
-    FROM map_mob_grind g
-    JOIN mobs mo ON mo.id = g.mob_id
-    WHERE mo.is_boss = 0
-  ),
-  own_best AS (SELECT mob_id, map_id FROM ranked WHERE rn = 1),
-  best_count AS (SELECT map_id, COUNT(*) AS n FROM own_best GROUP BY map_id)
   SELECT g.map_id, g.mob_id, g.spawns, g.map_spawns, g.stops, g.lap_seconds,
-         g.kills_per_min, g.reachable, m.mob_rate,
-         COALESCE(bc.n, 0) - (CASE WHEN ob.map_id = g.map_id THEN 1 ELSE 0 END) AS shared_best
+         g.kills_per_min, g.reachable, m.mob_rate, COALESCE(mo.is_boss, 0) AS is_boss
   FROM map_mob_grind g
   LEFT JOIN maps m ON m.id = g.map_id
-  LEFT JOIN best_count bc ON bc.map_id = g.map_id
-  LEFT JOIN own_best ob ON ob.mob_id = g.mob_id`;
+  LEFT JOIN mobs mo ON mo.id = g.mob_id`;
 
-/** Score every row and rate it against the best map of the same mob. */
-function scoreRows(rows: GrindRow[], rule: SpawnRateRule): GrindScore[] {
+const inputsOf = (r: GrindRow, sharedBest: number) => ({
+  killsPerMin: r.kills_per_min,
+  spawns: r.spawns,
+  mapSpawns: r.map_spawns,
+  sharedBest,
+  reachable: r.reachable === 1,
+  mobRate: r.mob_rate,
+});
+
+/**
+ * Score every row and rate it against the best map of the same mob.
+ * `sharedBest` counts the other non-boss mobs whose own best map, by the same
+ * score without that bonus, is this one: a map that suits several mobs at once
+ * is worth more. That needs every row, so this always scores the whole table.
+ */
+function scoreAll(rows: GrindRow[], rule: SpawnRateRule): GrindScore[] {
+  const ownBest = new Map<number, { row: GrindRow; base: number }>();
+  for (const r of rows) {
+    const base = grindScore(inputsOf(r, 0), rule);
+    const cur = ownBest.get(r.mob_id);
+    const better =
+      !cur ||
+      base > cur.base ||
+      (base === cur.base &&
+        (r.spawns > cur.row.spawns || (r.spawns === cur.row.spawns && r.map_id < cur.row.map_id)));
+    if (better) ownBest.set(r.mob_id, { row: r, base });
+  }
+  const bestFor = new Map<number, number>();
+  for (const { row } of ownBest.values()) {
+    if (row.is_boss) continue;
+    bestFor.set(row.map_id, (bestFor.get(row.map_id) ?? 0) + 1);
+  }
+
   const scored = rows.map((r) => {
-    const inputs = {
-      killsPerMin: r.kills_per_min,
-      spawns: r.spawns,
-      mapSpawns: r.map_spawns,
-      sharedBest: Math.max(0, r.shared_best),
-      reachable: r.reachable === 1,
-      mobRate: r.mob_rate,
-    };
+    const own = !r.is_boss && ownBest.get(r.mob_id)?.row.map_id === r.map_id ? 1 : 0;
+    const inputs = inputsOf(r, (bestFor.get(r.map_id) ?? 0) - own);
     return {
       mapId: r.map_id,
       mobId: r.mob_id,
@@ -107,8 +115,10 @@ export function getMobGrindScores(
   mobId: number,
   rule: SpawnRateRule = 'ignore',
 ): GrindScore[] {
-  const rows = sql.selectObjects<GrindRow & Row>(`${GRIND_ROWS} WHERE g.mob_id = ?`, [mobId]);
-  return scoreRows(rows, rule).sort(byScore);
+  const rows = sql.selectObjects<GrindRow & Row>(GRIND_ROWS);
+  return scoreAll(rows, rule)
+    .filter((s) => s.mobId === mobId)
+    .sort(byScore);
 }
 
 export function getMapGrindScores(
@@ -116,12 +126,8 @@ export function getMapGrindScores(
   mapId: number,
   rule: SpawnRateRule = 'ignore',
 ): GrindScore[] {
-  // Ratings need each mob's maps elsewhere too, so load every map of every mob here.
-  const rows = sql.selectObjects<GrindRow & Row>(
-    `${GRIND_ROWS} WHERE g.mob_id IN (SELECT mob_id FROM map_mob_grind WHERE map_id = ?)`,
-    [mapId],
-  );
-  return scoreRows(rows, rule)
+  const rows = sql.selectObjects<GrindRow & Row>(GRIND_ROWS);
+  return scoreAll(rows, rule)
     .filter((s) => s.mapId === mapId)
     .sort(byScore);
 }

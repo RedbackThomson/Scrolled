@@ -175,7 +175,7 @@ async function readSummonSkillLevels(source: GameDataSource): Promise<Map<number
 }
 
 // Spawn lists are numbered children (`0`, `1`, …) beside unrelated props like `limit` or `x`.
-function mobIdsIn(nodes: Pick<WzNodeTree, 'name' | 'scalar'>[]): number[] {
+export function mobIdsIn(nodes: Pick<WzNodeTree, 'name' | 'scalar'>[]): number[] {
   return nodes
     .filter((n) => /^\d+$/.test(n.name))
     .map((n) => nodeToNumber(n))

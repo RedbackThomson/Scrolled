@@ -171,7 +171,7 @@ export default function MapDetail() {
   const mobsSort = useListSort(
     mobsWithGrind,
     [
-      { id: 'grind', label: 'Grind score (% of best)', get: (m) => m.grind?.rating },
+      { id: 'grind', label: 'Grind score', get: (m) => m.grind?.rating },
       { id: 'level', label: 'Level', get: (m) => m.level },
       { id: 'name', label: 'Name', get: (m) => m.name },
       { id: 'count', label: 'Count', get: (m) => m.count },

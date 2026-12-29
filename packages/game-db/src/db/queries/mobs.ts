@@ -177,8 +177,19 @@ export function getMobMaps(sql: Sqlite, mobId: number): MobMapAppearance[] {
        FROM maps m
        JOIN map_mobs mm ON mm.map_id = m.id
        WHERE mm.mob_id = ?
-       ORDER BY m.name`,
-      [mobId],
+       UNION ALL
+       -- Maps where it only comes out of another spawn (a box, a transforming form).
+       SELECT m.id, m.name, m.street_name, m.return_map_id, m.forced_return_map_id,
+              m.field_limit, m.mob_rate, m.minimap_path, NULL AS minimap_data,
+              m.minimap_center_x, m.minimap_center_y, m.minimap_width, m.minimap_height,
+              m.minimap_mag, m.source_path,
+              g.spawns AS spawn_count
+       FROM maps m
+       JOIN map_mob_grind g ON g.map_id = m.id
+       WHERE g.mob_id = ?
+         AND NOT EXISTS (SELECT 1 FROM map_mobs mm WHERE mm.map_id = g.map_id AND mm.mob_id = g.mob_id)
+       ORDER BY 2`,
+      [mobId, mobId],
     )
     .map((r) => ({ ...rowToMap(r), spawnCount: r.spawn_count }));
 }

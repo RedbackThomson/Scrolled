@@ -22,10 +22,11 @@ function map(id: number, portals: ReachPortal[], extra: Partial<ReachMap> = {}):
 }
 
 describe('isInstanceMap', () => {
-  it('flags the event and instance id blocks only', () => {
+  it('flags every 90–99 block and nothing else', () => {
     expect(isInstanceMap(922200000)).toBe(true);
     expect(isInstanceMap(990000000)).toBe(true);
-    expect(isInstanceMap(940000000)).toBe(false);
+    expect(isInstanceMap(940000000)).toBe(true);
+    expect(isInstanceMap(899999999)).toBe(false);
     expect(isInstanceMap(100000000)).toBe(false);
   });
 });

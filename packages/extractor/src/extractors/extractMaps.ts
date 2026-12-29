@@ -12,7 +12,13 @@ import type {
 import { createLogger, describeError } from '@scrolled/game-db/lib/logger';
 import type { ProgressFn } from '@scrolled/game-db/lib/progress';
 import { buildMapStringIndex } from './stringIndex';
-import { GRIND_GEOMETRY_DEPTH, GRIND_GEOMETRY_SUBTREES, GrindCollector } from '../grind';
+import {
+  CardFamilies,
+  GRIND_GEOMETRY_DEPTH,
+  GRIND_GEOMETRY_SUBTREES,
+  GrindCollector,
+  spawnedMobIds,
+} from '../grind';
 
 const log = createLogger('extract-maps');
 
@@ -144,6 +150,7 @@ export async function extractMaps(
   mapMarks.push(...markIndex.marks);
 
   const grind = new GrindCollector();
+  const families = await CardFamilies.load(source);
   let processed = 0;
   for (const { id, node, bucket } of imgs) {
     opts.onProgress?.({
@@ -301,6 +308,7 @@ export async function extractMaps(
     const ownPortals = mapPortals.slice(portalStart);
     if (GrindCollector.wants(lifeTree, ownPortals.length)) {
       try {
+        await families.prepare(spawnedMobIds(lifeTree));
         const geometry = await source.readImageTree(node.fullPath, {
           subtrees: GRIND_GEOMETRY_SUBTREES,
           maxDepth: GRIND_GEOMETRY_DEPTH,
@@ -319,6 +327,7 @@ export async function extractMaps(
             y: p.y,
           })),
           geometry,
+          killsFor: families.killsFor,
         });
       } catch (e) {
         log.warn('grind inputs failed', { id, ...describeError(e) });

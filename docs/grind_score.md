@@ -8,20 +8,30 @@ For each map a mob spawns on, a score for how good that map is for farming it. I
 score = kills/min × spawn-rate factor × share^1.5 × 2^shared × (0.05 if not reachable on foot)
 ```
 
-- **kills/min**: one closed lap over the mob's spawn points at base speed. The walk graph covers footholds, ropes and ladders, drops, jumps, and portals within the map. Spawns on one floor within attack reach count as one stop. Each kill takes 1 s, and a lap is never counted as shorter than an 8 s respawn. Swim maps move in straight lines.
-- **share**: the mob's spawn points ÷ all spawn points on the map, with hidden spawns left out. It is the strongest term because every other mob is a kill you didn't come for.
-- **shared**: the number of other non-boss mobs whose own best map, by the simple spawns × share rule, is this map. Maps that suit several mobs at once are worth more.
-- **reachable**: whether a player can walk to the map from a town (see below). Unreachable maps keep 5% of their score, which in practice ranks them last.
-- **spawn-rate factor**: comes from the active server profile's `systems.spawnRate` rule (see below).
+- **Which spawns count for a mob (card families):** a spawn counts toward mob T in three cases:
+  - it is T;
+  - its Mob.wz `info/mbookID` is T, e.g. a transforming form;
+  - it is a mob without its own Monster Book card whose `info/revive` releases T, e.g. a box that releases T when broken.
 
-The extractor works out kills/min, stops, spawn counts and reachability (`packages/extractor/src/grind/`) and stores them in `map_mob_grind`. The score, the `shared` count and the ratings are computed at query time in `@scrolled/game-db` (`db/queries/grind.ts`, `domain/grindScore.ts`). That way the formula and the spawn-rate rule can change without re-extracting.
+  A shell with no card counts only as what it releases, once per entry, so a house that releases six fish counts as six. A carded mob that releases another carded mob counts as both. The card list comes from the Monster Book card items (`Item.wz/Consume/0238.img`, `info/mob`). The revive lists are read per entry, because `mob_summons` keeps each child only once. Every count below uses these families.
+
+- **kills/min:** one closed lap over the mob's spawn points at base speed.
+  - The walk graph covers footholds, ropes and ladders, drops, jumps, and portals within the map. Spawns on one floor within attack reach count as one stop. Swim maps move in straight lines.
+  - With cycle = lap + 1 s per kill, each spawn point refills after the longest of the cycle, an 8 s floor and its own `mobTime`.
+  - Long timers are farmed by changing channel instead. kills/min is the better of `Σ 60 / max(cycle, 8, mobTime)` and `60 × spawns / (cycle + 8 s channel change)`. The channel-change time is `LAP_TUNING.channelChangeSeconds` in the extractor, and the UI doesn't expose it.
+- **share:** the mob's spawn points ÷ all spawn points on the map, with hidden spawns left out. It is the strongest term because every other mob is a kill you didn't come for.
+- **shared:** the number of other non-boss mobs whose own best map is this map. "Best map" is judged by the same score without this bonus. Maps that suit several mobs at once are worth more.
+- **reachable:** whether a player can walk to the map from a town (see below). Unreachable maps keep 5% of their score, which in practice ranks them last.
+- **spawn-rate factor:** comes from the active server profile's `systems.spawnRate` rule (see below).
+
+The extractor works out kills/min, stops, spawn counts and reachability (`packages/extractor/src/grind/`) and stores them in `map_mob_grind`. The score, the `shared` count and the percentages are computed at query time in `@scrolled/game-db` (`db/queries/grind.ts`, `domain/grindScore.ts`), so the formula and the spawn-rate rule can change without re-extracting. A mob that only comes out of another spawn on a map, such as a box, is listed on that map and the map is listed on the mob's page.
 
 ## Reachability
 
 A breadth-first search over portals, starting from every `info/town` map:
 
 - **Excluded seeds:** the one-way starter island (ids below 100000000).
-- **Never entered:** the event and instance blocks (90, 91, 92, 93, 97, 98 and 99 xxxxxxx), even through an ordinary portal.
+- **Never entered:** the 90–99xxxxxxx blocks, which hold event, quest and instance maps, even through an ordinary portal.
 - **On foot:** a portal only counts if the walk graph can reach it from the portal the player arrived by.
 - **Script and target-less portals:** their destination is inferred from the exit portal on the far side that names them.
 - **NPC warps:** two are listed by hand because server scripts aren't in the game files. One is a ride boarded from a theme-park map, the other a hideout entered from a town.
@@ -32,7 +42,7 @@ The badge shows a **percentage of the mob's own best map**: the best map is 100%
 
 A relative scale answers the question players actually ask ("where should I farm this?") and stays comparable across mobs. An absolute number would mostly measure how common the mob is. On the map page, each mob's percentage is still relative to that mob's best map, so 100% means "this is the best map for this mob".
 
-**Default order:** "Appears on" on the mob page and "Mobs" on the map page sort by this percentage, best first, once scores are available. The sort control shows "Grind score (% of best)" so it always matches the order on screen.
+**Default order:** "Appears on" on the mob page and "Mobs" on the map page sort by this percentage, best first, once scores are available. The sort control shows "Grind score" so it always matches the order on screen.
 
 **Hover card:** hovering or focusing the badge shows one plain line ("82% as good as the best map for this mob", or "The best map for this mob"). Under it are at most three facts: kills per minute, the share of the map's spawns that are this mob, and "Hard to reach" when there is no walking path from a town. The formula, the shared-best bonus and the spawn-rate rule stay out of the card; this doc covers them.
 
@@ -52,15 +62,19 @@ The MapleRoyals-compatible profile uses `linear`. That choice is **fitted to the
 
 ## Agreement with the guide
 
-These figures compare the score with a community Monster Book guide's hand-picked farming map, on the 308 guide mobs that have two or more candidate maps. "Top-1" means the score's best map is one of the guide's picks, and "top-3" means a guide pick is in the score's top three. The scores came from running this code's extraction and query on a local copy of the game files. That data is not in the repository.
+These figures compare the score with a community Monster Book guide's hand-picked farming map, on the guide mobs with two or more candidate maps. "Top-1" means the score's best map is one of the guide's picks, and "top-3" means a guide pick is in the score's top three. The scores came from running this code's extraction and query on a local copy of the game files. That data is not in the repository.
 
-| Spawn-rate rule | Top-1                 | Top-3 |
-| --------------- | --------------------- | ----- |
-| `ignore`        | 220 / 308 (71.4%)     | 95.8% |
-| `linear`        | **223 / 308 (72.4%)** | 95.5% |
-| `inverse-cap`   | 213 / 308 (69.2%)     | 95.5% |
+| Spawn-rate rule | Guide's own picks (312 mobs) | Single-mob picks (312) | Single-mob, bundles dropped (242) | Top-3, guide's picks |
+| --------------- | ---------------------------- | ---------------------- | --------------------------------- | -------------------- |
+| `ignore`        | 223 (71.5%)                  | 233 (74.7%)            | 187 (77.3%)                       | 96.2%                |
+| `linear`        | **231 (74.0%)**              | **241 (77.2%)**        | **190 (78.5%)**                   | 96.2%                |
+| `inverse-cap`   | 213 (68.3%)                  | –                      | –                                 | 95.5%                |
 
-Keeping players out of the instance blocks gains one mob (Hogul), whose best map had been a quest instance. One standard error on top-1 is about ±2.7 points, so `ignore` and `linear` are within noise of each other, and `inverse-cap` is clearly worse.
+- **Single-mob picks:** where the guide farms several cards on one map but names a separate map for one card alone, that map is the label. Guide lines with no such map are the "bundles".
+- **Noise:** one standard error on top-1 is about ±2.5 points.
+- **Card families:** fixed the cases where the guide's map holds a mob's box or transforming form rather than the mob itself.
+- **`mobTime`:** lowers maps whose spawns refill on long timers.
+- **Judging `shared` by the score:** helped where a mob's best map by raw counts was unreachable or slow.
 
 ## Known limits
 

@@ -1,11 +1,14 @@
 import { WalkGraph, type MapGeometry } from './walkGraph';
 
 export interface SpawnPoint {
+  /** The carded mob this spawn's kill counts toward (see `cardKills`). */
   mobId: number;
   x: number;
   /** Foothold-snapped y (`cy`), falling back to `y`. */
   cy: number;
   fh: number;
+  /** Seconds the point waits after its mob dies before refilling; 0 for the usual quick refill. */
+  mobTime: number;
 }
 
 export interface MobLap {
@@ -31,7 +34,23 @@ export const LAP_TUNING = {
   unreachableHopSeconds: 20,
   /** Physics.img swimSpeed; swim maps move freely in 2D. */
   swimSpeed: 140,
+  /** Seconds to change channel, for farming long-timer spawns by hopping between channels. */
+  channelChangeSeconds: 8,
 };
+
+/**
+ * Each spawn point refills after the lap, the respawn floor or its own timer,
+ * whichever is longest. Long timers are farmed by changing channel instead,
+ * so the better of the two strategies wins.
+ */
+export function killsPerMinute(cycleSeconds: number, mobTimes: number[]): number {
+  const oneChannel = mobTimes.reduce(
+    (sum, t) => sum + 60 / Math.max(cycleSeconds, LAP_TUNING.respawnSeconds, t),
+    0,
+  );
+  const channelHop = (60 * mobTimes.length) / (cycleSeconds + LAP_TUNING.channelChangeSeconds);
+  return Math.max(oneChannel, channelHop);
+}
 
 /**
  * One closed lap over each mob's spawn points, and the kills per minute it
@@ -69,14 +88,15 @@ export function computeMobLaps(
       r.map((d) => (Number.isFinite(d) ? d : LAP_TUNING.unreachableHopSeconds)),
     );
     const lap = tourCost(capped);
-    const n = placed.filter((p) => p.mobId === mobId).length;
+    const mobTimes = spawns.filter((s) => s.mobId === mobId).map((s) => s.mobTime);
+    const n = mobTimes.length;
     out.push({
       mobId,
       spawns: n,
       mapSpawns: spawns.length,
       stops: stops.length,
       lapSeconds: lap,
-      killsPerMin: (60 * n) / Math.max(lap + LAP_TUNING.killSeconds * n, LAP_TUNING.respawnSeconds),
+      killsPerMin: killsPerMinute(lap + LAP_TUNING.killSeconds * n, mobTimes),
     });
   }
   return out;

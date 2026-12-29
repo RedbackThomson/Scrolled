@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { computeMobLaps, tourCost } from './lap';
+import { computeMobLaps, killsPerMinute, tourCost } from './lap';
 import type { Foothold, MapGeometry } from './walkGraph';
 
 function floor(
@@ -37,8 +37,8 @@ describe('computeMobLaps', () => {
   it('walks there and back along one floor', () => {
     const geo = geometry({ footholds: [floor(1, 0, 1000, 0)] });
     const spawns = [
-      { mobId: 7, x: 0, cy: 0, fh: 1 },
-      { mobId: 7, x: 1000, cy: 0, fh: 1 },
+      { mobId: 7, x: 0, cy: 0, fh: 1, mobTime: 0 },
+      { mobId: 7, x: 1000, cy: 0, fh: 1, mobTime: 0 },
     ];
     const [lap] = computeMobLaps(geo, 1, spawns);
     // 1000 px each way at 125 px/s.
@@ -49,7 +49,7 @@ describe('computeMobLaps', () => {
 
   it('counts spawns close together as one stop, capped by the respawn floor', () => {
     const geo = geometry({ footholds: [floor(1, 0, 1000, 0)] });
-    const spawns = [100, 200, 300].map((x) => ({ mobId: 7, x, cy: 0, fh: 1 }));
+    const spawns = [100, 200, 300].map((x) => ({ mobId: 7, x, cy: 0, fh: 1, mobTime: 0 }));
     const [lap] = computeMobLaps(geo, 1, spawns);
     expect(lap!.stops).toBe(1);
     expect(lap!.lapSeconds).toBe(0);
@@ -60,9 +60,9 @@ describe('computeMobLaps', () => {
   it('reports share inputs per mob', () => {
     const geo = geometry({ footholds: [floor(1, 0, 1000, 0)] });
     const spawns = [
-      { mobId: 7, x: 0, cy: 0, fh: 1 },
-      { mobId: 8, x: 500, cy: 0, fh: 1 },
-      { mobId: 8, x: 900, cy: 0, fh: 1 },
+      { mobId: 7, x: 0, cy: 0, fh: 1, mobTime: 0 },
+      { mobId: 8, x: 500, cy: 0, fh: 1, mobTime: 0 },
+      { mobId: 8, x: 900, cy: 0, fh: 1, mobTime: 0 },
     ];
     const laps = computeMobLaps(geo, 1, spawns);
     expect(laps.map((l) => [l.mobId, l.spawns, l.mapSpawns])).toEqual([
@@ -77,8 +77,8 @@ describe('computeMobLaps', () => {
       ropes: [{ x: 200, y1: -300, y2: -10 }],
     });
     const spawns = [
-      { mobId: 7, x: 200, cy: 0, fh: 1 },
-      { mobId: 7, x: 200, cy: -300, fh: 2 },
+      { mobId: 7, x: 200, cy: 0, fh: 1, mobTime: 0 },
+      { mobId: 7, x: 200, cy: -300, fh: 2, mobTime: 0 },
     ];
     const [lap] = computeMobLaps(geo, 1, spawns);
     // Up the rope (grab + 290 px at 75 px/s), then drop back down.
@@ -89,8 +89,8 @@ describe('computeMobLaps', () => {
   it('charges a fixed penalty for a hop the graph cannot make', () => {
     const geo = geometry({ footholds: [floor(1, 0, 1000, 0), floor(2, 600, 1000, -600)] });
     const spawns = [
-      { mobId: 7, x: 200, cy: 0, fh: 1 },
-      { mobId: 7, x: 800, cy: -600, fh: 2 },
+      { mobId: 7, x: 200, cy: 0, fh: 1, mobTime: 0 },
+      { mobId: 7, x: 800, cy: -600, fh: 2, mobTime: 0 },
     ];
     const [lap] = computeMobLaps(geo, 1, spawns);
     // The way up is impossible (20 s); falling back down off the open end is possible.
@@ -101,10 +101,27 @@ describe('computeMobLaps', () => {
   it('swims in straight lines on swim maps', () => {
     const geo = geometry({ footholds: [floor(1, 0, 1400, 0)], swim: true });
     const spawns = [
-      { mobId: 7, x: 0, cy: 0, fh: 1 },
-      { mobId: 7, x: 1400, cy: 0, fh: 1 },
+      { mobId: 7, x: 0, cy: 0, fh: 1, mobTime: 0 },
+      { mobId: 7, x: 1400, cy: 0, fh: 1, mobTime: 0 },
     ];
     const [lap] = computeMobLaps(geo, 1, spawns);
     expect(lap!.lapSeconds).toBeCloseTo(20, 5);
+  });
+});
+
+describe('killsPerMinute', () => {
+  it('refills quick spawns after the lap or the 8 s floor', () => {
+    expect(killsPerMinute(20, [0, 0])).toBeCloseTo(6);
+    expect(killsPerMinute(2, [0])).toBeCloseTo(60 / 8, 5);
+  });
+
+  it('waits for long spawn timers on one channel', () => {
+    // Three quick spawns at 3/min each and one 60 s timer at 1/min beat hopping (240 / 28 s).
+    expect(killsPerMinute(20, [0, 0, 0, 60])).toBeCloseTo(10);
+  });
+
+  it('switches to changing channel when timers are long', () => {
+    // One channel: 5 × 60/1200 = 0.25/min. Hopping: 5 kills per 10 s + 8 s.
+    expect(killsPerMinute(10, Array(5).fill(1200))).toBeCloseTo((60 * 5) / 18);
   });
 });

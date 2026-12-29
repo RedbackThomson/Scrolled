@@ -5,7 +5,8 @@ import { computeMobLaps, type MobLap, type SpawnPoint } from './lap';
 import { portalsOnFoot, reachableMaps, type ReachMap, type ReachPortal } from './reachability';
 import type { Foothold, GraphPortal, MapGeometry, Rope } from './walkGraph';
 
-export { computeMobLaps, tourCost } from './lap';
+export { computeMobLaps, killsPerMinute, tourCost } from './lap';
+export { CardFamilies, cardKills } from './cardFamilies';
 export { reachableMaps, portalsOnFoot, isInstanceMap } from './reachability';
 export { WalkGraph } from './walkGraph';
 export type { MapGeometry } from './walkGraph';
@@ -62,6 +63,8 @@ export interface GrindMapInput {
   portals: (ReachPortal & { x: number | null; y: number | null })[];
   /** The `foothold` / `ladderRope` subtrees, when the map has any. */
   geometry: WzNodeTree | null;
+  /** The carded mobs a spawned mob's kill counts toward; defaults to the mob itself. */
+  killsFor?: (mobId: number) => number[];
 }
 
 /**
@@ -92,7 +95,7 @@ export class GrindCollector {
       portals: graphPortals,
       swim: childToNumber(input.info, 'swim') === 1,
     };
-    const spawns = visibleSpawns(input.life);
+    const spawns = visibleSpawns(input.life, input.killsFor);
     if (spawns.length > 0 && geometry.footholds.length > 0) {
       for (const lap of computeMobLaps(geometry, input.id, spawns)) {
         this.laps.push({ mapId: input.id, lap });
@@ -121,19 +124,31 @@ export class GrindCollector {
   }
 }
 
-/** Mob spawn points a player can see; hidden ones are scripted or event spawns. */
-function visibleSpawns(life: WzNodeTree | undefined): SpawnPoint[] {
+/** Ids of the mobs a map visibly spawns, before card families are applied. */
+export function spawnedMobIds(life: WzNodeTree | undefined): number[] {
+  return [...new Set(visibleSpawns(life).map((s) => s.mobId))];
+}
+
+/**
+ * Mob spawn points a player can see; hidden ones are scripted or event spawns.
+ * A spawn whose kill counts toward several carded mobs appears once for each.
+ */
+function visibleSpawns(
+  life: WzNodeTree | undefined,
+  killsFor: (mobId: number) => number[] = (id) => [id],
+): SpawnPoint[] {
   const out: SpawnPoint[] = [];
   for (const entry of life?.children ?? []) {
     if (childToString(entry, 'type') !== 'm' || childToNumber(entry, 'hide') === 1) continue;
     const mobId = childToNumber(entry, 'id');
     if (mobId === null) continue;
-    out.push({
-      mobId,
+    const point = {
       x: childToNumber(entry, 'x') ?? 0,
       cy: childToNumber(entry, 'cy') ?? childToNumber(entry, 'y') ?? 0,
       fh: childToNumber(entry, 'fh') ?? 0,
-    });
+      mobTime: childToNumber(entry, 'mobTime') ?? 0,
+    };
+    for (const kill of killsFor(mobId)) out.push({ mobId: kill, ...point });
   }
   return out;
 }

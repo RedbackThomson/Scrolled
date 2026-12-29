@@ -96,6 +96,37 @@ describe('grind score queries', () => {
     ]);
   });
 
+  it("judges another mob's best map by the score, not by spawns alone", async () => {
+    sql.exec(
+      'INSERT INTO mobs (id, name, is_boss, source_path) VALUES (4, ?, 0, ?), (5, ?, 0, ?)',
+      ['Mob 4', '', 'Mob 5', ''],
+    );
+    sql.exec('INSERT INTO maps (id, source_path) VALUES (400, ?), (500, ?)', ['', '']);
+    await db.replaceMapMobGrind([
+      // Mob 4 is pure on 400, but 400 can't be walked to, so its best map is 500.
+      row(400, 4, { reachable: false }),
+      row(500, 4, { spawns: 5, mapSpawns: 10 }),
+      row(500, 5, { spawns: 5, mapSpawns: 10 }),
+      row(100, 5, { spawns: 1, mapSpawns: 10 }),
+    ]);
+    const onMap = await db.getMapGrindScores(500);
+    expect(onMap.find((s) => s.mobId === 5)?.sharedBest).toBe(1);
+  });
+
+  it('lists maps where a mob only comes out of another spawn', async () => {
+    sql.exec('INSERT INTO map_mobs (map_id, mob_id, count) VALUES (100, 1, 10)');
+    const maps = await db.getMobMaps(1);
+    expect(maps.map((m) => [m.id, m.spawnCount])).toEqual([
+      [100, 10],
+      [200, 5],
+    ]);
+    const mobs = await db.getMapMobs(200);
+    expect(mobs.map((m) => [m.mobId, m.count])).toEqual([
+      [1, 5],
+      [2, 15],
+    ]);
+  });
+
   it('replaces every row on re-extraction', async () => {
     await db.replaceMapMobGrind([row(100, 2)]);
     expect(await db.getMobGrindScores(1)).toEqual([]);

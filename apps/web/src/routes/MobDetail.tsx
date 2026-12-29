@@ -110,7 +110,7 @@ export default function MobDetail() {
   const mapsSort = useListSort(
     mapsWithGrind,
     [
-      { id: 'grind', label: 'Grind score (% of best)', get: (m) => m.grind?.score },
+      { id: 'grind', label: 'Grind score', get: (m) => m.grind?.score },
       { id: 'name', label: 'Map name', get: (m) => m.name },
       { id: 'street', label: 'Street', get: (m) => m.streetName },
       { id: 'spawns', label: 'Spawns', get: (m) => m.spawnCount },

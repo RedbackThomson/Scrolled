@@ -158,11 +158,19 @@ export function getMapNpcs(sql: Sqlite, mapId: number): MapNpcWithName[] {
 
 export function getMapMobs(sql: Sqlite, mapId: number): MapMobWithName[] {
   return sql.selectObjects<MapMobWithName & Row>(
-    `SELECT mm.map_id AS mapId, mm.mob_id AS mobId, mm.count, m.name, m.level
-     FROM map_mobs mm LEFT JOIN mobs m ON m.id = mm.mob_id
-     WHERE mm.map_id = ?
-     ORDER BY m.level NULLS LAST, m.name`,
-    [mapId],
+    `SELECT * FROM (
+       SELECT mm.map_id AS mapId, mm.mob_id AS mobId, mm.count, m.name, m.level
+       FROM map_mobs mm LEFT JOIN mobs m ON m.id = mm.mob_id
+       WHERE mm.map_id = ?
+       UNION ALL
+       -- Mobs that only come out of another spawn here (a box, a transforming form).
+       SELECT g.map_id, g.mob_id, g.spawns, m.name, m.level
+       FROM map_mob_grind g LEFT JOIN mobs m ON m.id = g.mob_id
+       WHERE g.map_id = ?
+         AND NOT EXISTS (SELECT 1 FROM map_mobs mm WHERE mm.map_id = g.map_id AND mm.mob_id = g.mob_id)
+     )
+     ORDER BY level NULLS LAST, name`,
+    [mapId, mapId],
   );
 }
 

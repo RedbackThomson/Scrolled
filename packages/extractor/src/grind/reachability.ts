@@ -21,9 +21,9 @@ const NO_TARGET = 999999999;
 // Maps below this id are the one-way starter island: nothing leads back.
 const FIRST_WORLD_MAP = 100000000;
 
-// Event, party-quest and other instance maps. They are never reachable by
-// walking, even when an ordinary portal leads into them.
-const INSTANCE_BLOCK = /^9[0-37-9]/;
+// The 90–99xxxxxxx blocks hold event, party-quest and other instance maps.
+// They are never reachable by walking, even when an ordinary portal leads in.
+const INSTANCE_BLOCK = /^9\d/;
 
 // NPC warps live in server scripts, not the game files, so the two that open
 // whole farming areas with no inbound portal are listed by hand: a ride
