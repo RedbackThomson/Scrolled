@@ -45,6 +45,9 @@ export const Float: Story = {
 export const Sunken: Story = {
   args: { variant: 'sunken', title: undefined, children: 'Inset group' },
 };
+export const WithSubtitle: Story = {
+  args: { variant: 'sunken', subtitle: 'Lvl 29–39 · most EXP per HP' },
+};
 export const WithAction: Story = {
   args: {
     title: 'Stats',

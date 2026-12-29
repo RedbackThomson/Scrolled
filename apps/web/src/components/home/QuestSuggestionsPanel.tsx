@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Info, ScrollText } from 'lucide-react';
-import { Chip, SlotTile, TickButton } from '@scrolled/design';
+import { Chip, Panel, SlotTile, TickButton, ValueRow } from '@scrolled/design';
 import { getDbClient } from '@/db';
 import type { CharacterRecord } from '@/db/user';
 import { QuestLink } from '@/components/entity-links';
@@ -11,7 +11,6 @@ import { characterListFilters, questLevelWindow } from '@/components/characters/
 import { listHref } from '@/components/characters/characterListHref';
 import { useJobsMap } from '@/hooks/useJobs';
 import { useQuestTicks } from '@/hooks/useQuestTicks';
-import { HomePanel } from './HomePanel';
 
 const SHOWN = 5;
 
@@ -52,7 +51,11 @@ export function QuestSuggestionsPanel({ character }: { character: CharacterRecor
   const data = q.data;
 
   return (
-    <HomePanel
+    <Panel
+      className="min-w-0"
+      variant="sunken"
+      padding="12px 12px 8px"
+      gap={8}
       icon={ScrollText}
       title="Quests to start"
       subtitle={`Lvl ${window.min}–${window.max} · ready to start · most EXP first`}
@@ -64,41 +67,32 @@ export function QuestSuggestionsPanel({ character }: { character: CharacterRecor
       )}
       <ul>
         {data?.quests.map((s) => (
-          <li
+          <ValueRow
             key={s.id}
-            className="flex items-center gap-2.5 rounded-xl px-1.5 py-[7px] hover:bg-[var(--surface-row-hover)]"
-          >
-            <SlotTile icon={ScrollText} hue={295} size={32} />
-            <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 items-center gap-1.5">
+            leading={<SlotTile icon={ScrollText} hue={295} size={32} />}
+            title={
+              <>
                 <QuestLink
                   id={s.id}
-                  className="block truncate text-[13.5px] font-bold hover:underline"
+                  className="block truncate hover:underline"
                   triggerClassName="min-w-0"
                 >
                   {s.name}
                 </QuestLink>
                 {s.nextInChain && <Chip tone="accent">Next in chain</Chip>}
-              </div>
-              <div className="text-muted-foreground truncate text-xs">
-                {s.requiredLevel != null ? `Lvl ${s.requiredLevel}` : 'Any level'}
-                {s.startNpcName ? ` · ${s.startNpcName}` : ''}
-              </div>
-            </div>
-            {s.rewardExp ? (
-              <span className="shrink-0 text-right text-[13px] font-bold">
-                <ExpValue exp={s.rewardExp} />
-                <small className="text-muted-foreground block text-[10.5px] font-semibold">
-                  EXP
-                </small>
-              </span>
-            ) : null}
-            <TickButton
-              checked={done.has(s.id)}
-              label={`Mark ${s.name} done`}
-              onChange={() => toggle(s.id, s.name)}
-            />
-          </li>
+              </>
+            }
+            subtitle={`${s.requiredLevel != null ? `Lvl ${s.requiredLevel}` : 'Any level'}${s.startNpcName ? ` · ${s.startNpcName}` : ''}`}
+            value={s.rewardExp ? <ExpValue exp={s.rewardExp} /> : undefined}
+            valueLabel="EXP"
+            trailing={
+              <TickButton
+                checked={done.has(s.id)}
+                label={`Mark ${s.name} done`}
+                onChange={() => toggle(s.id, s.name)}
+              />
+            }
+          />
         ))}
       </ul>
       {data && (
@@ -146,6 +140,6 @@ export function QuestSuggestionsPanel({ character }: { character: CharacterRecor
           )}
         </div>
       )}
-    </HomePanel>
+    </Panel>
   );
 }

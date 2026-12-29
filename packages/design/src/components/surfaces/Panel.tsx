@@ -4,6 +4,8 @@ import { Icon } from '../core/Icon';
 
 export interface PanelProps {
   title?: string;
+  /** A short line under the title, e.g. what the panel is ranked by */
+  subtitle?: ReactNode;
   icon?: LucideIcon;
   count?: number | string;
   action?: ReactNode;
@@ -21,6 +23,7 @@ export interface PanelProps {
 
 export function Panel({
   title,
+  subtitle,
   icon,
   count,
   action,
@@ -67,6 +70,17 @@ export function Panel({
           </h3>
           {action}
         </div>
+      )}
+      {subtitle && (
+        <p
+          style={{
+            margin: title ? '-8px 0 0' : 0,
+            font: 'var(--type-meta)',
+            color: 'var(--text-2)',
+          }}
+        >
+          {subtitle}
+        </p>
       )}
       {children}
     </Tag>

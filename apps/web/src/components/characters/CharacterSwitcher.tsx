@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Check,
@@ -10,7 +10,7 @@ import {
   UserRound,
   Users,
 } from 'lucide-react';
-import { cn, IconButton, TextField } from '@scrolled/design';
+import { cn, IconButton, PopoverItem, TextField } from '@scrolled/design';
 import { PopoverPanel } from '@/components/common/PopoverPanel';
 import { CHARACTER_LIMIT_MESSAGE, MAX_CHARACTERS, type CharacterRecord } from '@/db/user';
 import { useActiveCharacter, useCharacterActions } from '@/hooks/useCharacters';
@@ -191,7 +191,7 @@ function SwitcherBody({
         </ul>
       )}
       <div className="mx-1 my-2 h-0.5 rounded bg-[var(--border-1)]" />
-      <MenuLink
+      <PopoverItem
         icon={<UserPlus className="h-4 w-4" />}
         onClick={() => {
           if (characters.length >= MAX_CHARACTERS) {
@@ -203,14 +203,14 @@ function SwitcherBody({
         }}
       >
         Add character
-      </MenuLink>
+      </PopoverItem>
       {limitHit && (
         <p role="alert" className="text-muted-foreground px-2.5 pb-1 text-xs">
           {CHARACTER_LIMIT_MESSAGE}
         </p>
       )}
       {characters.length > 0 && (
-        <MenuLink
+        <PopoverItem
           icon={<Users className="h-4 w-4" />}
           onClick={() => {
             onDone();
@@ -218,10 +218,10 @@ function SwitcherBody({
           }}
         >
           Manage characters
-        </MenuLink>
+        </PopoverItem>
       )}
       {active && (
-        <MenuLink
+        <PopoverItem
           icon={<EyeOff className="h-4 w-4" />}
           onClick={() => {
             void browseWithoutCharacter();
@@ -229,29 +229,8 @@ function SwitcherBody({
           }}
         >
           Browse without a character
-        </MenuLink>
+        </PopoverItem>
       )}
     </div>
-  );
-}
-
-function MenuLink({
-  icon,
-  onClick,
-  children,
-}: {
-  icon: ReactNode;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="sc-focus-ring flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm font-semibold hover:bg-[var(--surface-row-hover)] [&>svg]:text-[color:var(--text-2)]"
-    >
-      <span className="text-muted-foreground">{icon}</span>
-      {children}
-    </button>
   );
 }

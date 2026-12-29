@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MapPin } from 'lucide-react';
+import { CountPill } from '@scrolled/design';
 import { Link } from 'react-router-dom';
 import { getDbClient } from '@/db';
 import type { Features } from '@/hooks/useFeatures';
@@ -24,19 +25,15 @@ export function AreasByTown({ features }: { features: Features }) {
       <ul className="flex flex-wrap gap-2">
         {areas.map((a, i) => (
           <li key={a.id} {...popIn(i)}>
-            <Link
-              to={`/maps?f_area=${encodeURIComponent(a.id)}`}
-              className="bg-card shadow-float ease-spring sc-focus-ring inline-flex h-[38px] items-center gap-2 rounded-full py-0 pl-1.5 pr-3.5 text-[13.5px] font-bold transition-transform duration-300 hover:-translate-y-0.5"
+            <CountPill
+              icon={MapPin}
+              label={a.name}
+              count={a.mapCount}
               title={`${a.mapCount.toLocaleString()} ${a.mapCount === 1 ? 'map' : 'maps'} in ${a.name}`}
-            >
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-[oklch(0.7_0.12_185/.18)] text-[oklch(0.56_0.14_185)]">
-                <MapPin className="h-3.5 w-3.5" />
-              </span>
-              {a.name}
-              <span className="text-muted-foreground font-semibold tabular-nums">
-                {a.mapCount.toLocaleString()}
-              </span>
-            </Link>
+              renderLink={(props) => (
+                <Link to={`/maps?f_area=${encodeURIComponent(a.id)}`} {...props} />
+              )}
+            />
           </li>
         ))}
       </ul>

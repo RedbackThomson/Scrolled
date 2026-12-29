@@ -9,7 +9,7 @@ import { MobLink } from '@/components/entity-links';
 import { characterListFilters, mobLevelWindow } from '@/components/characters/characterFilters';
 import { listHref } from '@/components/characters/characterListHref';
 import { useServerProfile } from '@/hooks/useServerProfile';
-import { HomePanel } from './HomePanel';
+import { Panel, ValueRow } from '@scrolled/design';
 
 const SHOWN = 4;
 
@@ -34,7 +34,11 @@ export function TrainingPanel({ character }: { character: CharacterRecord }) {
   );
 
   return (
-    <HomePanel
+    <Panel
+      className="min-w-0"
+      variant="sunken"
+      padding="12px 12px 8px"
+      gap={8}
       icon={Crosshair}
       title="Where to train"
       subtitle={`Mobs at Lvl ${range.min}–${range.max} · most EXP per HP`}
@@ -48,32 +52,22 @@ export function TrainingPanel({ character }: { character: CharacterRecord }) {
         {mobs.map((m) => {
           const exp = applyExp(m.exp) ?? m.exp;
           return (
-            <li
+            <ValueRow
               key={m.id}
-              className="flex items-center gap-2.5 rounded-xl px-1.5 py-[7px] hover:bg-[var(--surface-row-hover)]"
-            >
-              <EntityAvatar entity="mob" id={m.id} size={32} alt={m.name} />
-              <div className="min-w-0 flex-1">
+              leading={<EntityAvatar entity="mob" id={m.id} size={32} alt={m.name} />}
+              title={
                 <MobLink
                   id={m.id}
-                  className="block truncate text-[13.5px] font-bold hover:underline"
+                  className="block truncate hover:underline"
                   triggerClassName="block min-w-0"
                 >
                   {m.name}
                 </MobLink>
-                <div className="text-muted-foreground truncate text-xs">
-                  Lvl {m.level}
-                  {m.maps.length > 0 &&
-                    ` · ${m.maps.map((x) => x.name ?? `Map ${x.id}`).join(', ')}`}
-                </div>
-              </div>
-              <span className="shrink-0 text-right text-[13px] font-bold tabular-nums">
-                {(exp / m.hp).toLocaleString(undefined, { maximumFractionDigits: 3 })}
-                <small className="text-muted-foreground block text-[10.5px] font-semibold">
-                  EXP per HP
-                </small>
-              </span>
-            </li>
+              }
+              subtitle={`Lvl ${m.level}${m.maps.length > 0 ? ` · ${m.maps.map((x) => x.name ?? `Map ${x.id}`).join(', ')}` : ''}`}
+              value={(exp / m.hp).toLocaleString(undefined, { maximumFractionDigits: 3 })}
+              valueLabel="EXP per HP"
+            />
           );
         })}
       </ul>
@@ -89,6 +83,6 @@ export function TrainingPanel({ character }: { character: CharacterRecord }) {
           All on Mobs <ArrowRight className="h-3 w-3" />
         </Link>
       </div>
-    </HomePanel>
+    </Panel>
   );
 }

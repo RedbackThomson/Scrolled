@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pencil, Trash2, UserPlus } from 'lucide-react';
-import { Button, Chip, Skeleton } from '@scrolled/design';
+import { AddTile, Button, Chip, Skeleton } from '@scrolled/design';
 import { CharacterMonogram } from '@/components/characters/CharacterMonogram';
 import { DeleteCharacterDialog } from '@/components/characters/CharacterEditorHost';
 import { LevelStepper } from '@/components/characters/LevelStepper';
@@ -49,18 +49,12 @@ export default function Characters() {
               onDelete={() => setDeleting(c)}
             />
           ))}
-          <button
-            type="button"
-            onClick={atLimit ? undefined : openAdd}
-            aria-disabled={atLimit}
-            className={cn(
-              'sc-focus-ring text-muted-foreground flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-[18px] border-2 border-dashed border-[var(--border-1)] p-4 text-center font-bold',
-              atLimit ? 'cursor-default' : 'hover:text-foreground',
-            )}
-          >
-            <UserPlus className="h-6 w-6" />
-            {atLimit ? CHARACTER_LIMIT_MESSAGE : 'Add character'}
-          </button>
+          <AddTile
+            icon={UserPlus}
+            label={atLimit ? CHARACTER_LIMIT_MESSAGE : 'Add character'}
+            inert={atLimit}
+            onClick={openAdd}
+          />
         </div>
       )}
 
