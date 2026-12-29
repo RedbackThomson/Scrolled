@@ -3,7 +3,7 @@
 // listDatasets call so we can show the most recent import time.
 //
 // Each cell is a plain (label, value) tuple — no charts, no links. The
-// browse tiles already carry the navigation; this card is informational.
+// sidebar carries the navigation; this card is informational.
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';

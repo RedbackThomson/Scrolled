@@ -1,5 +1,5 @@
 import type { Sqlite } from '../sqlite';
-import type { CategoryCount, EquipRecord, ListOptsBase, PageResult } from '../types';
+import type { EquipRecord, ListOptsBase, PageResult } from '../types';
 import {
   EQUIP_ORDER,
   EQUIP_ORDER_DEFAULT,
@@ -220,17 +220,4 @@ export function listEquipTypes(sql: Sqlite): string[] {
     )
     .map((r) => r.equip_type!)
     .filter((s): s is string => !!s);
-}
-
-export function listEquipSlotCounts(sql: Sqlite, limit = 6): CategoryCount[] {
-  const rows = sql.selectObjects<{ key: string; count: number }>(
-    `SELECT slot AS key, COUNT(*) AS count
-       FROM equips
-      WHERE slot IS NOT NULL AND slot <> ''
-      GROUP BY slot
-      ORDER BY count DESC, slot ASC
-      LIMIT ?`,
-    [Math.max(1, limit)],
-  );
-  return rows.map((r) => ({ key: String(r.key), count: Number(r.count) }));
 }

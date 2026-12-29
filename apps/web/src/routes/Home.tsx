@@ -12,7 +12,6 @@ import { ArrowRight, LayoutDashboard, Pencil, Sparkles } from 'lucide-react';
 import { Banner, Button } from '@scrolled/design';
 import {
   AreasByTown,
-  BrowseTiles,
   CharacterHomeSection,
   ContinueStrip,
   HomeSectionProvider,
@@ -129,8 +128,6 @@ function sectionContent(id: HomeSectionId, features: Features): ReactNode {
       return <PinnedCollectionsPanel />;
     case 'pinned-searches':
       return <PinnedSearchesRow />;
-    case 'browse':
-      return <BrowseTiles features={features} />;
     case 'character':
       return <CharacterHomeSection features={features} />;
     case 'areas':

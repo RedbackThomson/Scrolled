@@ -15,7 +15,6 @@ export const HOME_SECTION_IDS = [
   'areas',
   'pinned-collections',
   'pinned-searches',
-  'browse',
   'library',
 ] as const;
 
@@ -30,7 +29,6 @@ export const HOME_SECTION_LABEL: Record<HomeSectionId, string> = {
   areas: 'Areas by town',
   'pinned-collections': 'Pinned collections',
   'pinned-searches': 'Saved searches',
-  browse: 'Browse',
   library: 'Library',
 };
 

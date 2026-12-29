@@ -1118,8 +1118,6 @@ export interface GameDatabase {
   listItems(opts?: ListOptsBase & { category?: string }): Promise<PageResult<ItemListRow>>;
   /** Distinct non-null `category` values for filter UIs / sidebar nav. */
   listItemCategories(): Promise<string[]>;
-  /** Top item categories by member count for the home-page browse tile. */
-  listItemCategoryCounts(limit?: number): Promise<CategoryCount[]>;
   /** Just the persisted icon bytes for an item, or null. */
   getItemIcon(id: number): Promise<Uint8Array | null>;
 
@@ -1173,17 +1171,11 @@ export interface GameDatabase {
     bins: number,
     filters: Record<string, ColumnFilter>,
   ): Promise<ColumnHistogram | null>;
-  /** Top equip slots (e.g. Overall, Cap) by member count. */
-  listEquipSlotCounts(limit?: number): Promise<CategoryCount[]>;
   getEquipIcon(id: number): Promise<Uint8Array | null>;
 
   upsertMobs(mobs: MobRecord[]): Promise<number>;
   getMob(id: number): Promise<MobRecord | null>;
   listMobs(opts?: ListOptsBase): Promise<PageResult<MobRecord>>;
-  /** Mob count for the home page's three "browse by level" buckets
-   *  (30-70 / 70-120 / 120+). Bounds are inclusive; see implementation
-   *  note in the query for why edge mobs overlap two buckets. */
-  listMobLevelBucketCounts(): Promise<CategoryCount[]>;
   /** Decoded PNG bytes for the mob's stand sprite, or null. */
   getMobIcon(id: number): Promise<Uint8Array | null>;
   /** Items this mob can drop (from MonsterBook.img), joined to the target's name. */
@@ -1219,9 +1211,6 @@ export interface GameDatabase {
   upsertMaps(maps: MapRecord[]): Promise<number>;
   getMap(id: number): Promise<MapRecord | null>;
   listMaps(opts?: ListOptsBase): Promise<PageResult<MapRecord>>;
-  /** Top map regions (street_name) by map count for the home-page browse
-   *  tile. NULL/empty street names are dropped. */
-  listMapStreetCounts(limit?: number): Promise<CategoryCount[]>;
   /** Decoded PNG bytes for the map minimap, or null. */
   getMapMinimap(id: number): Promise<Uint8Array | null>;
   /** Store the shared region-mark icons (deduplicated by name). */
@@ -1441,9 +1430,6 @@ export interface EntitySummary {
   name: string;
 }
 
-/** Aggregate row used by the home-page "browse by …" widgets. `key` is the
- *  filter value (a category, slug, or street_name) and `count` is the row
- *  total for that key. */
 /** A list page's row source for facet counts; weapons and equips split one table. */
 export type FacetSource =
   | 'item'
@@ -1462,11 +1448,6 @@ export interface ColumnHistogram {
   max: number;
   binWidth: number;
   bins: number[];
-}
-
-export interface CategoryCount {
-  key: string;
-  count: number;
 }
 
 /** Aggregate row for level-banded histograms. `band` is the lower bound of

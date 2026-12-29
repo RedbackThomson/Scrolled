@@ -10,7 +10,7 @@ describe('home layout', () => {
     ]);
   });
 
-  it('keeps a saved layout from before characters, renaming regions in place', () => {
+  it('keeps a saved layout from before characters, renaming regions and dropping browse', () => {
     const saved = homeLayoutSchema.parse({
       entries: [
         { id: 'browse', visible: true },
@@ -22,7 +22,6 @@ describe('home layout', () => {
       ],
     });
     expect(reconcileLayout(saved)).toEqual([
-      { id: 'browse', visible: true },
       { id: 'continue', visible: true },
       { id: 'character', visible: true },
       { id: 'pinned-collections', visible: false },

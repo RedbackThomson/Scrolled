@@ -1,5 +1,4 @@
 export { AreasByTown } from './AreasByTown';
-export { BrowseTiles } from './BrowseTiles';
 export { CharacterHomeSection } from './CharacterHomeSection';
 export { ContinueStrip } from './ContinueStrip';
 export { HomeSection, HomeSectionProvider } from './HomeSection';

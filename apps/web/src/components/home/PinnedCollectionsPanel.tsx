@@ -18,7 +18,7 @@ export function PinnedCollectionsPanel() {
   const pinned = all.filter((c) => c.pinned);
 
   // Hide the whole section if the user has no collections at all — the
-  // browse tiles already point them at /collections. The empty-state below
+  // sidebar already points them at /collections. The empty-state below
   // is for when they have collections but none pinned yet.
   if (all.length === 0) return null;
 

@@ -17,7 +17,6 @@ import type {
 import * as suggestions from './suggestions';
 import type { Sqlite } from '../sqlite';
 import type {
-  CategoryCount,
   ChairRecord,
   ColumnFilter,
   ColumnHistogram,
@@ -182,10 +181,6 @@ export class DbApi implements GameDatabase {
     return items.listItemCategories(this.sql);
   }
 
-  async listItemCategoryCounts(limit?: number): Promise<CategoryCount[]> {
-    return items.listItemCategoryCounts(this.sql, limit);
-  }
-
   // -- chairs -----------------------------------------------------------------
 
   async upsertChairs(list: ChairRecord[]): Promise<number> {
@@ -266,10 +261,6 @@ export class DbApi implements GameDatabase {
     return facets.columnHistogram(this.sql, source, columnId, bins, filters);
   }
 
-  async listEquipSlotCounts(limit?: number): Promise<CategoryCount[]> {
-    return equips.listEquipSlotCounts(this.sql, limit);
-  }
-
   // -- mobs -------------------------------------------------------------------
 
   async upsertMobs(list: MobRecord[]): Promise<number> {
@@ -286,10 +277,6 @@ export class DbApi implements GameDatabase {
 
   async listMobs(opts: ListOptsBase = {}): Promise<PageResult<MobRecord>> {
     return mobs.listMobs(this.sql, opts);
-  }
-
-  async listMobLevelBucketCounts(): Promise<CategoryCount[]> {
-    return mobs.listMobLevelBucketCounts(this.sql);
   }
 
   async getMobDrops(mobId: number): Promise<MobDropWithName[]> {
@@ -383,10 +370,6 @@ export class DbApi implements GameDatabase {
 
   async listMaps(opts: ListOptsBase = {}): Promise<PageResult<MapRecord>> {
     return maps.listMaps(this.sql, opts);
-  }
-
-  async listMapStreetCounts(limit?: number): Promise<CategoryCount[]> {
-    return maps.listMapStreetCounts(this.sql, limit);
   }
 
   async getMapNpcs(mapId: number): Promise<MapNpcWithName[]> {
