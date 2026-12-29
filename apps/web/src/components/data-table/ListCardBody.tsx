@@ -16,6 +16,8 @@ interface ListCardBodyProps {
   subtitle?: ReactNode;
   /** Most important first: the tall card shows four, the compact row three. */
   stats?: readonly ListCardStat[];
+  /** A chip placed before the stats on the compact card, e.g. a status. */
+  leadingChip?: ReactNode;
   /** Outlined tags on the tall card (class, cash or regular). */
   tags?: readonly string[];
 }
@@ -32,6 +34,7 @@ export function ListCardBody({
   badge,
   subtitle,
   stats = [],
+  leadingChip,
   tags,
 }: ListCardBodyProps) {
   const {
@@ -93,8 +96,9 @@ export function ListCardBody({
           {badge}
         </div>
         {subtitle && <div className="text-muted-foreground truncate text-xs">{subtitle}</div>}
-        {shown.length > 0 && (
+        {(shown.length > 0 || leadingChip) && (
           <div className="mt-1 flex flex-wrap gap-1">
+            {leadingChip}
             {shown.map((s) => (
               <Chip key={s.label}>
                 {s.label} {s.value}

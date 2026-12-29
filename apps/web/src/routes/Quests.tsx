@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { parseAsBoolean, useQueryState } from 'nuqs';
 import { Switch } from '@scrolled/design';
 import { QuestTickContext } from '@/components/characters/questTickContext';
-import { QuestTickCell } from '@/components/characters/QuestTickCells';
+import { QuestStatusCell, QuestTickCell } from '@/components/characters/QuestTickCells';
 import { questDoneColumn, questStatusColumn } from '@/components/characters/questTickColumns';
 import { useQuestTicks } from '@/hooks/useQuestTicks';
 import type { QuestRecord } from '@/db';
@@ -125,7 +125,7 @@ export default function Quests() {
           pinnedColumns={tablePinned}
           rowLinkTo={(q) => `/quests/${q.id}`}
           getRowId={(q) => String(q.id)}
-          mobileCard={tracking ? mobileCardWithTick : mobileCard}
+          mobileCard={tracking ? mobileCardWithTick : (row) => mobileCard(row)}
           emptyMessage="No quests found."
           loading={questsQ.isLoading}
           fetching={questsQ.isFetching && !questsQ.isLoading}
@@ -166,7 +166,7 @@ function mobileCardWithTick(row: QuestRecord) {
   return (
     <div className="flex items-center gap-2.5">
       <QuestTickCell id={row.id} name={row.name} />
-      <div className="min-w-0 flex-1">{mobileCard(row)}</div>
+      <div className="min-w-0 flex-1">{mobileCard(row, <QuestStatusCell id={row.id} />)}</div>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Briefcase, Coins, Folder, Gauge, Hash, RotateCw, Sparkles, Star } from 'lucide-react';
 import { QuestLink } from '@/components/entity-links';
@@ -127,7 +128,8 @@ export const defaultSort = { id: 'name', dir: 'asc' } as const satisfies {
   dir: 'asc' | 'desc';
 };
 
-export function mobileCard(row: QuestRecord) {
+/** `status` leads the chip row, e.g. the active character's progress on the quest. */
+export function mobileCard(row: QuestRecord, status?: ReactNode) {
   const stats: ListCardStat[] = [];
   if (row.requiredLevel !== null) stats.push({ label: 'Req Lv', value: row.requiredLevel });
   if (row.rewardExp) stats.push({ label: 'EXP', value: <ExpValue exp={row.rewardExp} /> });
@@ -139,6 +141,7 @@ export function mobileCard(row: QuestRecord) {
       name={row.name}
       subtitle={row.parent ?? undefined}
       stats={stats}
+      leadingChip={status}
     />
   );
 }
