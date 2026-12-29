@@ -4,6 +4,9 @@ import { SaveButton } from '@/components/collections/SaveButton';
 import { EntityAvatar } from '@/components/entity-display/EntityAvatar';
 import { useIsMobile, cn } from '@scrolled/design';
 import { useShowEntityIds } from '@/stores/showEntityIds';
+import { useContentNotice } from '@/components/content-rules/useContentNotice';
+import { HiddenEntryBanner } from '@/components/content-rules/HiddenEntryBanner';
+import { AuthorEditsChip } from '@/components/content-rules/AuthorEditsChip';
 
 interface DetailHeaderProps {
   entity: EntityKind;
@@ -36,6 +39,7 @@ export function DetailHeader({
 }: DetailHeaderProps) {
   const showIds = useShowEntityIds((s) => s.enabled);
   const isMobile = useIsMobile();
+  const notice = useContentNotice(entity, id);
   return (
     <header className="flex items-center gap-[18px]">
       <EntityAvatar
@@ -57,6 +61,7 @@ export function DetailHeader({
             {title}
           </h1>
           {badges}
+          {notice && notice.edits.length > 0 && <AuthorEditsChip edits={notice.edits} />}
         </div>
         {(subtitle || showIds) && (
           <div className="text-muted-foreground -mt-1 flex flex-col gap-0.5 text-sm">
@@ -72,6 +77,7 @@ export function DetailHeader({
           />
           {actions}
         </div>
+        {notice?.hidden && <HiddenEntryBanner reason={notice.reason} />}
       </div>
     </header>
   );

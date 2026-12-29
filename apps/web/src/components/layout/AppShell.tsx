@@ -17,6 +17,7 @@ import { useStorageHealth } from '@/hooks/useStorageHealth';
 import { useSidebarLayout } from '@/stores/sidebarState';
 import { useStorageBypass } from '@/stores/storageBypass';
 import { appConfig } from '@/config';
+import { useContentRulesSync } from '@/hooks/useContentRules';
 
 export function AppShell() {
   const storage = useStorageHealth();
@@ -31,6 +32,7 @@ export function AppShell() {
   const storageBlocked = storage.resolved && storage.unavailable && !bypassed;
   const { showBoot, needsInstall } = useSetupGate(storageBlocked);
   const { backdrop } = useMotionPrefs();
+  useContentRulesSync();
   const { pathname } = useLocation();
 
   if (storageBlocked) return <StorageUnavailableScreen failures={storage.failures} />;

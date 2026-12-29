@@ -180,3 +180,10 @@ export function parseRulesFile(input: string | unknown): RulesFile {
 export function serializeRulesFile(file: RulesFile): string {
   return JSON.stringify(file, null, 2);
 }
+
+/** How each link correction reads where the site marks corrected details. */
+export const LINK_LABELS: Record<LinkKind, string> = {
+  mobDrop: 'drop list',
+  mobMap: 'map list',
+  npcMap: 'map list',
+};

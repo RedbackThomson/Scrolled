@@ -59,7 +59,14 @@ export function getSettingsGroups(): SettingsGroup[] {
           keywords: ['saved', 'lists', 'import', 'export', 'json'],
         },
         ...(canImport
-          ? [{ id: 'server', label: 'Server', keywords: ['profile', 'rates', 'exp', 'drop'] }]
+          ? [
+              { id: 'server', label: 'Server', keywords: ['profile', 'rates', 'exp', 'drop'] },
+              {
+                id: 'content-rules',
+                label: 'Content rules',
+                keywords: ['rules', 'hide', 'hidden', 'corrections', 'author'],
+              },
+            ]
           : []),
       ],
     },

@@ -3,6 +3,7 @@ import { AccountSection } from '@/components/account/AccountSection';
 import { AppearanceSection } from '@/components/settings/AppearanceSection';
 import { BackupSection } from '@/components/settings/BackupSection';
 import { CollectionsSection } from '@/components/settings/CollectionsSection';
+import { ContentRulesSection } from '@/components/settings/ContentRulesSection';
 import { CustomizationSection } from '@/components/settings/CustomizationSection';
 import { GameDataSection } from '@/components/settings/GameDataSection';
 import { LibraryStatusSection } from '@/components/settings/LibraryStatusSection';
@@ -16,6 +17,7 @@ export const SETTINGS_SECTIONS: Record<string, ComponentType> = {
   'game-data': GameDataSection,
   'import-export': BackupSection,
   server: ServerProfileSection,
+  'content-rules': ContentRulesSection,
   appearance: AppearanceSection,
   customization: CustomizationSection,
   collections: CollectionsSection,

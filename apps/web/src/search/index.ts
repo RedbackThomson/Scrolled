@@ -17,6 +17,13 @@ let cached: MiniSearch<SearchEntry> | null = null;
 let cacheEpoch = '';
 let buildPromise: Promise<MiniSearch<SearchEntry>> | null = null;
 
+/** Drop the index, e.g. after a rules file hides or renames entries without changing counts. */
+export function invalidateSearchIndex(): void {
+  cached = null;
+  cacheEpoch = '';
+  buildPromise = null;
+}
+
 /**
  * Build / refresh the in-memory MiniSearch index from the DB. `epoch` is a
  * stable fingerprint of the DB contents (e.g. concatenated entity counts) —
