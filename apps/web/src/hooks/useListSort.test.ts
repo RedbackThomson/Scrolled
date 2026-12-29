@@ -1,5 +1,6 @@
+import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { type SortField, sortItems } from './useListSort';
+import { type SortField, type SortState, sortItems, useListSort } from './useListSort';
 
 interface Row {
   name: string | null;
@@ -59,5 +60,24 @@ describe('sortItems', () => {
   it('handles empty input', () => {
     const out = sortItems<Row>([], fields, { field: 'name', dir: 'asc' });
     expect(out).toEqual([]);
+  });
+});
+
+describe('useListSort default sort', () => {
+  it('follows the default until the user picks a sort', () => {
+    const { result, rerender } = renderHook(
+      ({ def }: { def?: SortState }) => useListSort(rows, fields, def),
+      { initialProps: { def: undefined as SortState | undefined } },
+    );
+    expect(result.current.sort).toEqual({ field: 'name', dir: null });
+    expect(result.current.sorted).toEqual(rows);
+
+    rerender({ def: { field: 'level', dir: 'desc' } });
+    expect(result.current.sort).toEqual({ field: 'level', dir: 'desc' });
+    expect(result.current.sorted[0]!.level).toBe(Math.max(...rows.map((r) => r.level ?? -1)));
+
+    act(() => result.current.setSort({ field: 'name', dir: 'asc' }));
+    rerender({ def: { field: 'level', dir: 'asc' } });
+    expect(result.current.sort).toEqual({ field: 'name', dir: 'asc' });
   });
 });

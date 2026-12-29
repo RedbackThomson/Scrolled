@@ -6,6 +6,8 @@ import { HoverPopover } from '../overlays/HoverPopover';
 export interface ScoreBadgeProps {
   /** 0–100. */
   value: number;
+  /** Appended to the number, e.g. `%` when the score is a share of a best value. */
+  suffix?: string;
   /** Marks the top entry; shows a trophy and the gold surface. */
   best?: boolean;
   /** Accessible name, e.g. "Grind score 72 of 100". */
@@ -28,7 +30,14 @@ const TIERS: { min: number; background: string; color: string; bar: string }[] =
 ];
 
 /** A compact 0–100 score pill with a meter, optionally explained in a hover card. */
-export function ScoreBadge({ value, best, label, details, align = 'end' }: ScoreBadgeProps) {
+export function ScoreBadge({
+  value,
+  suffix = '',
+  best,
+  label,
+  details,
+  align = 'end',
+}: ScoreBadgeProps) {
   const pct = Math.max(0, Math.min(100, Math.round(value)));
   const tier = TIERS.find((t) => pct >= t.min)!;
   const pill = (
@@ -52,8 +61,9 @@ export function ScoreBadge({ value, best, label, details, align = 'end' }: Score
       }}
     >
       {best && <Icon icon={Trophy} size={11} />}
-      <span aria-hidden style={{ minWidth: '2ch', textAlign: 'right' }}>
+      <span aria-hidden style={{ minWidth: `${2 + suffix.length}ch`, textAlign: 'right' }}>
         {pct}
+        {suffix}
       </span>
       <span
         aria-hidden

@@ -1,60 +1,27 @@
 import { ScoreBadge, ScoreBreakdown, type ScoreBreakdownRow } from '@scrolled/design';
 import type { GrindScore } from '@scrolled/game-db/db/types';
 
-/** A mob's grind score on one map, with the inputs behind it on hover. */
+/** A mob's grind score on one map, as a percentage of its best map, with the main facts on hover. */
 export function GrindScoreBadge({ score }: { score: GrindScore }) {
+  const headline = score.best
+    ? 'The best map for this mob'
+    : `${score.rating}% as good as the best map for this mob`;
   const rows: ScoreBreakdownRow[] = [
-    { label: 'Kills per minute', value: score.killsPerMin.toFixed(1) },
-    {
-      label: 'Share of spawns',
-      value: `${Math.round(score.share * 100)}% (${score.spawns} of ${score.mapSpawns})`,
-    },
+    { label: 'Kills per minute', value: Math.round(score.killsPerMin).toLocaleString() },
+    { label: 'Spawns that are this mob', value: `${Math.round(score.share * 100)}%` },
   ];
-  if (score.mobRate !== null && score.mobRate !== 1) {
-    rows.push({
-      label: 'Spawn rate',
-      value:
-        score.spawnRateFactor === 1
-          ? `×${formatRate(score.mobRate)}, not counted`
-          : `×${formatRate(score.spawnRateFactor)}`,
-    });
+  if (!score.reachable) {
+    rows.push({ label: 'Hard to reach', value: 'No path from a town', warn: true });
   }
-  if (score.sharedBest > 0) {
-    rows.push({
-      label: 'Best map for',
-      value: `${score.sharedBest} other ${score.sharedBest === 1 ? 'mob' : 'mobs'}`,
-    });
-  }
-  rows.push({
-    label: 'Reachable on foot',
-    value: score.reachable ? 'Yes' : 'No',
-    warn: !score.reachable,
-  });
   return (
     <ScoreBadge
       value={score.rating}
+      suffix="%"
       best={score.best}
       label={
-        score.best
-          ? 'Grind score 100, the best map for this mob'
-          : `Grind score ${score.rating} of 100`
+        score.best ? 'Grind score 100%, the best map for this mob' : `Grind score: ${headline}`
       }
-      details={
-        <ScoreBreakdown
-          title={score.best ? 'Best map to grind' : `Grind score ${score.rating}`}
-          subtitle="Out of 100, compared with this mob's best map."
-          rows={rows}
-          footnote={
-            score.reachable
-              ? 'Kills per minute is one lap of its spawns at base speed.'
-              : "You can't walk here from a town, so it scores far lower."
-          }
-        />
-      }
+      details={<ScoreBreakdown title={headline} rows={rows} />}
     />
   );
-}
-
-function formatRate(n: number): string {
-  return Number(n.toFixed(2)).toString();
 }

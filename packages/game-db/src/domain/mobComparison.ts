@@ -54,7 +54,7 @@ export interface MobComparison {
   /** Every comparable mob scored under `metric`, in id order. */
   population: ScoredMob[];
   subject: ScoredMob;
-  /** Level range actually compared; widened past ±5 where monsters are sparse. */
+  /** Level range actually compared: the mob's 5-level bracket, widened where monsters are sparse. */
   band: { lo: number; hi: number };
   /** Every population member inside `band`, the subject and oddities included. */
   peerIds: number[];
@@ -150,22 +150,28 @@ export function selectComparablePopulation(src: PopulationSource): ComparableMob
   return out;
 }
 
-const BAND = 5;
-const BAND_STEP = 5;
+export const LEVEL_BRACKET = 5;
 const MIN_PEERS = 25;
-const MAX_BAND = 30;
+const MAX_WIDEN = 6;
 const OUTLIER_Z = 3;
 // Quest objects and props sit orders of magnitude below real mobs on HP.
 const ODD_HP_FRACTION = 0.1;
 
-/** Mobs within ±5 levels, widened in steps of 5 until there are at least 25. */
+/**
+ * The fixed 5-level bracket holding `level` (10–14, 15–19, …), so every mob at
+ * a given level is compared with the same set. Where it holds fewer than 25
+ * mobs, the brackets either side are added, one pair at a time.
+ */
 export function levelBand<T extends { level: number }>(
   population: T[],
   level: number,
-): { peers: T[]; width: number } {
-  for (let width = BAND; ; width += BAND_STEP) {
-    const peers = population.filter((x) => Math.abs(x.level - level) <= width);
-    if (peers.length >= MIN_PEERS || width >= MAX_BAND) return { peers, width };
+): { peers: T[]; lo: number; hi: number } {
+  const start = Math.floor(level / LEVEL_BRACKET) * LEVEL_BRACKET;
+  for (let k = 0; ; k++) {
+    const lo = Math.max(1, start - k * LEVEL_BRACKET);
+    const hi = start + LEVEL_BRACKET - 1 + k * LEVEL_BRACKET;
+    const peers = population.filter((x) => x.level >= lo && x.level <= hi);
+    if (peers.length >= MIN_PEERS || k >= MAX_WIDEN) return { peers, lo, hi };
   }
 }
 
@@ -227,7 +233,7 @@ export function compareMob(
   const scored = scoreMobs(population, metric);
   const subject = scored.find((m) => m.id === mobId);
   if (!subject) return null;
-  const { peers, width } = levelBand(scored, subject.level);
+  const { peers, lo, hi } = levelBand(scored, subject.level);
   const counted = peers.filter((p) => p.status !== 'oddity');
   const standing = (m: ScoredMob) =>
     percentileOf(
@@ -240,7 +246,7 @@ export function compareMob(
     metric,
     population: scored,
     subject,
-    band: { lo: Math.max(1, subject.level - width), hi: subject.level + width },
+    band: { lo, hi },
     peerIds: peers.map((p) => p.id),
     comparedCount: counted.filter((p) => p.id !== subject.id).length,
     percentile,

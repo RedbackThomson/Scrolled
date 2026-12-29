@@ -29,6 +29,7 @@ import {
   type MobComparisonMetric,
   type MobComparisonVerdict,
   type ScoredMob,
+  LEVEL_BRACKET,
 } from '@scrolled/game-db/domain/mobComparison';
 import { EntityAvatar } from '@/components/entity-display/EntityAvatar';
 import { useComparisonMetric, useMobComparison } from '@/hooks/useMobComparison';
@@ -86,8 +87,9 @@ function standing(pct: number) {
 }
 
 const bandHelp = (m: MetricCopy) =>
-  'Compared with monsters within 5 levels. Where few monsters exist, the range widens until ' +
-  `there are at least 25 to compare with. The axis is ${m.label}` +
+  'Compared with monsters in the same 5-level bracket (Lvl 10–14, 15–19 and so on). Where a ' +
+  'bracket has fewer than 25 monsters, the brackets either side are added until there are ' +
+  `enough. The axis is ${m.label}` +
   (m.log ? ' on a log scale.' : '.');
 
 function mobHref(id: number, metric: MobComparisonMetric) {
@@ -120,7 +122,8 @@ export function MobComparisonSection({
   const { subject: mob, band, peerPercentiles } = comparison;
   const { lo, hi } = band;
   const narrow = width > 0 && width < BEESWARM_COMPACT_WIDTH;
-  const span = hi - lo + 1;
+  // Rows beyond the compared range are single brackets, so they line up with other mobs' pages.
+  const span = LEVEL_BRACKET;
   const maxLevel = Math.max(...comparison.population.map((m) => m.level));
   const peerIds = new Set(comparison.peerIds);
 

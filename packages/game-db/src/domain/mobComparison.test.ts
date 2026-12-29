@@ -93,20 +93,33 @@ function band(level = 20, start = 1): ComparableMob[] {
 }
 
 describe('levelBand', () => {
-  it('uses ±5 levels when there are enough peers', () => {
-    const pop = [...band(20), { id: 99, name: 'Far', level: 26, hp: 1, exp: 1 }];
-    expect(levelBand(pop, 20).width).toBe(5);
-    expect(levelBand(pop, 20).peers).toHaveLength(30);
+  it('compares within the fixed 5-level bracket', () => {
+    const pop = [...band(13), { id: 99, name: 'Next bracket', level: 15, hp: 1, exp: 1 }];
+    const b = levelBand(pop, 13);
+    expect([b.lo, b.hi]).toEqual([10, 14]);
+    expect(b.peers).toHaveLength(30);
   });
 
-  it('widens in steps of 5 until there are 25 peers', () => {
-    const pop = [...band(20).slice(0, 20), ...band(31, 100).slice(0, 5)];
-    expect(levelBand(pop, 20).width).toBe(15);
-    expect(levelBand(pop, 20).peers).toHaveLength(25);
+  it('puts every level in exactly one bracket', () => {
+    expect(levelBand(band(10), 10)).toMatchObject({ lo: 10, hi: 14 });
+    expect(levelBand(band(14), 14)).toMatchObject({ lo: 10, hi: 14 });
+    expect(levelBand(band(15), 15)).toMatchObject({ lo: 15, hi: 19 });
+    expect(levelBand(band(3), 3)).toMatchObject({ lo: 1, hi: 4 });
   });
 
-  it('stops widening at 30 levels', () => {
-    expect(levelBand(band(20).slice(0, 3), 20).width).toBe(30);
+  it('adds the brackets either side until there are 25 peers', () => {
+    const pop = [
+      ...band(22).slice(0, 20),
+      ...band(16, 100).slice(0, 3),
+      ...band(29, 200).slice(0, 3),
+    ];
+    const b = levelBand(pop, 22);
+    expect([b.lo, b.hi]).toEqual([15, 29]);
+    expect(b.peers).toHaveLength(26);
+  });
+
+  it('stops widening after six brackets each side', () => {
+    expect(levelBand(band(50).slice(0, 3), 50)).toMatchObject({ lo: 20, hi: 84 });
   });
 });
 
@@ -160,7 +173,7 @@ describe('compareMob', () => {
   it('ranks the subject within its band', () => {
     const pop = [...band(20), ...band(40, 100)];
     const top = compareMob(pop, 30, 'exp-per-hp')!;
-    expect(top.band).toEqual({ lo: 15, hi: 25 });
+    expect(top.band).toEqual({ lo: 20, hi: 24 });
     expect(top.comparedCount).toBe(29);
     expect(top.percentile).toBe(100);
     expect(top.verdict).toBe('much-better');

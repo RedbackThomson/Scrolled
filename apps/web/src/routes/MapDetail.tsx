@@ -167,12 +167,17 @@ export default function MapDetail() {
     { id: 'name', label: 'Name', get: (n) => n.name },
     { id: 'id', label: 'NPC ID', get: (n) => n.npcId },
   ]);
-  const mobsSort = useListSort(mobsWithGrind, [
-    { id: 'name', label: 'Name', get: (m) => m.name },
-    { id: 'level', label: 'Level', get: (m) => m.level },
-    { id: 'count', label: 'Count', get: (m) => m.count },
-    { id: 'grind', label: 'Grind score', get: (m) => m.grind?.rating },
-  ]);
+  // The query returns mobs by level; once scores load, the mobs this map suits best come first.
+  const mobsSort = useListSort(
+    mobsWithGrind,
+    [
+      { id: 'grind', label: 'Grind score (% of best)', get: (m) => m.grind?.rating },
+      { id: 'level', label: 'Level', get: (m) => m.level },
+      { id: 'name', label: 'Name', get: (m) => m.name },
+      { id: 'count', label: 'Count', get: (m) => m.count },
+    ],
+    grindQ.data?.length ? { field: 'grind', dir: 'desc' } : { field: 'level', dir: null },
+  );
   // Default portal order groups by purpose so users see how to leave the map
   // first, then teleports within it, then anything ambiguous, then spawn
   // points. The query returns rows in WZ `idx` order, which we preserve as the
@@ -455,20 +460,17 @@ export default function MapDetail() {
                   id={mob.mobId}
                   name={mob.name}
                   meta={
-                    (mob.level !== null || mob.count === null || mob.count > 1) && (
+                    (mob.level !== null || (mob.count !== null && mob.count > 1)) && (
                       <span className="flex items-center gap-3">
                         {mob.level !== null && <span>Lvl {mob.level}</span>}
-                        {mob.count === null ? (
-                          <SpawnPointUnknown />
-                        ) : (
-                          mob.count > 1 && <span>×{mob.count}</span>
-                        )}
+                        {mob.count !== null && mob.count > 1 && <span>×{mob.count}</span>}
                       </span>
                     )
                   }
                   trailing={
                     <>
                       {mob.grind && <GrindScoreBadge score={mob.grind} />}
+                      {mob.count === null && <SpawnPointUnknown />}
                       {m.minimapPath && mob.count !== null && (
                         <button
                           type="button"

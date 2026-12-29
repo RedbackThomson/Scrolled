@@ -73,7 +73,7 @@ describe('mob summons and comparison', () => {
       ...Array.from({ length: 30 }, (_, i) => i + 1),
       101,
     ]);
-    expect(c!.band).toEqual({ lo: 15, hi: 25 });
+    expect(c!.band).toEqual({ lo: 20, hi: 24 });
     expect(c!.comparedCount).toBe(30);
     expect(c!.percentile).toBe(100);
     expect(c!.verdict).toBe('much-better');

@@ -6,13 +6,10 @@ const meta = {
   component: ScoreBreakdown,
   tags: ['autodocs'],
   args: {
-    title: 'Grind score 72',
-    subtitle: "Compared with this mob's best map.",
+    title: '72% as good as the best map for this mob',
     rows: [
-      { label: 'Kills per minute', value: '18.4' },
-      { label: 'Share of spawns', value: '60% (12 of 20)' },
-      { label: 'Spawn rate', value: '×1.5' },
-      { label: 'Reachable on foot', value: 'Yes' },
+      { label: 'Kills per minute', value: '18' },
+      { label: 'Spawns that are this mob', value: '60%' },
     ],
   },
   decorators: [
@@ -31,14 +28,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+export const WithFootnote: Story = {
+  args: { footnote: 'Kills per minute assumes base speed.' },
+};
 export const Unreachable: Story = {
   args: {
-    title: 'Grind score 3',
+    title: '3% as good as the best map for this mob',
     rows: [
-      { label: 'Kills per minute', value: '31.0' },
-      { label: 'Share of spawns', value: '100% (24 of 24)' },
-      { label: 'Reachable on foot', value: 'No', warn: true },
+      { label: 'Kills per minute', value: '31' },
+      { label: 'Spawns that are this mob', value: '100%' },
+      { label: 'Hard to reach', value: 'No path from a town', warn: true },
     ],
-    footnote: "You can't walk here from a town, so it scores far lower.",
   },
 };

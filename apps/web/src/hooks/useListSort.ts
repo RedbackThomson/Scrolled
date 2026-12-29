@@ -28,14 +28,21 @@ export function sortItems<T>(items: T[], fields: SortField<T>[], sort: SortState
   return [...items].sort((a, b) => compareValues(field.get(a), field.get(b), dir));
 }
 
+/**
+ * `defaultSort` applies until the user picks a sort, so it can change as data
+ * arrives (e.g. switch to a score once scores load). Without it the list keeps
+ * the order it came in.
+ */
 export function useListSort<T>(
   items: T[] | undefined,
   fields: SortField<T>[],
+  defaultSort?: SortState,
 ): UseListSortResult<T> {
-  const [sort, setSort] = useState<SortState>({
-    field: fields[0]?.id ?? '',
-    dir: null,
-  });
+  const [chosen, setSort] = useState<SortState | null>(null);
+  const active = chosen ?? defaultSort;
+  const field = active?.field ?? fields[0]?.id ?? '';
+  const dir = active?.dir ?? null;
+  const sort = useMemo<SortState>(() => ({ field, dir }), [field, dir]);
 
   const sorted = useMemo(
     () => (items ? sortItems(items, fields, sort) : []),

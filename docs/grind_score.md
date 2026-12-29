@@ -28,11 +28,15 @@ A breadth-first search over portals, starting from every `info/town` map:
 
 ## The scale players see
 
-The badge shows **0–100 relative to the mob's own best map**. It is rounded down, so only the best map shows 100. That map also gets a trophy and the "Best map to grind" title. Any other map that scores at all shows at least 1.
+The badge shows a **percentage of the mob's own best map**: the best map is 100% and gets a trophy, and a map scoring 82% is about four-fifths as good. Percentages are rounded down, so only the best map shows 100%. Any other map that scores at all shows at least 1%.
 
-A relative scale answers the question players actually ask ("where should I farm this?") and stays comparable across mobs. An absolute number would mostly measure how common the mob is. On the map page, each mob's rating is still relative to that mob's best map, so 100 means "this is the best map for this mob".
+A relative scale answers the question players actually ask ("where should I farm this?") and stays comparable across mobs. An absolute number would mostly measure how common the mob is. On the map page, each mob's percentage is still relative to that mob's best map, so 100% means "this is the best map for this mob".
 
-Hovering or focusing the badge shows the inputs: kills per minute, share of spawns, spawn rate (when the map's `mobRate` isn't 1), how many other mobs this is the best map for, and whether the map is reachable on foot.
+**Default order:** "Appears on" on the mob page and "Mobs" on the map page sort by this percentage, best first, once scores are available. The sort control shows "Grind score (% of best)" so it always matches the order on screen.
+
+**Hover card:** hovering or focusing the badge shows one plain line ("82% as good as the best map for this mob", or "The best map for this mob"). Under it are at most three facts: kills per minute, the share of the map's spawns that are this mob, and "Hard to reach" when there is no walking path from a town. The formula, the shared-best bonus and the spawn-rate rule stay out of the card; this doc covers them.
+
+**Unknown spawn points:** maps that the Monster Book lists for a mob but where the map data has no spawn point get a small icon instead of a score. Hovering the icon explains why there is no score.
 
 ## Spawn rate (`info/mobRate`) is a server rule
 

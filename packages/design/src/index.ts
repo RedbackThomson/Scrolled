@@ -89,6 +89,7 @@ export { Pagination, type PaginationProps } from './components/navigation/Pagina
 export * from './components/overlays/Command';
 export * from './components/overlays/Dialog';
 export { HoverPopover } from './components/overlays/HoverPopover';
+export { IconHint, type IconHintProps } from './components/overlays/IconHint';
 export { HoverCard, HoverCardSurface, type HoverCardProps } from './components/overlays/HoverCard';
 export {
   Popover,

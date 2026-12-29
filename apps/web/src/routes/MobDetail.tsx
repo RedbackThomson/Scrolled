@@ -83,12 +83,10 @@ export default function MobDetail() {
     queryFn: () => client.getMobGrindScores(id, spawnRate),
     enabled: Number.isFinite(id) && features.hasMaps,
   });
-  // Best grind map first; maps with no score (no spawn points) keep name order after them.
-  const mapsByGrind = useMemo(() => {
+  const mapsWithGrind = useMemo(() => {
     if (!mapsQ.data) return undefined;
     const grind = new Map((grindQ.data ?? []).map((g) => [g.mapId, g]));
-    const rows = mapsQ.data.map((m) => ({ ...m, grind: grind.get(m.id) }));
-    return rows.sort((a, b) => (b.grind?.score ?? -1) - (a.grind?.score ?? -1));
+    return mapsQ.data.map((m) => ({ ...m, grind: grind.get(m.id) }));
   }, [mapsQ.data, grindQ.data]);
   // Optional — only a handful of mobs are summoned by an item.
   const summonedFromQ = useQuery({
@@ -108,12 +106,17 @@ export default function MobDetail() {
     { id: 'name', label: 'Name', get: (d) => d.itemName },
     { id: 'id', label: 'Item ID', get: (d) => d.itemId },
   ]);
-  const mapsSort = useListSort(mapsByGrind, [
-    { id: 'name', label: 'Map name', get: (m) => m.name },
-    { id: 'street', label: 'Street', get: (m) => m.streetName },
-    { id: 'spawns', label: 'Spawns', get: (m) => m.spawnCount },
-    { id: 'grind', label: 'Grind score', get: (m) => m.grind?.score },
-  ]);
+  // Best grind map first once scores load; maps with no score sink to the bottom in name order.
+  const mapsSort = useListSort(
+    mapsWithGrind,
+    [
+      { id: 'grind', label: 'Grind score (% of best)', get: (m) => m.grind?.score },
+      { id: 'name', label: 'Map name', get: (m) => m.name },
+      { id: 'street', label: 'Street', get: (m) => m.streetName },
+      { id: 'spawns', label: 'Spawns', get: (m) => m.spawnCount },
+    ],
+    grindQ.data?.length ? { field: 'grind', dir: 'desc' } : { field: 'name', dir: null },
+  );
   const questsSort = useListSort(questsQ.data, [
     { id: 'name', label: 'Quest name', get: (q) => q.name },
     { id: 'level', label: 'Required level', get: (q) => q.requiredLevel },
@@ -124,6 +127,7 @@ export default function MobDetail() {
   ]);
 
   const bestMapId = grindQ.data?.[0]?.mapId;
+  const bestMapName = mapsQ.data?.find((mp) => mp.id === bestMapId)?.name ?? undefined;
   const paletteItems = useMemo<CommandItem[]>(
     () => [
       {
@@ -155,6 +159,7 @@ export default function MobDetail() {
               id: 'go-to-best-grind-map',
               group: 'context' as const,
               label: 'Go to best map to grind',
+              hint: bestMapName ? `${bestMapName} · 100%` : '100%',
               keywords: ['grind', 'farm', 'train', 'map', 'score'],
               icon: Trophy,
               onSelect: () => navigate(`/maps/${bestMapId}`),
@@ -162,7 +167,7 @@ export default function MobDetail() {
           ]
         : []),
     ],
-    [id, comparable, bestMapId, navigate],
+    [id, comparable, bestMapId, bestMapName, navigate],
   );
   useDetailPalette({ entity: 'mob', id, name: mobQ.data?.name, items: paletteItems });
   usePageTitle(mobQ.data?.name);
@@ -307,16 +312,11 @@ export default function MobDetail() {
               id={mp.id}
               name={mp.name}
               subtitle={mp.streetName}
-              meta={
-                mp.spawnCount === null ? (
-                  <SpawnPointUnknown />
-                ) : mp.spawnCount > 0 ? (
-                  `×${mp.spawnCount}`
-                ) : undefined
-              }
+              meta={mp.spawnCount !== null && mp.spawnCount > 0 ? `×${mp.spawnCount}` : undefined}
               trailing={
                 <>
                   {mp.grind && <GrindScoreBadge score={mp.grind} />}
+                  {mp.spawnCount === null && <SpawnPointUnknown />}
                   {mp.minimapPath && mp.spawnCount !== null && (
                     <Link
                       to={`/maps/${mp.id}?viewer=mob:${m.id}`}
