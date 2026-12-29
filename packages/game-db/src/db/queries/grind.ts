@@ -1,6 +1,7 @@
 import type { Row, Sqlite } from '../sqlite';
 import type { GrindScore, MapMobGrindRecord } from '../types';
 import type { SpawnRateRule } from '../../serverProfiles/types';
+import { bossLikeMobIds } from './mobBosses';
 import { grindRating, grindScore, spawnRateFactor, spawnShare } from '../../domain/grindScore';
 
 export function replaceMapMobGrind(sql: Sqlite, rows: MapMobGrindRecord[]): void {
@@ -39,15 +40,13 @@ interface GrindRow {
   respawn_seconds: number | null;
   reachable: number;
   mob_rate: number | null;
-  is_boss: number;
 }
 
 const GRIND_ROWS = `
   SELECT g.map_id, g.mob_id, g.spawns, g.map_spawns, g.stops, g.lap_seconds,
-         g.kills_per_min, g.respawn_seconds, g.reachable, m.mob_rate, COALESCE(mo.is_boss, 0) AS is_boss
+         g.kills_per_min, g.respawn_seconds, g.reachable, m.mob_rate
   FROM map_mob_grind g
-  LEFT JOIN maps m ON m.id = g.map_id
-  LEFT JOIN mobs mo ON mo.id = g.mob_id`;
+  LEFT JOIN maps m ON m.id = g.map_id`;
 
 const inputsOf = (r: GrindRow, sharedBest: number) => ({
   killsPerMin: r.kills_per_min,
@@ -60,11 +59,16 @@ const inputsOf = (r: GrindRow, sharedBest: number) => ({
 
 /**
  * Score every row and rate it against the best map of the same mob.
- * `sharedBest` counts the other non-boss mobs whose own best map, by the same
- * score without that bonus, is this one: a map that suits several mobs at once
- * is worth more. That needs every row, so this always scores the whole table.
+ * `sharedBest` counts the other mobs whose own best map, by the same score
+ * without that bonus, is this one: a map that suits several mobs at once is
+ * worth more. Mobs that act as bosses (`domain/mobBoss`) don't count. That
+ * needs every row, so this always scores the whole table.
  */
-function scoreAll(rows: GrindRow[], rule: SpawnRateRule): GrindScore[] {
+function scoreAll(
+  rows: GrindRow[],
+  rule: SpawnRateRule,
+  bossLike: ReadonlySet<number>,
+): GrindScore[] {
   const ownBest = new Map<number, { row: GrindRow; base: number }>();
   for (const r of rows) {
     const base = grindScore(inputsOf(r, 0), rule);
@@ -78,12 +82,12 @@ function scoreAll(rows: GrindRow[], rule: SpawnRateRule): GrindScore[] {
   }
   const bestFor = new Map<number, number>();
   for (const { row } of ownBest.values()) {
-    if (row.is_boss) continue;
+    if (bossLike.has(row.mob_id)) continue;
     bestFor.set(row.map_id, (bestFor.get(row.map_id) ?? 0) + 1);
   }
 
   const scored = rows.map((r) => {
-    const own = !r.is_boss && ownBest.get(r.mob_id)?.row.map_id === r.map_id ? 1 : 0;
+    const own = !bossLike.has(r.mob_id) && ownBest.get(r.mob_id)?.row.map_id === r.map_id ? 1 : 0;
     const inputs = inputsOf(r, (bestFor.get(r.map_id) ?? 0) - own);
     return {
       mapId: r.map_id,
@@ -110,6 +114,12 @@ function scoreAll(rows: GrindRow[], rule: SpawnRateRule): GrindScore[] {
   });
 }
 
+/** Every grind row in the library, scored. */
+export function scoreAllRows(sql: Sqlite, rule: SpawnRateRule): GrindScore[] {
+  const rows = sql.selectObjects<GrindRow & Row>(GRIND_ROWS);
+  return scoreAll(rows, rule, bossLikeMobIds(sql));
+}
+
 function byScore(a: GrindScore, b: GrindScore): number {
   return b.score - a.score || b.spawns - a.spawns || a.mapId - b.mapId;
 }
@@ -119,8 +129,7 @@ export function getMobGrindScores(
   mobId: number,
   rule: SpawnRateRule = 'ignore',
 ): GrindScore[] {
-  const rows = sql.selectObjects<GrindRow & Row>(GRIND_ROWS);
-  return scoreAll(rows, rule)
+  return scoreAllRows(sql, rule)
     .filter((s) => s.mobId === mobId)
     .sort(byScore);
 }
@@ -130,8 +139,7 @@ export function getMapGrindScores(
   mapId: number,
   rule: SpawnRateRule = 'ignore',
 ): GrindScore[] {
-  const rows = sql.selectObjects<GrindRow & Row>(GRIND_ROWS);
-  return scoreAll(rows, rule)
+  return scoreAllRows(sql, rule)
     .filter((s) => s.mapId === mapId)
     .sort(byScore);
 }

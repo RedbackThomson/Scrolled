@@ -14,7 +14,7 @@ import {
 type SourceMob = PopulationSource['mobs'][number];
 
 function mob(id: number, overrides: Partial<SourceMob> = {}): SourceMob {
-  return { id, name: `Mob ${id}`, level: 10, hp: 100, exp: 10, isBoss: false, ...overrides };
+  return { id, name: `Mob ${id}`, level: 10, hp: 100, exp: 10, actsAsBoss: false, ...overrides };
 }
 
 function populationIds(src: Partial<PopulationSource>): number[] {
@@ -33,7 +33,7 @@ describe('selectComparablePopulation', () => {
       mob(1, { exp: 1 }),
       mob(2, { exp: null }),
       mob(3, { hp: 1 }),
-      mob(4, { isBoss: true }),
+      mob(4, { actsAsBoss: true }),
       mob(5),
     ];
     expect(populationIds({ mobs, spawns: spawnsFor(1, 2, 3, 4, 5) })).toEqual([5]);
@@ -52,7 +52,7 @@ describe('selectComparablePopulation', () => {
   });
 
   it('reaches mobs summoned or revived by a reachable mob, transitively', () => {
-    const boss = mob(1, { isBoss: true });
+    const boss = mob(1, { actsAsBoss: true });
     const summons = [
       { parentId: 1, childId: 2 },
       { parentId: 2, childId: 3 },

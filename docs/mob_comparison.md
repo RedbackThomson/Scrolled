@@ -9,14 +9,14 @@ monsters near its level. The logic is in `@scrolled/game-db/domain/mobComparison
 Membership is decided by rules only. Each one has a one-line reason, and outlier
 detection never removes anyone. A mob is in the population when all of these hold:
 
-| Rule                                                               | Why                                                                                                                                |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| EXP > 1 and HP > 1                                                 | 0 and 1 are placeholder values on props and event objects.                                                                         |
-| Not a boss                                                         | Bosses aren't training targets and stretch every band.                                                                             |
-| Reachable                                                          | It spawns on a non-event map, or a reachable mob summons it or turns into it when defeated (`mob_summons`, followed transitively). |
-| No test, event or region tag in the name                           | These copy a real mob's stats.                                                                                                     |
-| Not an exact copy of a lower-id mob (same name, level, HP and EXP) | Copies would count the same mob twice.                                                                                             |
-| Not in the 93xxxxx id block                                        | Quest and party-quest instance copies.                                                                                             |
+| Rule                                                               | Why                                                                                                                                                                            |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| EXP > 1 and HP > 1                                                 | 0 and 1 are placeholder values on props and event objects.                                                                                                                     |
+| Doesn't act as a boss                                              | Bosses aren't training targets and stretch every band. Decided by behaviour, not the raw flag: see [training_suggestions.md](training_suggestions.md#mobs-that-act-as-bosses). |
+| Reachable                                                          | It spawns on a non-event map, or a reachable mob summons it or turns into it when defeated (`mob_summons`, followed transitively).                                             |
+| No test, event or region tag in the name                           | These copy a real mob's stats.                                                                                                                                                 |
+| Not an exact copy of a lower-id mob (same name, level, HP and EXP) | Copies would count the same mob twice.                                                                                                                                         |
+| Not in the 93xxxxx id block                                        | Quest and party-quest instance copies.                                                                                                                                         |
 
 "Spawns on no map" is not used by itself: summoned mobs never spawn on a map. An
 unreached mob is left out only because nothing vouches for it, so the UI never

@@ -14,7 +14,12 @@ import type {
   MobSummonSource,
   PageResult,
 } from '../types';
-import { compareMob, selectComparablePopulation } from '../../domain/mobComparison';
+import {
+  compareMob,
+  selectComparablePopulation,
+  type ComparableMob,
+} from '../../domain/mobComparison';
+import { bossLikeMobIds } from './mobBosses';
 import {
   MOB_ORDER,
   MOB_ORDER_DEFAULT,
@@ -316,13 +321,11 @@ export function replaceMobSummons(sql: Sqlite, summons: MobSummonRecord[]): void
   });
 }
 
-export function getMobComparison(
-  sql: Sqlite,
-  mobId: number,
-  metric: MobComparisonMetric,
-): MobComparison | null {
-  const population = sql.transaction(() =>
-    selectComparablePopulation({
+/** The mobs fair to compare (see `domain/mobComparison`), loaded from the library. */
+export function loadComparablePopulation(sql: Sqlite): ComparableMob[] {
+  return sql.transaction(() => {
+    const bossLike = bossLikeMobIds(sql);
+    return selectComparablePopulation({
       mobs: sql
         .selectObjects<{
           id: number;
@@ -330,9 +333,8 @@ export function getMobComparison(
           level: number | null;
           hp: number | null;
           exp: number | null;
-          is_boss: number;
-        }>('SELECT id, name, level, hp, exp, is_boss FROM mobs')
-        .map((r) => ({ ...r, isBoss: r.is_boss === 1 })),
+        }>('SELECT id, name, level, hp, exp FROM mobs')
+        .map((r) => ({ ...r, actsAsBoss: bossLike.has(r.id) })),
       spawns: sql
         // Monster book rows (no count) say where a mob lives, not where it spawns.
         .selectObjects<{ mob_id: number; map_id: number }>(
@@ -345,7 +347,14 @@ export function getMobComparison(
           child_id: number;
         }>('SELECT DISTINCT parent_id, child_id FROM mob_summons')
         .map((r) => ({ parentId: r.parent_id, childId: r.child_id })),
-    }),
-  );
-  return compareMob(population, mobId, metric);
+    });
+  });
+}
+
+export function getMobComparison(
+  sql: Sqlite,
+  mobId: number,
+  metric: MobComparisonMetric,
+): MobComparison | null {
+  return compareMob(loadComparablePopulation(sql), mobId, metric);
 }

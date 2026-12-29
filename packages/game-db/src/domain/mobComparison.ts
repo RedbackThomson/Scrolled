@@ -92,7 +92,8 @@ export interface PopulationSource {
     level: number | null;
     hp: number | null;
     exp: number | null;
-    isBoss: boolean;
+    /** Boss by behaviour (`domain/mobBoss`), not the raw flag. */
+    actsAsBoss: boolean;
   }[];
   spawns: { mobId: number; mapId: number }[];
   summons: { parentId: number; childId: number }[];
@@ -137,7 +138,7 @@ export function selectComparablePopulation(src: PopulationSource): ComparableMob
     if (
       exp <= 1 ||
       hp <= 1 ||
-      m.isBoss ||
+      m.actsAsBoss ||
       !reachable.has(m.id) ||
       TAGGED_NAME.test(name) ||
       duplicate ||
