@@ -4,7 +4,7 @@ import { Button, EmptyState, HopLoader } from '@scrolled/design';
 import { getAdmin } from '@/lib/client';
 import { storeDatasetName } from '@/lib/datasetLabel';
 
-export function StartView({ onOpened }: { onOpened: () => void }) {
+export function StartView({ outdated, onOpened }: { outdated: boolean; onOpened: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,9 +28,14 @@ export function StartView({ onOpened }: { onOpened: () => void }) {
       <EmptyState
         icon={Database}
         hue={235}
-        title="Open a dataset to review"
+        title={outdated ? 'Open a newer dataset' : 'Open a dataset to review'}
         body={
           <>
+            {outdated && (
+              <span className="mb-2 block">
+                The dataset open here was made for an older version of Scrolled. Your draft is kept.
+              </span>
+            )}
             Choose a <span className="font-mono">.scrolled-dataset</span> file. It opens with the
             same importer as the website and stays on this computer. Nothing is hidden until you
             choose to hide it.

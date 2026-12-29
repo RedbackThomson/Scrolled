@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { HopLoader, Toast } from '@scrolled/design';
+import { evaluateDataState } from '@scrolled/game-db/db';
 import { getAdmin } from '@/lib/client';
 import { useDraft } from '@/stores/draft';
 import { useUi } from '@/stores/ui';
@@ -53,7 +54,10 @@ function useUndoKeys() {
 export function App() {
   const qc = useQueryClient();
   const status = useQuery({ queryKey: ['status'], queryFn: () => getAdmin().status() });
-  const hasData = (status.data?.counts.quests ?? 0) + (status.data?.counts.mobs ?? 0) > 0;
+  const filled = (status.data?.counts.quests ?? 0) + (status.data?.counts.mobs ?? 0) > 0;
+  const outdated =
+    filled && evaluateDataState(status.data?.dataRevision ?? 0) === 'reinitialize-required';
+  const hasData = filled && !outdated;
   const tab = useUi((s) => s.tab);
   const toast = useUi((s) => s.toast);
   const docked = useUi((s) => s.selected.size > 0 && s.tab === 'browse');
@@ -73,7 +77,8 @@ export function App() {
       </div>
     );
   }
-  if (!hasData) return <StartView onOpened={() => void qc.invalidateQueries()} />;
+  if (!hasData)
+    return <StartView outdated={outdated} onOpened={() => void qc.invalidateQueries()} />;
 
   return (
     <div className="flex h-full min-w-[1060px] flex-col overflow-hidden">
