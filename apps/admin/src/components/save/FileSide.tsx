@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download, FolderOpen, GitCompare, Plus } from 'lucide-react';
-import { Button, Callout, TextArea, TextField } from '@scrolled/design';
+import { Download, GitCompare, Plus } from 'lucide-react';
+import { Button, Callout, DropZone, TextArea, TextField } from '@scrolled/design';
 import { emptyRulesFile, serializeRulesFile, type RulesFile } from '@scrolled/game-db/db/content';
 import { getAdmin } from '@/lib/client';
 import { loadDatasetName } from '@/lib/datasetLabel';
@@ -24,7 +24,8 @@ export function FileSide() {
   const notify = useUi((s) => s.notify);
   const status = useQuery({ queryKey: ['status'], queryFn: () => getAdmin().status() });
   const dataset = useQuery({ queryKey: ['dataset-name'], queryFn: loadDatasetName });
-  const openRef = useRef<HTMLInputElement>(null);
+  const [opening, setOpening] = useState(false);
+  const [openError, setOpenError] = useState<string | null>(null);
   const compareRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [comparing, setComparing] = useState<{ name: string; file: RulesFile } | null>(null);
@@ -38,6 +39,20 @@ export function FileSide() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'This file couldn’t be read.');
       return null;
+    }
+  };
+
+  const openFile = async (f: File) => {
+    setOpening(true);
+    setOpenError(null);
+    try {
+      const parsed = await getAdmin().parse(await f.text());
+      load(parsed);
+      notify(`Opened ${f.name}`, true);
+    } catch (e) {
+      setOpenError(e instanceof Error ? e.message : 'This file couldn’t be read.');
+    } finally {
+      setOpening(false);
     }
   };
 
@@ -113,9 +128,19 @@ export function FileSide() {
 
       <section className="flex flex-col items-start gap-1.5">
         <div className="text-xs font-bold">Other files</div>
-        <Button variant="ghost" icon={FolderOpen} onClick={() => openRef.current?.click()}>
-          Open a rules file…
-        </Button>
+        <DropZone
+          size="sm"
+          className="self-stretch"
+          extensions={['.scrolled-rules', '.json']}
+          accept=".scrolled-rules,.json,application/json"
+          kind="a .scrolled-rules file"
+          title="Open a rules file"
+          hint="Drop a .scrolled-rules file here, or choose one. You can undo it."
+          buttonLabel="Open a rules file…"
+          status={opening ? 'busy' : 'idle'}
+          error={openError}
+          onFiles={(files) => void openFile(files[0]!)}
+        />
         <Button variant="ghost" icon={GitCompare} onClick={() => compareRef.current?.click()}>
           Compare with another rules file…
         </Button>
@@ -129,19 +154,6 @@ export function FileSide() {
         >
           Start fresh
         </Button>
-        <input
-          ref={openRef}
-          type="file"
-          accept=".scrolled-rules,.json,application/json"
-          className="hidden"
-          onChange={async (e) => {
-            const picked = await readPicked(e.currentTarget);
-            const parsed = picked && (await parse(picked));
-            if (!parsed) return;
-            load(parsed);
-            notify(`Opened ${picked.name}`, true);
-          }}
-        />
         <input
           ref={compareRef}
           type="file"

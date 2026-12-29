@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Sqlite } from '@scrolled/game-db/db/sqlite';
 import { emptyRulesFile, parseRulesFile, type RulesFile } from '@scrolled/game-db/db/content';
+import { CURRENT_DATA_REVISION } from '@scrolled/game-db/db';
 import { createAdminApi, type AdminApi } from '@/workers/adminApi';
 import { useDraft } from '@/stores/draft';
 import { useUi } from '@/stores/ui';
@@ -20,10 +21,17 @@ vi.mock('idb-keyval', () => {
 let api: AdminApi;
 vi.mock('@/lib/client', () => ({ getAdmin: () => api }));
 
-async function makeApi(): Promise<AdminApi> {
+async function makeApi({
+  filled = true,
+  revision = CURRENT_DATA_REVISION,
+} = {}): Promise<AdminApi> {
   const sql = new Sqlite({ logTag: 'admin-ui-test' });
   const next = createAdminApi(sql);
   await next.status();
+  sql.exec(`INSERT OR REPLACE INTO app_meta (key, value) VALUES ('data_revision', ?)`, [
+    String(revision),
+  ]);
+  if (!filled) return next;
   sql.exec(`INSERT INTO mobs (id, name, level, hp, exp, is_boss, source_path) VALUES
     (500, 'Snail', 1, 8, 3, 0, 's'), (502, 'Test Dummy', 1, 1, 0, 0, 's')`);
   sql.exec(`INSERT INTO maps (id, name, source_path) VALUES (100, 'Field', 's')`);
@@ -193,5 +201,55 @@ describe('admin app', () => {
     expect(reopened.notes).toBe('Hand-over notes');
     expect(await screen.findByText(/Opened Test-rules\.scrolled-rules/)).toBeInTheDocument();
     click.mockRestore();
+  });
+
+  it('says what to drop instead of a wrong file, several files or a folder', async () => {
+    api = await makeApi({ filled: false });
+    renderApp();
+    const zone = (await screen.findByText('Open a dataset to review')).closest('[data-dropzone]')!;
+    const drop = (files: File[], folder = false) =>
+      fireEvent.drop(zone, {
+        dataTransfer: {
+          files,
+          types: ['Files'],
+          items: files.map(() => ({ webkitGetAsEntry: () => ({ isDirectory: folder }) })),
+        },
+      });
+    drop([new File(['x'], 'notes.txt')]);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '“notes.txt” can’t be opened here. Use a .scrolled-dataset file.',
+    );
+    drop([new File(['x'], 'a.scrolled-dataset'), new File(['x'], 'b.scrolled-dataset')]);
+    expect(screen.getByRole('alert')).toHaveTextContent('That’s 2 files.');
+    drop([new File([''], 'datasets')], true);
+    expect(screen.getByRole('alert')).toHaveTextContent('That’s a folder.');
+  });
+
+  it('asks for a newer dataset when the open one is too old', async () => {
+    api = await makeApi({ revision: 1 });
+    renderApp();
+    expect(await screen.findByText('Open a newer dataset')).toBeInTheDocument();
+    expect(screen.getByText(/Your draft is kept/)).toBeInTheDocument();
+  });
+
+  it('opens a rules file dropped on the Save page, and undoes it', async () => {
+    renderApp();
+    useUi.setState({ tab: 'save' });
+    const zone = (await screen.findByText('Open a rules file')).closest('[data-dropzone]')!;
+    const text = JSON.stringify({ ...emptyRulesFile('Dropped rules'), notes: 'From a drop' });
+    fireEvent.drop(zone, {
+      dataTransfer: {
+        files: [new File([text], 'dropped.scrolled-rules')],
+        types: ['Files'],
+        items: [],
+      },
+    });
+    await waitFor(() => expect(useDraft.getState().file.name).toBe('Dropped rules'));
+    expect(useDraft.getState().file.notes).toBe('From a drop');
+    // The toast's Undo, the same one choosing a file offers.
+    await screen.findByText('Opened dropped.scrolled-rules');
+    const undos = screen.getAllByRole('button', { name: 'Undo' });
+    fireEvent.click(undos[undos.length - 1]!);
+    await waitFor(() => expect(useDraft.getState().file.name).toBe('Untitled rules'));
   });
 });

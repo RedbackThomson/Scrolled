@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Info } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Info, Upload } from 'lucide-react';
 import { detectVersion, detectImageVersion } from '@scrolled/wz';
-import { Button, HopLoader, cn } from '@scrolled/design';
+import { Button, DropZone, HopLoader, cn } from '@scrolled/design';
 import { WizardLayout, type WizardStep } from '@/components/wizard/WizardLayout';
 import {
   StepFiles,
@@ -629,64 +629,24 @@ function RestoreDropZone({
   onPick: (file: File) => void;
   onSwitchBack: () => void;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
-
-  const accept = (file: File | undefined) => {
-    if (!file) return;
-    if (!/\.scrolled-backup$/i.test(file.name) && !/\.(sqlite3?|db)$/i.test(file.name)) {
-      alert(
-        "That doesn't look like a backup. Pick a .scrolled-backup file (or a legacy .sqlite export).",
-      );
-      return;
-    }
-    onPick(file);
-  };
-
   return (
     <section className="space-y-4">
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragging(false);
-          accept(e.dataTransfer.files[0]);
-        }}
-        className={cn(
-          'border-border bg-card flex flex-col items-center justify-center rounded-xl border-2 border-dashed py-10 text-center transition-colors',
-          dragging && 'border-primary bg-primary/5',
-        )}
-      >
-        <p className="font-display text-base font-semibold">Drop a backup here</p>
-        <p className="text-muted-foreground mt-1 text-xs">
-          a <code className="font-mono">.scrolled-backup</code> file, or a legacy{' '}
-          <code className="font-mono">.sqlite</code> / <code className="font-mono">.db</code> export
-        </p>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          className="mt-3"
-          onClick={() => inputRef.current?.click()}
-        >
-          Choose file
-        </Button>
-        <input
-          ref={inputRef}
-          type="file"
-          accept={acceptForDesktop('.scrolled-backup,.sqlite,.sqlite3,.db,application/gzip')}
-          className="hidden"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = '';
-            accept(f);
-          }}
-        />
-      </div>
+      <DropZone
+        extensions={['.scrolled-backup', '.sqlite3', '.sqlite', '.db']}
+        accept={acceptForDesktop('.scrolled-backup,.sqlite,.sqlite3,.db,application/gzip')}
+        kind="a .scrolled-backup file (or a legacy .sqlite export)"
+        icon={Upload}
+        title="Drop a backup here"
+        hint={
+          <>
+            a <code className="font-mono">.scrolled-backup</code> file, or a legacy{' '}
+            <code className="font-mono">.sqlite</code> / <code className="font-mono">.db</code>{' '}
+            export
+          </>
+        }
+        buttonLabel="Choose file"
+        onFiles={(files) => onPick(files[0]!)}
+      />
       <div>
         <Button type="button" variant="ghost" size="sm" onClick={onSwitchBack}>
           <ArrowLeft className="h-4 w-4" /> Switch back to importing files

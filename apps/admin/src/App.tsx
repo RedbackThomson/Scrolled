@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { HopLoader, Toast } from '@scrolled/design';
+import { HopLoader, Toast, useFileDropGuard } from '@scrolled/design';
 import { evaluateDataState } from '@scrolled/game-db/db';
 import { getAdmin } from '@/lib/client';
 import { useDraft } from '@/stores/draft';
@@ -69,6 +69,7 @@ export function App() {
   }, [hydrate]);
   useApplyDraft(hasData);
   useUndoKeys();
+  useFileDropGuard();
 
   if (status.isLoading) {
     return (
