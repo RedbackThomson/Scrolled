@@ -1,5 +1,5 @@
 import * as Comlink from 'comlink';
-import type { AdminApi } from '@/workers/adminWorker';
+import type { AdminApi } from '@/workers/adminApi';
 
 let client: Comlink.Remote<AdminApi> | null = null;
 

@@ -1,0 +1,197 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Sqlite } from '@scrolled/game-db/db/sqlite';
+import { emptyRulesFile, parseRulesFile, type RulesFile } from '@scrolled/game-db/db/content';
+import { createAdminApi, type AdminApi } from '@/workers/adminApi';
+import { useDraft } from '@/stores/draft';
+import { useUi } from '@/stores/ui';
+import { App } from '@/App';
+
+// Browser storage isn't in jsdom; the draft only needs to live for the test.
+vi.mock('idb-keyval', () => {
+  const store = new Map<string, unknown>();
+  return {
+    get: async (k: string) => store.get(k),
+    set: async (k: string, v: unknown) => void store.set(k, v),
+  };
+});
+
+let api: AdminApi;
+vi.mock('@/lib/client', () => ({ getAdmin: () => api }));
+
+async function makeApi(): Promise<AdminApi> {
+  const sql = new Sqlite({ logTag: 'admin-ui-test' });
+  const next = createAdminApi(sql);
+  await next.status();
+  sql.exec(`INSERT INTO mobs (id, name, level, hp, exp, is_boss, source_path) VALUES
+    (500, 'Snail', 1, 8, 3, 0, 's'), (502, 'Test Dummy', 1, 1, 0, 0, 's')`);
+  sql.exec(`INSERT INTO maps (id, name, source_path) VALUES (100, 'Field', 's')`);
+  sql.exec(`INSERT INTO map_mobs (map_id, mob_id, count) VALUES (100, 500, 4)`);
+  sql.exec(`INSERT INTO quests (id, name, source_path) VALUES (10, 'First Steps', 's')`);
+  return next;
+}
+
+function renderApp() {
+  const qc = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={qc}>
+      <App />
+    </QueryClientProvider>,
+  );
+}
+
+async function openMob(name: string) {
+  fireEvent.click(await screen.findByText(name));
+  const heading = await screen.findByRole('heading', { name });
+  return heading.closest('aside')!;
+}
+
+/** The status cell of a mob's row in the Browse table. */
+function rowStatus(name: string) {
+  const row = screen
+    .getAllByText(name)
+    .find((el) => el.closest('tr'))!
+    .closest('tr')!;
+  return within(row);
+}
+
+describe('admin app', () => {
+  beforeAll(() => {
+    // Tab switches lose the entry panel; keep tests on Mobs from the start.
+    useUi.getState().setType('mob');
+  });
+
+  beforeEach(async () => {
+    api = await makeApi();
+    useDraft.setState({
+      file: emptyRulesFile(),
+      saved: emptyRulesFile(),
+      past: [],
+      future: [],
+      version: 1,
+      hydrated: true,
+    });
+    useUi.setState({
+      tab: 'browse',
+      type: 'mob',
+      search: '',
+      filters: [],
+      entry: null,
+      applied: -1,
+    });
+  });
+
+  it('hides an entry and undoes it', async () => {
+    renderApp();
+    const panel = await openMob('Test Dummy');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Hide it' }));
+    await waitFor(() =>
+      expect(rowStatus('Test Dummy').getByText('Hidden by you')).toBeInTheDocument(),
+    );
+    expect(useDraft.getState().file.choices).toEqual([
+      { type: 'mob', id: 502, name: 'Test Dummy', decision: 'hide' },
+    ]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Undo' })[0]!);
+    await waitFor(() => expect(rowStatus('Test Dummy').getByText('Visible')).toBeInTheDocument());
+    expect(useDraft.getState().file.choices).toEqual([]);
+  });
+
+  it('turns the current filters into a rule', async () => {
+    renderApp();
+    fireEvent.change(await screen.findByPlaceholderText('Search mobs by name or ID'), {
+      target: { value: 'dummy' },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /Always hide mobs like this/ }));
+    await screen.findByDisplayValue('Hide mobs like this');
+    const rule = useDraft.getState().file.rules[0]!;
+    expect(rule).toMatchObject({
+      action: 'hide',
+      type: 'mob',
+      enabled: true,
+      conditions: [{ field: 'name', op: 'contains', value: 'dummy' }],
+    });
+    expect(await screen.findByText(/It hides 1 mob\./)).toBeInTheDocument();
+  });
+
+  it('adds a correction and reverts it', async () => {
+    renderApp();
+    const panel = await openMob('Snail');
+    const level = within(panel).getByText('Level').closest('div')!;
+    fireEvent.click(within(level).getByRole('button', { name: 'Correct' }));
+    const input = within(panel).getAllByRole('textbox')[0]!;
+    fireEvent.change(input, { target: { value: '5' } });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }));
+    await within(panel).findByText('was 1');
+    expect(useDraft.getState().file.corrections).toMatchObject([
+      { kind: 'value', type: 'mob', entity: { id: 500 }, field: 'level', from: 1, to: 5 },
+    ]);
+    await waitFor(() => expect(rowStatus('Snail').getByText('5')).toBeInTheDocument());
+    fireEvent.click(within(panel).getByRole('button', { name: 'Revert' }));
+    await waitFor(() => expect(useDraft.getState().file.corrections).toEqual([]));
+    await waitFor(() => expect(within(panel).queryByText('was 1')).not.toBeInTheDocument());
+  });
+
+  it('exports a rules file and opens it again', async () => {
+    const draft: RulesFile = {
+      ...emptyRulesFile('Test rules'),
+      owner: 'Tester',
+      notes: 'Hand-over notes',
+      choices: [
+        { type: 'mob', id: 502, name: 'Test Dummy', decision: 'hide', note: 'Never spawns' },
+      ],
+      rules: [
+        {
+          id: 'r1',
+          name: 'Quests named First',
+          enabled: true,
+          action: 'hide',
+          type: 'quest',
+          match: 'all',
+          conditions: [{ field: 'name', op: 'startsWith', value: 'First' }],
+        },
+      ],
+      corrections: [
+        {
+          id: 'c1',
+          kind: 'value',
+          type: 'mob',
+          entity: { id: 500, name: 'Snail' },
+          field: 'level',
+          from: 1,
+          to: 2,
+        },
+      ],
+    };
+    useDraft.setState({ file: draft, saved: draft, version: 2 });
+    let exported: Blob | null = null;
+    URL.createObjectURL = vi.fn((b: Blob) => ((exported = b), 'blob:test'));
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    renderApp();
+    useUi.setState({ tab: 'save' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Export rules file' }));
+    expect(click).toHaveBeenCalled();
+    const text = await exported!.text();
+    const parsed = parseRulesFile(text);
+    expect(parsed).toMatchObject({ ...draft, reviewedAgainst: { dataset: 'this dataset' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start fresh' }));
+    await waitFor(() => expect(useDraft.getState().file.choices).toEqual([]));
+
+    const input = document.querySelector<HTMLInputElement>('input[type=file]')!;
+    const file = new File([text], 'Test-rules.scrolled-rules', { type: 'application/json' });
+    fireEvent.change(input, { target: { files: [file] } });
+    await waitFor(() => expect(useDraft.getState().file.name).toBe('Test rules'));
+    const reopened = useDraft.getState().file;
+    expect(reopened.choices).toEqual(draft.choices);
+    expect(reopened.rules).toEqual(draft.rules);
+    expect(reopened.corrections).toEqual(draft.corrections);
+    expect(reopened.notes).toBe('Hand-over notes');
+    expect(await screen.findByText(/Opened Test-rules\.scrolled-rules/)).toBeInTheDocument();
+    click.mockRestore();
+  });
+});

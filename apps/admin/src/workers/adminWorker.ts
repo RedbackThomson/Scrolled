@@ -1,18 +1,7 @@
 /// <reference lib="WebWorker" />
 import * as Comlink from 'comlink';
-import { readDataset } from '@scrolled/dataset-core';
-import { evaluateDatasetImport } from '@scrolled/game-db/db';
 import { Sqlite } from '@scrolled/game-db/db/sqlite';
-import { DbApi } from '@scrolled/game-db/db/queries';
-import {
-  CONTENT_TYPES,
-  ContentWorkbench,
-  parseRulesFile,
-  type BrowseQuery,
-  type ContentRule,
-  type ContentType,
-  type RulesFile,
-} from '@scrolled/game-db/db/content';
+import { createAdminApi } from '@/workers/adminApi';
 
 const sql = new Sqlite({
   // The pool keys files by absolute path; a bare name opens a different, empty file after import.
@@ -20,115 +9,5 @@ const sql = new Sqlite({
   poolName: 'scrolled-admin-pool',
   logTag: 'admin',
 });
-const db = new DbApi(sql);
-const wb = new ContentWorkbench(sql);
-let opened: Promise<void> | null = null;
 
-function ensureOpen(): Promise<void> {
-  opened ??= db.open().then(() => db.setShowHiddenContent(true));
-  return opened;
-}
-
-const api = {
-  async status() {
-    await ensureOpen();
-    const s = await db.status();
-    return {
-      counts: s.counts,
-      dataRevision: s.dataRevision,
-      schemaVersion: s.schemaVersion,
-      backend: s.backend,
-    };
-  },
-
-  /** Open a .scrolled-dataset with the same importer the website uses. */
-  async openDataset(bytes: Uint8Array) {
-    await ensureOpen();
-    const { manifest, game } = await readDataset(bytes);
-    const decision = evaluateDatasetImport(manifest);
-    if (decision.blocked)
-      throw new Error(
-        decision.reason ?? 'This dataset doesn’t work with this version of Scrolled.',
-      );
-    await db.importBytes(game);
-    await db.setShowHiddenContent(true);
-    return api.status();
-  },
-
-  async setDraft(file: RulesFile) {
-    await ensureOpen();
-    return wb.setDraft(file);
-  },
-
-  async browse(q: BrowseQuery) {
-    await ensureOpen();
-    return wb.browse(q);
-  },
-
-  async browseIds(q: BrowseQuery) {
-    await ensureOpen();
-    return wb.browseIds(q);
-  },
-
-  async ruleView(
-    rule: Pick<ContentRule, 'type' | 'match' | 'conditions' | 'action'>,
-    opts: { search?: string; onlyIds?: number[]; limit?: number },
-  ) {
-    await ensureOpen();
-    return wb.ruleView(rule, opts);
-  },
-
-  async entry(type: ContentType, id: number) {
-    await ensureOpen();
-    return wb.entry(type, id);
-  },
-
-  async search(type: ContentType, q: string, limit?: number) {
-    await ensureOpen();
-    return wb.search(type, q, limit);
-  },
-
-  async names(type: ContentType, ids: number[]) {
-    await ensureOpen();
-    return wb.names(type, ids);
-  },
-
-  async compare(saved: RulesFile, draft: RulesFile) {
-    await ensureOpen();
-    return wb.compare(saved, draft);
-  },
-
-  async dependents() {
-    await ensureOpen();
-    return wb.dependentsOfHidden();
-  },
-
-  /** Every entry the current draft hides, with who hid it. */
-  async hiddenList() {
-    await ensureOpen();
-    return CONTENT_TYPES.flatMap((type) =>
-      wb.names(type, wb.browseIds({ type, status: 'hidden' })).map((e) => {
-        const d = wb.decision(type, e.id);
-        return {
-          type,
-          id: e.id,
-          name: e.name,
-          by: d.by === 'choice' ? 'you' : d.by === 'hideRule' ? d.rules.join(' ') : '',
-        };
-      }),
-    );
-  },
-
-  async resolvePairs(text: string) {
-    await ensureOpen();
-    return wb.resolvePairs(text);
-  },
-
-  /** Validate a rules file in the worker so a hostile file never touches the UI thread. */
-  async parse(text: string) {
-    return parseRulesFile(text);
-  },
-};
-
-export type AdminApi = typeof api;
-Comlink.expose(api);
+Comlink.expose(createAdminApi(sql));
