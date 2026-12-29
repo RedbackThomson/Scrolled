@@ -49,3 +49,13 @@ export const AllTones: Story = {
     </div>
   ),
 };
+export const Clickable: Story = {
+  args: {
+    tone: 'neutral',
+    icon: undefined,
+    size: 'md',
+    children: 'Untitled rules · draft',
+    onRemove: undefined,
+    onClick: () => {},
+  },
+};

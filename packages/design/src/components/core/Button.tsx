@@ -9,6 +9,8 @@ const VARIANTS = {
   secondary:
     'border-2 border-border bg-card text-foreground font-semibold shadow-[var(--shadow-btn-secondary)]',
   ghost: 'font-semibold hover:bg-muted hover:text-foreground',
+  /** Text that reads as a link inside a sentence, e.g. an entry name */
+  link: 'font-semibold text-[var(--text-1)] underline-offset-2 hover:translate-y-0 hover:underline active:scale-100',
   danger:
     'bg-[image:linear-gradient(180deg,var(--danger-hi),var(--danger))] text-white font-bold shadow-[inset_0_-3px_0_var(--danger-lo),inset_0_1px_0_rgba(255,255,255,.4)]',
 };
@@ -18,10 +20,15 @@ const SIZES = {
   md: { className: 'h-9 rounded-md px-3.5 text-[13px]', icon: 14 },
   lg: { className: 'h-11 rounded-[14px] px-5 text-[15px]', icon: 16 },
   icon: { className: 'h-9 w-9 rounded-md', icon: 16 },
+  /** No height or padding, so it sits in running text */
+  inline: {
+    className: 'h-auto rounded-[4px] p-0 text-[length:inherit] whitespace-normal text-left',
+    icon: 13,
+  },
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** primary = glossy accent with a pressable lip; secondary = rimmed card; ghost; danger */
+  /** primary = glossy accent with a pressable lip; secondary = rimmed card; ghost; danger; link = text in a sentence */
   variant?: keyof typeof VARIANTS;
   size?: keyof typeof SIZES;
   icon?: LucideIcon;

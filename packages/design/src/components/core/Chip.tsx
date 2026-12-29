@@ -9,10 +9,20 @@ export interface ChipProps {
   icon?: LucideIcon;
   children?: ReactNode;
   onRemove?: () => void;
+  /** Makes the whole chip a button, e.g. one that opens what it names */
+  onClick?: () => void;
   size?: 'sm' | 'md';
 }
 
-export function Chip({ tone = 'neutral', hue, icon, children, onRemove, size = 'sm' }: ChipProps) {
+export function Chip({
+  tone = 'neutral',
+  hue,
+  icon,
+  children,
+  onRemove,
+  onClick,
+  size = 'sm',
+}: ChipProps) {
   const [background, color] = {
     neutral: ['var(--surface-sunken)', 'var(--text-2)'],
     accent: ['var(--accent-glow)', 'var(--accent-text)'],
@@ -22,9 +32,15 @@ export function Chip({ tone = 'neutral', hue, icon, children, onRemove, size = '
     hue: [`oklch(0.72 0.12 ${hue} / .2)`, `oklch(var(--chip-fg-l) 0.14 ${hue})`],
   }[tone];
   const fs = size === 'md' ? 12.5 : 11.5;
+  const Tag = onClick && !onRemove ? 'button' : 'span';
   return (
-    <span
+    <Tag
+      {...(Tag === 'button'
+        ? { type: 'button' as const, onClick, className: 'sc-focus-ring' }
+        : {})}
       style={{
+        border: 'none',
+        cursor: Tag === 'button' ? 'pointer' : undefined,
         display: 'inline-flex',
         alignItems: 'center',
         gap: 4,
@@ -64,6 +80,6 @@ export function Chip({ tone = 'neutral', hue, icon, children, onRemove, size = '
           <Icon icon={X} size={10} />
         </button>
       )}
-    </span>
+    </Tag>
   );
 }

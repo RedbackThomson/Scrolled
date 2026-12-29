@@ -65,8 +65,11 @@ const meta = {
   tags: ['autodocs'],
   args: { children: 'Save', icon: BookmarkPlus, variant: 'primary', size: 'md' },
   argTypes: {
-    variant: { control: 'inline-radio', options: ['primary', 'secondary', 'ghost', 'danger'] },
-    size: { control: 'inline-radio', options: ['sm', 'md', 'lg'] },
+    variant: {
+      control: 'inline-radio',
+      options: ['primary', 'secondary', 'ghost', 'danger', 'link'],
+    },
+    size: { control: 'inline-radio', options: ['sm', 'md', 'lg', 'inline'] },
     icon: { control: 'select', options: Object.keys(ICONS), mapping: ICONS },
     iconRight: { control: 'select', options: Object.keys(TRAILING_ICONS), mapping: TRAILING_ICONS },
     onClick: { action: 'clicked' },
@@ -112,4 +115,15 @@ export const FullWidth: Story = {
       </div>
     ),
   ],
+};
+export const InlineLink: Story = {
+  render: () => (
+    <p style={{ maxWidth: 360, fontSize: 13 }}>
+      Needs{' '}
+      <Button variant="link" size="inline">
+        Tae Gong’s Love For His Wife
+      </Button>
+      , which is hidden. This quest stays visible.
+    </p>
+  ),
 };
