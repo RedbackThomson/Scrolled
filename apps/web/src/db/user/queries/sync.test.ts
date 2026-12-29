@@ -115,6 +115,19 @@ describe('outbox accumulation (sync phase 1)', () => {
     expect(db.selectValue('SELECT COUNT(*) FROM collections WHERE id = ?', [c.id])).toBe(0);
   });
 
+  it('stamps a tombstone with the deleting device, not the row’s last writer', () => {
+    const c = createCollection(db, { name: 'Bosses' });
+    db.exec(`UPDATE collections SET origin_device = 'other', updated_at = 1 WHERE id = ?`, [c.id]);
+    clearOutbox(db);
+
+    deleteCollection(db, c.id);
+    const tombstone = outbox(db).find((r) => r.entity === 'collection' && r.op === 'delete')!;
+    const payload = JSON.parse(tombstone.payload) as Row;
+    const self = db.selectValue<string>('SELECT device_id FROM sync_cursor WHERE id = 1');
+    expect(payload.origin_device).toBe(self);
+    expect(Number(payload.updated_at)).toBe(Number(payload.deleted_at));
+  });
+
   it('records each added member and each removal', () => {
     const c = createCollection(db, { name: 'Farm' });
     clearOutbox(db);

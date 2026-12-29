@@ -146,7 +146,9 @@ export function recordDelete(
   if (!row) return;
   const uuid = typeof row.uuid === 'string' ? row.uuid : '';
   const now = Date.now();
-  appendOutbox(db, entity, uuid, 'delete', { ...row, deleted_at: now }, now);
+  // The tombstone is this device's write: other devices skip pokes from the row's last writer.
+  const tombstone = { ...row, deleted_at: now, updated_at: now, origin_device: deviceId(db) };
+  appendOutbox(db, entity, uuid, 'delete', tombstone, now);
 }
 
 /**
