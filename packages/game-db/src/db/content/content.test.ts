@@ -402,22 +402,22 @@ describe('content rules', () => {
       ['unknown key', JSON.stringify({ ...emptyRulesFile(), extra: 1 })],
       [
         'bad op',
-        JSON.stringify(
-          file({ rules: [{ ...rule({}), conditions: [{ field: 'name', op: 'drop' }] }] }),
-        ),
+        JSON.stringify({
+          ...emptyRulesFile(),
+          rules: [{ ...rule({}), conditions: [{ field: 'name', op: 'drop' }] }],
+        } as unknown),
       ],
       [
         'deep nesting',
-        JSON.stringify(
-          file({
-            rules: [
-              {
-                ...rule({}),
-                conditions: [{ group: 'any', conditions: [{ group: 'all', conditions: [] }] }],
-              },
-            ],
-          }),
-        ),
+        JSON.stringify({
+          ...emptyRulesFile(),
+          rules: [
+            {
+              ...rule({}),
+              conditions: [{ group: 'any', conditions: [{ group: 'all', conditions: [] }] }],
+            },
+          ],
+        } as unknown),
       ],
       ['huge name', JSON.stringify({ ...emptyRulesFile(), name: 'x'.repeat(5000) })],
       [

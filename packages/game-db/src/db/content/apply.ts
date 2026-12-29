@@ -235,7 +235,9 @@ export function ruleMatches(
 ): number[] {
   const q = compileMatchQuery(rule.type, rule.match, rule.conditions);
   if (!q) return [];
-  return sql.selectObjects<{ id: number }>(q.sql, q.params).map((r) => r.id);
+  return sql
+    .selectObjects<{ id: number }>(q.sql, q.params.length ? q.params : undefined)
+    .map((r) => r.id);
 }
 
 export interface Decision {

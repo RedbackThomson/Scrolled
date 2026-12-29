@@ -86,9 +86,10 @@ const MOB_DROPS = count('main.mob_drops d WHERE d.mob_id = t.id');
 const MOB_QUEST_KILLS = count(
   "main.quest_requirements r WHERE r.kind = 'mob' AND r.target_id = t.id",
 );
+// A string search over the stored JSON is far faster than json_each per row.
 const MOB_SACKS = count(
-  `main.consumable_specs cs, json_each(cs.summon_mob_json) j
-   WHERE cs.summon_mob_json IS NOT NULL AND json_extract(j.value, '$.mobId') = t.id`,
+  `main.consumable_specs cs WHERE cs.summon_mob_json IS NOT NULL
+   AND instr(cs.summon_mob_json, '"mobId":' || t.id || ',') > 0`,
 );
 const DROPPED_BY = count('main.mob_drops d WHERE d.item_id = t.id');
 const REWARDED_BY = count(

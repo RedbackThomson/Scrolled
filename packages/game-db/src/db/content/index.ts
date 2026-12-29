@@ -5,3 +5,4 @@ export * from './nonLatin';
 export * from './apply';
 export * from './views';
 export * from './examples';
+export * from './workbench';
