@@ -171,3 +171,4 @@ export {
   type FilterValuePanelProps,
 } from './components/data/FilterValuePanel';
 export { FilterMenu, type FilterMenuProps } from './components/data/FilterMenu';
+export { AllFiltersSheet, type AllFiltersSheetProps } from './components/data/AllFiltersSheet';
