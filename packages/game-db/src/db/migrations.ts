@@ -1134,6 +1134,29 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX IF NOT EXISTS mob_summons_child_idx ON mob_summons (child_id);
     `,
   },
+  {
+    version: 41,
+    name: 'map grind inputs',
+    sql: `
+      -- Per (mob, map) farming inputs worked out at extraction from map
+      -- geometry the library doesn't otherwise keep (footholds, ropes). The
+      -- score itself is computed at query time so the formula and the
+      -- server's spawn-rate rule can change without re-extracting.
+      CREATE TABLE IF NOT EXISTS map_mob_grind (
+        map_id         INTEGER NOT NULL,
+        mob_id         INTEGER NOT NULL,
+        spawns         INTEGER NOT NULL,
+        map_spawns     INTEGER NOT NULL,
+        stops          INTEGER NOT NULL,
+        lap_seconds    REAL    NOT NULL,
+        kills_per_min  REAL    NOT NULL,
+        reachable      INTEGER NOT NULL,
+        PRIMARY KEY (map_id, mob_id)
+      );
+
+      CREATE INDEX IF NOT EXISTS map_mob_grind_mob_idx ON map_mob_grind (mob_id);
+    `,
+  },
 ];
 
 /**

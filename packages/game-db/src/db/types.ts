@@ -6,6 +6,8 @@
 import type { ClassWeaponFacts } from '../domain/classWeapons';
 import type { MobComparison, MobComparisonMetric } from '../domain/mobComparison';
 
+import type { SpawnRateRule } from '../serverProfiles/types';
+
 export type { MobComparison, MobComparisonMetric };
 
 export interface ItemRecord {
@@ -417,6 +419,39 @@ export interface MapMobSpawnRecord {
   mobId: number;
   x: number | null;
   y: number | null;
+}
+
+/**
+ * Farming inputs for one mob on one map, precomputed at extraction from the
+ * map's footholds, ropes and portals. Hidden spawn points are left out.
+ */
+export interface MapMobGrindRecord {
+  mapId: number;
+  mobId: number;
+  spawns: number;
+  mapSpawns: number;
+  /** Clusters of this mob's spawns that can be cleared from one spot. */
+  stops: number;
+  lapSeconds: number;
+  killsPerMin: number;
+  /** Whether a player can walk to the map from a town. */
+  reachable: boolean;
+}
+
+/** A mob's grind score on one map, with the inputs that explain it. */
+export interface GrindScore extends MapMobGrindRecord {
+  mobRate: number | null;
+  /** Live mobs per spawn point under the server's spawn-rate rule; 1 when the rule ignores mobRate. */
+  spawnRateFactor: number;
+  /** This mob's share of the map's spawn points, 0–1. */
+  share: number;
+  /** Other mobs whose own best map this is. */
+  sharedBest: number;
+  score: number;
+  /** 0–100, relative to this mob's best map. */
+  rating: number;
+  /** This is the mob's top-scoring map. */
+  best: boolean;
 }
 
 /** A row from `map_mob_spawns` joined back to the mob's name/level for display. */
@@ -1205,6 +1240,8 @@ export interface GameDatabase {
   getMobMaps(mobId: number): Promise<MobMapAppearance[]>;
   /** Items whose summon table spawns this mob (reverse of consumable summonMobs). */
   getMobSummonedFrom(mobId: number): Promise<MobSummonSource[]>;
+  /** This mob's grind score on every map it spawns on, best first. */
+  getMobGrindScores(mobId: number, spawnRate?: SpawnRateRule): Promise<GrindScore[]>;
   /** Mobs that drop the given item, joined to mob name + level. */
   getItemDroppedBy(
     itemId: number,
@@ -1241,6 +1278,8 @@ export interface GameDatabase {
   /** NPCs + mobs + portals attached to a single map. */
   getMapNpcs(mapId: number): Promise<MapNpcWithName[]>;
   getMapMobs(mapId: number): Promise<MapMobWithName[]>;
+  /** Each mob's grind score on this map, rated against that mob's best map. */
+  getMapGrindScores(mapId: number, spawnRate?: SpawnRateRule): Promise<GrindScore[]>;
   getMapPortals(mapId: number): Promise<MapPortalWithName[]>;
   /** Portals on *other* maps whose target is this map (reverse of getMapPortals). */
   getMapPortalsInto(mapId: number): Promise<InboundMapPortal[]>;
@@ -1361,6 +1400,8 @@ export interface GameDatabase {
     portals: MapPortalRecord[];
     mobSpawns: MapMobSpawnRecord[];
   }): Promise<void>;
+  /** Replace every grind row; reachability is computed over all maps at once. */
+  replaceMapMobGrind(rows: MapMobGrindRecord[]): Promise<void>;
 
   /** Names + IDs of all entities for the in-app search index. */
   listSearchEntries(): Promise<SearchEntry[]>;

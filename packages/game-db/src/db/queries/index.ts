@@ -57,6 +57,8 @@ import type {
   MobSpawnSource,
   MobSummonRecord,
   MobSummonSource,
+  GrindScore,
+  MapMobGrindRecord,
   NpcRecord,
   GameDatabase,
   InstalledDatasetRecord,
@@ -82,6 +84,8 @@ import type {
   WorldMapMarkerWithMaps,
   WorldMapRecord,
 } from '../types';
+import type { SpawnRateRule } from '../../serverProfiles/types';
+import * as grind from './grind';
 import * as items from './items';
 import * as chairs from './chairs';
 import * as consumableSpecs from './consumableSpecs';
@@ -306,6 +310,14 @@ export class DbApi implements GameDatabase {
     return mobs.getMobSummonedFrom(this.sql, mobId);
   }
 
+  async getMobGrindScores(mobId: number, spawnRate?: SpawnRateRule): Promise<GrindScore[]> {
+    return grind.getMobGrindScores(this.sql, mobId, spawnRate);
+  }
+
+  async getMapGrindScores(mapId: number, spawnRate?: SpawnRateRule): Promise<GrindScore[]> {
+    return grind.getMapGrindScores(this.sql, mapId, spawnRate);
+  }
+
   async replaceMobBookMaps(rows: MobBookMapRecord[]): Promise<void> {
     mobs.replaceMobBookMaps(this.sql, rows);
   }
@@ -408,6 +420,10 @@ export class DbApi implements GameDatabase {
     mobSpawns: MapMobSpawnRecord[];
   }): Promise<void> {
     maps.replaceMapLife(this.sql, rows);
+  }
+
+  async replaceMapMobGrind(rows: MapMobGrindRecord[]): Promise<void> {
+    grind.replaceMapMobGrind(this.sql, rows);
   }
 
   // -- world maps -------------------------------------------------------------

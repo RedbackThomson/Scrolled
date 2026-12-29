@@ -15,8 +15,9 @@ export type {
   EquipStatRange,
   ServerFingerprint,
   ServerProfile,
+  SpawnRateRule,
 } from './types';
-export { EQUIP_STAT_KEYS } from './types';
+export { EQUIP_STAT_KEYS, SPAWN_RATE_RULES } from './types';
 export {
   BUILTIN_PROFILES,
   DEFAULT_PROFILE_ID,

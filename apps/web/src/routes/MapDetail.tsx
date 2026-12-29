@@ -26,6 +26,8 @@ import {
 import { EntityIcon } from '@/components/entity-display/EntityIcon';
 import { EntityRow } from '@/components/entity-display/EntityRow';
 import { SpawnPointUnknown } from '@/components/entity-display/SpawnPointUnknown';
+import { GrindScoreBadge } from '@/components/entity-display/GrindScoreBadge';
+import { useServerProfile } from '@/hooks/useServerProfile';
 import { ListSortControl } from '@/components/common/ListSortControl';
 import { Button, Chip, InfoRow, SlotTile } from '@scrolled/design';
 import { PORTAL_LAYER_TILE } from '@/components/MapViewer/portalDisplay';
@@ -90,6 +92,7 @@ export default function MapDetail() {
   const id = Number(params.id);
   const client = useMemo(() => getDbClient(), []);
   const features = useFeatures();
+  const { spawnRate } = useServerProfile();
   const showIds = useShowEntityIds((s) => s.enabled);
 
   const mapQ = useQuery({
@@ -125,6 +128,16 @@ export default function MapDetail() {
     queryFn: () => client.getMapMobs(id),
     enabled: Number.isFinite(id) && features.hasMobs,
   });
+  const grindQ = useQuery({
+    queryKey: ['db', 'map', id, 'grind', spawnRate],
+    queryFn: () => client.getMapGrindScores(id, spawnRate),
+    enabled: Number.isFinite(id) && features.hasMobs,
+  });
+  const mobsWithGrind = useMemo(() => {
+    if (!mobsQ.data) return undefined;
+    const grind = new Map((grindQ.data ?? []).map((g) => [g.mobId, g]));
+    return mobsQ.data.map((mob) => ({ ...mob, grind: grind.get(mob.mobId) }));
+  }, [mobsQ.data, grindQ.data]);
   const portalsQ = useQuery({
     queryKey: ['db', 'map', id, 'portals'],
     queryFn: () => client.getMapPortals(id),
@@ -154,10 +167,11 @@ export default function MapDetail() {
     { id: 'name', label: 'Name', get: (n) => n.name },
     { id: 'id', label: 'NPC ID', get: (n) => n.npcId },
   ]);
-  const mobsSort = useListSort(mobsQ.data, [
+  const mobsSort = useListSort(mobsWithGrind, [
     { id: 'name', label: 'Name', get: (m) => m.name },
     { id: 'level', label: 'Level', get: (m) => m.level },
     { id: 'count', label: 'Count', get: (m) => m.count },
+    { id: 'grind', label: 'Grind score', get: (m) => m.grind?.rating },
   ]);
   // Default portal order groups by purpose so users see how to leave the map
   // first, then teleports within it, then anything ambiguous, then spawn
@@ -453,18 +467,20 @@ export default function MapDetail() {
                     )
                   }
                   trailing={
-                    m.minimapPath &&
-                    mob.count !== null && (
-                      <button
-                        type="button"
-                        onClick={() => openViewer({ kind: 'mob', key: String(mob.mobId) })}
-                        aria-label={`Show ${mob.name ?? `Mob ${mob.mobId}`} on map`}
-                        title="Show on map"
-                        className="text-muted-foreground hover:bg-background hover:text-foreground inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md opacity-0 transition focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100"
-                      >
-                        <MapPin className="h-4 w-4" />
-                      </button>
-                    )
+                    <>
+                      {mob.grind && <GrindScoreBadge score={mob.grind} />}
+                      {m.minimapPath && mob.count !== null && (
+                        <button
+                          type="button"
+                          onClick={() => openViewer({ kind: 'mob', key: String(mob.mobId) })}
+                          aria-label={`Show ${mob.name ?? `Mob ${mob.mobId}`} on map`}
+                          title="Show on map"
+                          className="text-muted-foreground hover:bg-background hover:text-foreground inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md opacity-0 transition focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100"
+                        >
+                          <MapPin className="h-4 w-4" />
+                        </button>
+                      )}
+                    </>
                   }
                 />
               ))}

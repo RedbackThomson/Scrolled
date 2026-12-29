@@ -85,6 +85,7 @@ export function clearAllData(sql: Sqlite): void {
       'quest_requirements',
       'mob_drops',
       'mob_summons',
+      'map_mob_grind',
       'map_portals',
       'map_mobs',
       'map_npcs',

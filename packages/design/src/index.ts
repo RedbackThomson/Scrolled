@@ -131,6 +131,12 @@ export {
   type ChartLegendProps,
 } from './components/data/ChartLegend';
 export { VerdictCard, type VerdictCardProps } from './components/data/VerdictCard';
+export { ScoreBadge, type ScoreBadgeProps } from './components/data/ScoreBadge';
+export {
+  ScoreBreakdown,
+  type ScoreBreakdownProps,
+  type ScoreBreakdownRow,
+} from './components/data/ScoreBreakdown';
 export { SelectableSlot, type SelectableSlotProps } from './components/data/SelectableSlot';
 export { SelectionDock, type SelectionDockProps } from './components/data/SelectionDock';
 export { ChangedBar, type ChangedBarProps } from './components/data/ChangedBar';

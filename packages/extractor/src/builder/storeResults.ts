@@ -90,6 +90,7 @@ export async function storeMaps(db: GameDatabase, r: ExtractMapsResult): Promise
       mobSpawns: r.mapMobSpawns,
     });
   }
+  if (r.mapMobGrind.length > 0) await db.replaceMapMobGrind(r.mapMobGrind);
   return { rows, skipped: r.skipped.length, placeholderNames: 0 };
 }
 

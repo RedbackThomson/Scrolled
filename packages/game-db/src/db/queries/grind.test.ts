@@ -1,0 +1,103 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it } from 'vitest';
+import { Sqlite } from '../sqlite';
+import { DbApi } from './index';
+import type { MapMobGrindRecord } from '../types';
+
+function row(
+  mapId: number,
+  mobId: number,
+  over: Partial<MapMobGrindRecord> = {},
+): MapMobGrindRecord {
+  return {
+    mapId,
+    mobId,
+    spawns: 10,
+    mapSpawns: 10,
+    stops: 4,
+    lapSeconds: 20,
+    killsPerMin: 20,
+    reachable: true,
+    ...over,
+  };
+}
+
+describe('grind score queries', () => {
+  let db: DbApi;
+  let sql: Sqlite;
+
+  beforeEach(async () => {
+    sql = new Sqlite({ logTag: 'grind-test' });
+    db = new DbApi(sql);
+    await db.open();
+    sql.transaction(() => {
+      for (const [id, boss] of [
+        [1, 0],
+        [2, 0],
+        [3, 1],
+      ]) {
+        sql.exec('INSERT INTO mobs (id, name, is_boss, source_path) VALUES (?, ?, ?, ?)', [
+          id,
+          `Mob ${id}`,
+          boss,
+          '',
+        ]);
+      }
+      for (const [id, rate] of [
+        [100, 1],
+        [200, 2],
+        [300, null],
+      ]) {
+        sql.exec('INSERT INTO maps (id, source_path, mob_rate) VALUES (?, ?, ?)', [id, '', rate]);
+      }
+    });
+    await db.replaceMapMobGrind([
+      // Mob 1: pure on 100; shares 200 with mob 2.
+      row(100, 1),
+      row(200, 1, { spawns: 5, mapSpawns: 20 }),
+      // Mob 2: its own best map is 200, so 200 counts as a shared best for mob 1 there.
+      row(200, 2, { spawns: 15, mapSpawns: 20 }),
+      row(300, 2, { spawns: 2, mapSpawns: 10, reachable: false }),
+      // A boss's best map doesn't count as shared.
+      row(300, 3, { spawns: 8, mapSpawns: 10 }),
+    ]);
+  });
+
+  it('rates a mob’s maps against its best one, best first', async () => {
+    const scores = await db.getMobGrindScores(1);
+    expect(scores.map((s) => [s.mapId, s.rating, s.best])).toEqual([
+      [100, 100, true],
+      [200, 25, false],
+    ]);
+    expect(scores[1]).toMatchObject({ share: 0.25, sharedBest: 1, mobRate: 2, spawnRateFactor: 1 });
+  });
+
+  it('applies the server spawn-rate rule', async () => {
+    const scores = await db.getMobGrindScores(1, 'linear');
+    expect(scores.find((s) => s.mapId === 200)?.rating).toBe(50);
+  });
+
+  it('does not count a mob’s own best map as shared', async () => {
+    const [best] = await db.getMobGrindScores(2);
+    expect(best).toMatchObject({ mapId: 200, sharedBest: 0, best: true });
+  });
+
+  it('marks unreachable maps and scores them down', async () => {
+    const scores = await db.getMobGrindScores(2);
+    expect(scores[1]).toMatchObject({ mapId: 300, reachable: false });
+    expect(scores[1]!.rating).toBeLessThan(5);
+  });
+
+  it('rates every mob on a map against that mob’s best map elsewhere', async () => {
+    const scores = await db.getMapGrindScores(200);
+    expect(scores.map((s) => [s.mobId, s.rating, s.best])).toEqual([
+      [2, 100, true],
+      [1, 25, false],
+    ]);
+  });
+
+  it('replaces every row on re-extraction', async () => {
+    await db.replaceMapMobGrind([row(100, 2)]);
+    expect(await db.getMobGrindScores(1)).toEqual([]);
+  });
+});

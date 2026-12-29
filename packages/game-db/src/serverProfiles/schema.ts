@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ServerProfile } from './types';
+import { SPAWN_RATE_RULES, type ServerProfile } from './types';
 
 // Validation boundary for profile data that arrives as plain JSON (bundled
 // from the profiles directory, or — later — imported by the user). A profile
@@ -25,6 +25,7 @@ export const serverProfileSchema: z.ZodType<ServerProfile, z.ZodTypeDef, unknown
   systems: z
     .object({
       equipStatCalculation: z.string().optional(),
+      spawnRate: z.enum(SPAWN_RATE_RULES).optional(),
     })
     .default({}),
   fingerprints: z.array(fingerprintSchema).optional(),

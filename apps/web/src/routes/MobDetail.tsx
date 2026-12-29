@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Copy,
@@ -9,6 +9,7 @@ import {
   MapPin,
   Package,
   ScrollText,
+  Trophy,
   Wand2,
 } from 'lucide-react';
 import { DetailHeader } from '@/components/layout/DetailHeader';
@@ -43,6 +44,8 @@ import {
 } from '@/components/entity-display/MobComparisonSection';
 import { useMobComparison } from '@/hooks/useMobComparison';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { GrindScoreBadge } from '@/components/entity-display/GrindScoreBadge';
+import { useServerProfile } from '@/hooks/useServerProfile';
 import { inventoryCategoryOf } from '@scrolled/game-db/domain/itemCategory';
 
 export default function MobDetail() {
@@ -52,6 +55,8 @@ export default function MobDetail() {
   const features = useFeatures();
   const showIds = useShowEntityIds((s) => s.enabled);
   const isMobile = useIsMobile();
+  const { spawnRate } = useServerProfile();
+  const navigate = useNavigate();
 
   const mobQ = useQuery({
     queryKey: ['db', 'mob', id],
@@ -73,6 +78,18 @@ export default function MobDetail() {
     queryFn: () => client.getMobMaps(id),
     enabled: Number.isFinite(id) && features.hasMaps,
   });
+  const grindQ = useQuery({
+    queryKey: ['db', 'mob', id, 'grind', spawnRate],
+    queryFn: () => client.getMobGrindScores(id, spawnRate),
+    enabled: Number.isFinite(id) && features.hasMaps,
+  });
+  // Best grind map first; maps with no score (no spawn points) keep name order after them.
+  const mapsByGrind = useMemo(() => {
+    if (!mapsQ.data) return undefined;
+    const grind = new Map((grindQ.data ?? []).map((g) => [g.mapId, g]));
+    const rows = mapsQ.data.map((m) => ({ ...m, grind: grind.get(m.id) }));
+    return rows.sort((a, b) => (b.grind?.score ?? -1) - (a.grind?.score ?? -1));
+  }, [mapsQ.data, grindQ.data]);
   // Optional — only a handful of mobs are summoned by an item.
   const summonedFromQ = useQuery({
     queryKey: ['db', 'mob', id, 'summoned-from'],
@@ -91,10 +108,11 @@ export default function MobDetail() {
     { id: 'name', label: 'Name', get: (d) => d.itemName },
     { id: 'id', label: 'Item ID', get: (d) => d.itemId },
   ]);
-  const mapsSort = useListSort(mapsQ.data, [
+  const mapsSort = useListSort(mapsByGrind, [
     { id: 'name', label: 'Map name', get: (m) => m.name },
     { id: 'street', label: 'Street', get: (m) => m.streetName },
     { id: 'spawns', label: 'Spawns', get: (m) => m.spawnCount },
+    { id: 'grind', label: 'Grind score', get: (m) => m.grind?.score },
   ]);
   const questsSort = useListSort(questsQ.data, [
     { id: 'name', label: 'Quest name', get: (q) => q.name },
@@ -105,6 +123,7 @@ export default function MobDetail() {
     { id: 'count', label: 'Spawn count', get: (s) => s.spawnCount },
   ]);
 
+  const bestMapId = grindQ.data?.[0]?.mapId;
   const paletteItems = useMemo<CommandItem[]>(
     () => [
       {
@@ -130,8 +149,20 @@ export default function MobDetail() {
             },
           ]
         : []),
+      ...(bestMapId !== undefined
+        ? [
+            {
+              id: 'go-to-best-grind-map',
+              group: 'context' as const,
+              label: 'Go to best map to grind',
+              keywords: ['grind', 'farm', 'train', 'map', 'score'],
+              icon: Trophy,
+              onSelect: () => navigate(`/maps/${bestMapId}`),
+            },
+          ]
+        : []),
     ],
-    [id, comparable],
+    [id, comparable, bestMapId, navigate],
   );
   useDetailPalette({ entity: 'mob', id, name: mobQ.data?.name, items: paletteItems });
   usePageTitle(mobQ.data?.name);
@@ -284,17 +315,19 @@ export default function MobDetail() {
                 ) : undefined
               }
               trailing={
-                mp.minimapPath &&
-                mp.spawnCount !== null && (
-                  <Link
-                    to={`/maps/${mp.id}?viewer=mob:${m.id}`}
-                    aria-label={`Show ${m.name} on ${mp.name ?? `Map ${mp.id}`}`}
-                    title="Show on map"
-                    className="text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-primary/60 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md opacity-0 transition focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 group-hover:opacity-100 max-md:opacity-100"
-                  >
-                    <MapPin className="h-4 w-4" />
-                  </Link>
-                )
+                <>
+                  {mp.grind && <GrindScoreBadge score={mp.grind} />}
+                  {mp.minimapPath && mp.spawnCount !== null && (
+                    <Link
+                      to={`/maps/${mp.id}?viewer=mob:${m.id}`}
+                      aria-label={`Show ${m.name} on ${mp.name ?? `Map ${mp.id}`}`}
+                      title="Show on map"
+                      className="text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-primary/60 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md opacity-0 transition focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 group-hover:opacity-100 max-md:opacity-100"
+                    >
+                      <MapPin className="h-4 w-4" />
+                    </Link>
+                  )}
+                </>
               }
             />
           ))}

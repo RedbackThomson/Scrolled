@@ -2,6 +2,7 @@ import type { GameDataSource, WzNodeInfo } from '../parser';
 import { childToNumber, childToString, indexChildrenByName } from './wzCoerce';
 import type {
   MapMarkRecord,
+  MapMobGrindRecord,
   MapMobRecord,
   MapMobSpawnRecord,
   MapNpcRecord,
@@ -11,6 +12,7 @@ import type {
 import { createLogger, describeError } from '@scrolled/game-db/lib/logger';
 import type { ProgressFn } from '@scrolled/game-db/lib/progress';
 import { buildMapStringIndex } from './stringIndex';
+import { GRIND_GEOMETRY_DEPTH, GRIND_GEOMETRY_SUBTREES, GrindCollector } from '../grind';
 
 const log = createLogger('extract-maps');
 
@@ -21,6 +23,7 @@ export interface ExtractMapsResult {
   mapMobs: MapMobRecord[];
   mapMobSpawns: MapMobSpawnRecord[];
   mapPortals: MapPortalRecord[];
+  mapMobGrind: MapMobGrindRecord[];
   skipped: { reason: string; path: string }[];
 }
 
@@ -74,7 +77,8 @@ async function buildMapMarkIndex(
  *   - `portal/<n>` entries — `pn` (name), `tm` (target map), `tn` (target
  *     portal), `x`, `y`.
  *
- * Backgrounds, footholds, and per-tile geometry are deliberately ignored.
+ * Footholds and ropes are read only to work out each mob's grind inputs
+ * (see `../grind`); backgrounds and tiles are ignored.
  *
  * Each map fetches its entire `info`/`life`/`portal` subtree in a single
  * `readImageTree` call. That keeps the per-file mutex held for one
@@ -106,7 +110,7 @@ export async function extractMaps(
           ? 'Map.wz appears to have failed to load — check parser.load errors.'
           : 'Map.wz loaded but has no `Map` directory; layout may differ from v83.',
     });
-    return { maps, mapMarks, mapNpcs, mapMobs, mapMobSpawns, mapPortals, skipped };
+    return { maps, mapMarks, mapNpcs, mapMobs, mapMobSpawns, mapPortals, mapMobGrind: [], skipped };
   }
   const buckets = mapRoot.filter((n) => /^Map\d+$/.test(n.name));
   if (buckets.length === 0) {
@@ -139,6 +143,7 @@ export async function extractMaps(
   const markIndex = await buildMapMarkIndex(source);
   mapMarks.push(...markIndex.marks);
 
+  const grind = new GrindCollector();
   let processed = 0;
   for (const { id, node, bucket } of imgs) {
     opts.onProgress?.({
@@ -272,6 +277,7 @@ export async function extractMaps(
     // sharing a `pn` (e.g. several `sp` spawn points) don't collide on
     // insert and can still be addressed individually by the UI.
     const portalTree = subs.get('portal');
+    const portalStart = mapPortals.length;
     if (portalTree) {
       for (const portal of portalTree.children) {
         const portalName = childToString(portal, 'pn') ?? portal.name;
@@ -292,10 +298,39 @@ export async function extractMaps(
       }
     }
 
+    const ownPortals = mapPortals.slice(portalStart);
+    if (GrindCollector.wants(lifeTree, ownPortals.length)) {
+      try {
+        const geometry = await source.readImageTree(node.fullPath, {
+          subtrees: GRIND_GEOMETRY_SUBTREES,
+          maxDepth: GRIND_GEOMETRY_DEPTH,
+        });
+        grind.add({
+          id,
+          info: infoTree,
+          life: lifeTree,
+          portals: ownPortals.map((p) => ({
+            name: p.portalName,
+            targetMapId: p.targetMapId,
+            targetPortal: p.targetPortal,
+            portalType: p.portalType,
+            script: p.script,
+            x: p.x,
+            y: p.y,
+          })),
+          geometry,
+        });
+      } catch (e) {
+        log.warn('grind inputs failed', { id, ...describeError(e) });
+      }
+    }
+
     processed += 1;
   }
 
   opts.onProgress?.({ phase: 'Extracting maps', current: processed, total });
+  opts.onProgress?.({ phase: 'Working out grind scores', current: 0 });
+  const mapMobGrind = grind.finish();
   const withMinimaps = maps.filter((m) => m.minimapData !== null).length;
   log.info('extraction complete', {
     maps: maps.length,
@@ -303,8 +338,9 @@ export async function extractMaps(
     mapMobs: mapMobs.length,
     mapMobSpawns: mapMobSpawns.length,
     mapPortals: mapPortals.length,
+    mapMobGrind: mapMobGrind.length,
     withMinimaps,
     skipped: skipped.length,
   });
-  return { maps, mapMarks, mapNpcs, mapMobs, mapMobSpawns, mapPortals, skipped };
+  return { maps, mapMarks, mapNpcs, mapMobs, mapMobSpawns, mapPortals, mapMobGrind, skipped };
 }

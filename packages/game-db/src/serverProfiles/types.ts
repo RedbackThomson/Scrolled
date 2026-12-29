@@ -19,6 +19,14 @@ export interface ServerFingerprint {
   contains: string;
 }
 
+/**
+ * Server emulators disagree on `info/mobRate`: some ignore it, some multiply
+ * the respawn budget by it, and some cap the map at fewer mobs as it rises.
+ * See docs/grind_score.md for the sources.
+ */
+export const SPAWN_RATE_RULES = ['ignore', 'linear', 'inverse-cap'] as const;
+export type SpawnRateRule = (typeof SPAWN_RATE_RULES)[number];
+
 export interface ServerProfile {
   id: string;
   name: string;
@@ -38,6 +46,8 @@ export interface ServerProfile {
   systems: {
     /** Id of the equip-stat-range calculator this profile uses. */
     equipStatCalculation?: string;
+    /** How the server turns a map's `info/mobRate` into live mob counts. Defaults to `ignore`. */
+    spawnRate?: SpawnRateRule;
   };
   /** Optional signals used to auto-detect this profile from loaded game files. */
   fingerprints?: ServerFingerprint[];

@@ -11,6 +11,7 @@ import {
   type EquipStatKey,
   type EquipStatRange,
   type ServerProfile,
+  type SpawnRateRule,
 } from '@scrolled/game-db/serverProfiles';
 import {
   resolveActiveServerProfile,
@@ -28,6 +29,8 @@ export interface ServerProfileState {
   expRate: number;
   /** Apply the EXP rate to a base value, preserving null. */
   applyExp: (exp: number | null) => number | null;
+  /** How the active server turns a map's spawn rate into live mobs. */
+  spawnRate: SpawnRateRule;
   /** Possible stat ranges for an equip's combat stats under the active profile. */
   equipRanges: (stats: EquipBaseStats) => Partial<Record<EquipStatKey, EquipStatRange>>;
 }
@@ -48,6 +51,7 @@ export function useServerProfile(): ServerProfileState {
     profile,
     expRate,
     applyExp: (exp) => applyExpRate(expRate, exp),
+    spawnRate: profile.systems.spawnRate ?? 'ignore',
     equipRanges: (stats) => calculateEquipRanges(profile, stats),
   };
 }
