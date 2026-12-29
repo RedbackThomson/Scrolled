@@ -122,6 +122,10 @@ nix develop -c pnpm dataset:build ~/wz \
   place of `.wz`.
 - Re-running with a new `--version` adds a version and repoints `latest.json`;
   prior immutable versions are left untouched.
+- `--rules <file.scrolled-rules>` bakes a rules file into the bundle, so hidden
+  entries and corrections reach every visitor. `pnpm dataset:apply-rules` does
+  the same for a bundle that is already built. See
+  [`content_rules.md`](content_rules.md).
 
 ## Local testing
 
