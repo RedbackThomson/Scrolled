@@ -46,7 +46,7 @@ A relative scale answers the question players actually ask ("where should I farm
 
 **Default order:** "Appears on" on the mob page and "Mobs" on the map page sort by this percentage, best first, once scores are available. The sort control shows "Grind score" so it always matches the order on screen.
 
-**Hover card:** hovering, focusing or tapping the ring shows one plain line ("82% as good as the best map for this mob", or "The best map for this mob"). Under it are at most three facts: kills per minute, the share of the map's spawns that are this mob, and "Hard to reach" when there is no walking path from a town. The formula, the shared-best bonus and the spawn-rate rule stay out of the card; this doc covers them.
+**Hover card:** hovering, focusing or tapping the ring shows one plain line: "82% grind score", or "100% grind score · Best map" for the best map. Under it are at most three facts: kills per minute, the share of the map's spawns that are this mob, and "Hard to reach" when there is no walking path from a town. The formula, the shared-best bonus and the spawn-rate rule stay out of the card; this doc covers them.
 
 **Unknown spawn points:** maps that the Monster Book lists for a mob but where the map data has no spawn point get a small icon instead of a score. Hovering the icon explains why there is no score.
 

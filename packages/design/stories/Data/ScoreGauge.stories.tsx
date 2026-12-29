@@ -31,7 +31,7 @@ export const WithBreakdown: Story = {
   args: {
     details: (
       <ScoreBreakdown
-        title="72% as good as the best map for this mob"
+        title="72% grind score"
         rows={[
           { label: 'Kills per minute', value: '18' },
           { label: 'Spawns that are this mob', value: '60%' },

@@ -6,7 +6,7 @@ const meta = {
   component: ScoreBreakdown,
   tags: ['autodocs'],
   args: {
-    title: '72% as good as the best map for this mob',
+    title: '72% grind score',
     rows: [
       { label: 'Kills per minute', value: '18' },
       { label: 'Spawns that are this mob', value: '60%' },
@@ -33,7 +33,7 @@ export const WithFootnote: Story = {
 };
 export const Unreachable: Story = {
   args: {
-    title: '3% as good as the best map for this mob',
+    title: '3% grind score',
     rows: [
       { label: 'Kills per minute', value: '31' },
       { label: 'Spawns that are this mob', value: '100%' },

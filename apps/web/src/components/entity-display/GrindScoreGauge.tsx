@@ -4,8 +4,8 @@ import type { GrindScore } from '@scrolled/game-db/db/types';
 /** A mob's grind score on one map, as a percentage of its best map, with the main facts on hover. */
 export function GrindScoreGauge({ score }: { score: GrindScore }) {
   const headline = score.best
-    ? 'The best map for this mob'
-    : `${score.rating}% as good as the best map for this mob`;
+    ? `${score.rating}% grind score · Best map`
+    : `${score.rating}% grind score`;
   const rows: ScoreBreakdownRow[] = [
     { label: 'Kills per minute', value: Math.round(score.killsPerMin).toLocaleString() },
     { label: 'Spawns that are this mob', value: `${Math.round(score.share * 100)}%` },
@@ -17,9 +17,7 @@ export function GrindScoreGauge({ score }: { score: GrindScore }) {
     <ScoreGauge
       value={score.rating}
       best={score.best}
-      label={
-        score.best ? 'Grind score 100%, the best map for this mob' : `Grind score: ${headline}`
-      }
+      label={headline}
       details={<ScoreBreakdown title={headline} rows={rows} />}
     />
   );
