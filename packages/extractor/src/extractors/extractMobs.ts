@@ -1,6 +1,11 @@
-import type { GameDataSource } from '../parser';
-import { pathToNumber, scalarToNumber } from './wzCoerce';
-import type { MobBookMapRecord, MobDropRecord, MobRecord } from '@scrolled/game-db/db';
+import type { GameDataSource, WzNodeTree } from '../parser';
+import { nodeToNumber, pathToNumber, scalarToNumber } from './wzCoerce';
+import type {
+  MobBookMapRecord,
+  MobDropRecord,
+  MobRecord,
+  MobSummonRecord,
+} from '@scrolled/game-db/db';
 import { createLogger } from '@scrolled/game-db/lib/logger';
 import type { ProgressFn } from '@scrolled/game-db/lib/progress';
 import { pickSprite } from './sprites';
@@ -15,12 +20,17 @@ const log = createLogger('extract-mobs');
  */
 const MOB_SPRITE_CANDIDATES = ['stand/0', 'move/0', 'fly/0', 'regen/0', 'jump/0'];
 
+/** The mob skill whose levels list the mobs it summons. */
+const SUMMON_SKILL_ID = 200;
+
 export interface ExtractMobsResult {
   mobs: MobRecord[];
   /** Possible drops per mob from `String.wz/MonsterBook.img/<id>/reward`. */
   drops: MobDropRecord[];
   /** Maps the monster book lists per mob, from `String.wz/MonsterBook.img/<id>/map`. */
   bookMaps: MobBookMapRecord[];
+  /** Mobs spawned by another mob: on death (`info/revive`) or by its summon skill. */
+  summons: MobSummonRecord[];
   skipped: { reason: string; path: string }[];
 }
 
@@ -39,12 +49,13 @@ export async function extractMobs(
   const mobs: MobRecord[] = [];
   const drops: MobDropRecord[] = [];
   const bookMaps: MobBookMapRecord[] = [];
+  const summons: MobSummonRecord[] = [];
   const skipped: { reason: string; path: string }[] = [];
 
   const root = await source.listChildren('Mob.wz');
   if (root.length === 0) {
     log.debug('Mob.wz absent or empty');
-    return { mobs, drops, bookMaps, skipped };
+    return { mobs, drops, bookMaps, summons, skipped };
   }
 
   // Discovery — each child of Mob.wz is a `<id>.img`.
@@ -53,6 +64,7 @@ export async function extractMobs(
   log.info('discovery complete', { totalMobs: total });
 
   const strings = await buildMobStringIndex(source);
+  const summonLists = await readSummonSkillLevels(source);
 
   let processed = 0;
   for (const img of imgs) {
@@ -80,6 +92,9 @@ export async function extractMobs(
       pathToNumber(source, `${infoPath}/eva`),
       pathToNumber(source, `${infoPath}/acc`),
     ]);
+
+    // Kept even for nameless mobs: a nameless spawner still makes its summons reachable.
+    summons.push(...(await readMobSummons(source, id, infoPath, summonLists)));
 
     const name = strings.get(id)?.name ?? null;
     if (!name) {
@@ -136,7 +151,59 @@ export async function extractMobs(
     count: mobs.length,
     drops: drops.length,
     bookMaps: bookMaps.length,
+    summons: summons.length,
     skipped: skipped.length,
   });
-  return { mobs, drops, bookMaps, skipped };
+  return { mobs, drops, bookMaps, summons, skipped };
+}
+
+/** Summoned mob ids per level of the summon skill, from `Skill.wz/MobSkill.img/200/level/<n>`. */
+async function readSummonSkillLevels(source: GameDataSource): Promise<Map<number, number[]>> {
+  const out = new Map<number, number[]>();
+  const tree = await source.readImageTree('Skill.wz/MobSkill.img', {
+    subtrees: [String(SUMMON_SKILL_ID)],
+    maxDepth: 4,
+  });
+  const skill = tree?.children.find((c) => c.name === String(SUMMON_SKILL_ID));
+  const levels = skill?.children.find((c) => c.name === 'level');
+  for (const level of levels?.children ?? []) {
+    const n = Number(level.name);
+    if (!Number.isInteger(n)) continue;
+    out.set(n, mobIdsIn(level.children));
+  }
+  return out;
+}
+
+// Spawn lists are numbered children (`0`, `1`, …) beside unrelated props like `limit` or `x`.
+function mobIdsIn(nodes: Pick<WzNodeTree, 'name' | 'scalar'>[]): number[] {
+  return nodes
+    .filter((n) => /^\d+$/.test(n.name))
+    .map((n) => nodeToNumber(n))
+    .filter((v): v is number => v !== null && v > 0);
+}
+
+async function readMobSummons(
+  source: GameDataSource,
+  parentId: number,
+  infoPath: string,
+  summonLists: Map<number, number[]>,
+): Promise<MobSummonRecord[]> {
+  const out: MobSummonRecord[] = [];
+  const add = (childId: number, kind: MobSummonRecord['kind']) => {
+    if (!out.some((s) => s.childId === childId && s.kind === kind)) {
+      out.push({ parentId, childId, kind });
+    }
+  };
+  for (const childId of mobIdsIn(await source.listChildren(`${infoPath}/revive`))) {
+    add(childId, 'revive');
+  }
+  for (const entry of await source.listChildren(`${infoPath}/skill`)) {
+    const [skillId, level] = await Promise.all([
+      pathToNumber(source, `${entry.fullPath}/skill`),
+      pathToNumber(source, `${entry.fullPath}/level`),
+    ]);
+    if (skillId !== SUMMON_SKILL_ID || level === null) continue;
+    for (const childId of summonLists.get(level) ?? []) add(childId, 'summon');
+  }
+  return out;
 }

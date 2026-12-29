@@ -1,7 +1,16 @@
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Copy, Crown, Map as MapIcon, MapPin, Package, ScrollText, Wand2 } from 'lucide-react';
+import {
+  Copy,
+  Crown,
+  Gauge,
+  Map as MapIcon,
+  MapPin,
+  Package,
+  ScrollText,
+  Wand2,
+} from 'lucide-react';
 import { DetailHeader } from '@/components/layout/DetailHeader';
 import { Chip, InfoRow, SectionHeader, StatTile } from '@scrolled/design';
 import { DetailListSection } from '@/components/layout/DetailListSection';
@@ -28,6 +37,12 @@ import { useListSort } from '@/hooks/useListSort';
 import { useShowEntityIds } from '@/stores/showEntityIds';
 import { MobElementsSection } from '@/components/entity-display/MobElementsSection';
 import { MobCalculatedSection } from '@/components/entity-display/MobCalculatedSection';
+import {
+  MOB_COMPARISON_ANCHOR,
+  MobComparisonSection,
+} from '@/components/entity-display/MobComparisonSection';
+import { useMobComparison } from '@/hooks/useMobComparison';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { inventoryCategoryOf } from '@scrolled/game-db/domain/itemCategory';
 
 export default function MobDetail() {
@@ -36,6 +51,7 @@ export default function MobDetail() {
   const client = useMemo(() => getDbClient(), []);
   const features = useFeatures();
   const showIds = useShowEntityIds((s) => s.enabled);
+  const isMobile = useIsMobile();
 
   const mobQ = useQuery({
     queryKey: ['db', 'mob', id],
@@ -63,6 +79,13 @@ export default function MobDetail() {
     queryFn: () => client.getMobSummonedFrom(id),
     enabled: Number.isFinite(id),
   });
+  const spawnedByQ = useQuery({
+    queryKey: ['db', 'mob', id, 'spawned-by'],
+    queryFn: () => client.getMobSpawnedBy(id),
+    enabled: Number.isFinite(id),
+  });
+  const comparisonQ = useMobComparison(id);
+  const comparable = !!comparisonQ.data;
 
   const dropSort = useListSort(dropsQ.data, [
     { id: 'name', label: 'Name', get: (d) => d.itemName },
@@ -92,8 +115,23 @@ export default function MobDetail() {
         icon: Copy,
         onSelect: () => navigator.clipboard.writeText(String(id)),
       },
+      ...(comparable
+        ? [
+            {
+              id: 'compare-nearby-monsters',
+              group: 'context' as const,
+              label: 'Compare with nearby monsters',
+              keywords: ['exp per hp', 'efficiency', 'training', 'percentile', 'compare'],
+              icon: Gauge,
+              onSelect: () =>
+                document
+                  .getElementById(MOB_COMPARISON_ANCHOR)
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+            },
+          ]
+        : []),
     ],
-    [id],
+    [id, comparable],
   );
   useDetailPalette({ entity: 'mob', id, name: mobQ.data?.name, items: paletteItems });
   usePageTitle(mobQ.data?.name);
@@ -105,6 +143,7 @@ export default function MobDetail() {
   if (!mobQ.data) return <DetailPageNotFound entity="Mob" id={id} />;
 
   const m = mobQ.data;
+  const spawnedFrom = spawnedByQ.data ?? [];
   const statTiles = (
     <>
       <StatTile label="Level" value={m.level ?? '—'} color="var(--stat-level)" />
@@ -159,6 +198,8 @@ export default function MobDetail() {
           </section>
           <MobElementsSection element={m.elementAttack} />
           <MobCalculatedSection mob={m} />
+          {/* On mobile the comparison lives in the Info tab, after the raw EXP / HP it expands on. */}
+          {isMobile && <MobComparisonSection key={m.id} mobId={m.id} embedded />}
           <SourceSection path={m.sourcePath} />
         </>
       }
@@ -210,7 +251,7 @@ export default function MobDetail() {
         )}
       </DetailListSection>
 
-      {features.hasMaps && (
+      {features.hasMaps && !(mapsQ.data?.length === 0 && spawnedFrom.length > 0) && (
         <DetailListSection
           icon={MapIcon}
           title="Appears on"
@@ -254,6 +295,22 @@ export default function MobDetail() {
                     <MapPin className="h-4 w-4" />
                   </Link>
                 )
+              }
+            />
+          ))}
+        </DetailListSection>
+      )}
+
+      {spawnedFrom.length > 0 && (
+        <DetailListSection icon={Wand2} title="Appears from" count={spawnedFrom.length}>
+          {spawnedFrom.map((p) => (
+            <EntityRow
+              key={`${p.mobId}-${p.kind}`}
+              entity="mob"
+              id={p.mobId}
+              name={p.name}
+              subtitle={
+                p.kind === 'revive' ? 'Appears when it is defeated' : 'Summoned during the fight'
               }
             />
           ))}
@@ -319,6 +376,8 @@ export default function MobDetail() {
           ))}
         </DetailListSection>
       )}
+
+      {!isMobile && <MobComparisonSection key={m.id} mobId={m.id} />}
     </DetailPageLayout>
   );
 }

@@ -41,7 +41,11 @@ import type {
   MobDropRecord,
   MobDropWithName,
   MobMapAppearance,
+  MobComparison,
+  MobComparisonMetric,
   MobRecord,
+  MobSpawnSource,
+  MobSummonRecord,
   MobSummonSource,
   NpcRecord,
   GameDatabase,
@@ -303,6 +307,21 @@ export class DbApi implements GameDatabase {
 
   async replaceMobDrops(drops: MobDropRecord[]): Promise<void> {
     mobs.replaceMobDrops(this.sql, drops);
+  }
+
+  async getMobSpawnedBy(mobId: number): Promise<MobSpawnSource[]> {
+    return mobs.getMobSpawnedBy(this.sql, mobId);
+  }
+
+  async replaceMobSummons(summons: MobSummonRecord[]): Promise<void> {
+    mobs.replaceMobSummons(this.sql, summons);
+  }
+
+  async getMobComparison(
+    mobId: number,
+    metric: MobComparisonMetric,
+  ): Promise<MobComparison | null> {
+    return mobs.getMobComparison(this.sql, mobId, metric);
   }
 
   // -- npcs -------------------------------------------------------------------

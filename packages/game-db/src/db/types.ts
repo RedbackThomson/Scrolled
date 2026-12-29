@@ -3,6 +3,10 @@
 // These cross the worker boundary, so they must be structured-cloneable.
 // Domain types here mirror the SQL schema 1:1.
 
+import type { MobComparison, MobComparisonMetric } from '../domain/mobComparison';
+
+export type { MobComparison, MobComparisonMetric };
+
 export interface ItemRecord {
   id: number;
   name: string;
@@ -532,6 +536,21 @@ export interface MobDropRecord {
 export interface MobBookMapRecord {
   mobId: number;
   mapId: number;
+}
+
+/** A mob that spawns another: when it is defeated (`revive`) or with its summon skill. */
+export interface MobSummonRecord {
+  parentId: number;
+  childId: number;
+  kind: 'revive' | 'summon';
+}
+
+/** A mob that spawns the queried mob, joined to its name and level. */
+export interface MobSpawnSource {
+  mobId: number;
+  name: string;
+  level: number | null;
+  kind: MobSummonRecord['kind'];
 }
 
 /** A row from `mob_drops` joined to the item / equip's display name. */
@@ -1121,6 +1140,12 @@ export interface GameDatabase {
   /** Replace `mob_drops` rows for the affected mob IDs in one transaction. */
   replaceMobBookMaps(rows: MobBookMapRecord[]): Promise<void>;
   replaceMobDrops(drops: MobDropRecord[]): Promise<void>;
+  /** Mobs that summon this mob or turn into it when defeated. */
+  getMobSpawnedBy(mobId: number): Promise<MobSpawnSource[]>;
+  /** Replace `mob_summons` rows for the affected parent mobs in one transaction. */
+  replaceMobSummons(summons: MobSummonRecord[]): Promise<void>;
+  /** How a mob ranks against comparable monsters near its level; null if it isn't comparable. */
+  getMobComparison(mobId: number, metric: MobComparisonMetric): Promise<MobComparison | null>;
 
   upsertNpcs(npcs: NpcRecord[]): Promise<number>;
   /** Keep referenced unnamed NPCs, drop the rest, add placeholders for missing ids. */

@@ -216,4 +216,62 @@ describe('extractMobs', () => {
     expect(result.drops).toEqual([]);
     expect(result.bookMaps).toEqual([]);
   });
+  it('reads revive targets and summon-skill lists into summon relations', async () => {
+    const img = 'Mob.wz/0300000.img';
+    const skillEntry = (i: number) => ({
+      name: String(i),
+      fullPath: `${img}/info/skill/${i}`,
+      kind: 'property' as const,
+      hasChildren: true,
+    });
+    const tree = (name: string, children: WzNodeTree[] = [], scalar?: number): WzNodeTree => ({
+      name,
+      fullPath: name,
+      kind: 'property',
+      hasChildren: children.length > 0,
+      scalar,
+      children,
+    });
+    const base = makeSource(
+      {
+        'Mob.wz': [{ name: '0300000.img', fullPath: img, kind: 'image', hasChildren: true }],
+        [`${img}/info/revive`]: [leaf('0', '', 300001), leaf('1', '', 300002)],
+        [`${img}/info/skill`]: [skillEntry(0), skillEntry(1), skillEntry(2)],
+      },
+      {
+        [`${img}/info/level`]: leaf('level', '', 30),
+        [`${img}/info/maxHP`]: leaf('maxHP', '', 5000),
+        [`${img}/info/exp`]: leaf('exp', '', 200),
+        [`${img}/info/skill/0/skill`]: leaf('skill', '', 200),
+        [`${img}/info/skill/0/level`]: leaf('level', '', 3),
+        [`${img}/info/skill/1/skill`]: leaf('skill', '', 100),
+        [`${img}/info/skill/1/level`]: leaf('level', '', 1),
+        [`${img}/info/skill/2/skill`]: leaf('skill', '', 200),
+        [`${img}/info/skill/2/level`]: leaf('level', '', 4),
+        'String.wz/Mob.img/300000/name': leaf('name', '', 'Summoner'),
+      },
+    );
+    const mobSkill = tree('MobSkill.img', [
+      tree('200', [
+        tree('level', [
+          tree('3', [tree('0', [], 300003), tree('1', [], 300001), tree('limit', [], 5)]),
+          tree('4', [tree('0', [], 300003)]),
+        ]),
+      ]),
+    ]);
+    const source: GameDataSource = {
+      ...base,
+      readImageTree: async (path, opts) =>
+        path === 'Skill.wz/MobSkill.img' ? mobSkill : base.readImageTree(path, opts),
+    };
+
+    const result = await extractMobs(source);
+
+    expect(result.summons).toEqual([
+      { parentId: 300000, childId: 300001, kind: 'revive' },
+      { parentId: 300000, childId: 300002, kind: 'revive' },
+      { parentId: 300000, childId: 300003, kind: 'summon' },
+      { parentId: 300000, childId: 300001, kind: 'summon' },
+    ]);
+  });
 });

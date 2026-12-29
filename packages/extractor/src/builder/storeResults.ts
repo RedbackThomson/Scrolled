@@ -61,6 +61,7 @@ export async function storeMobs(db: GameDatabase, r: ExtractMobsResult): Promise
   const rows = r.mobs.length > 0 ? await db.upsertMobs(r.mobs) : 0;
   if (r.drops.length > 0) await db.replaceMobDrops(r.drops);
   if (r.bookMaps.length > 0) await db.replaceMobBookMaps(r.bookMaps);
+  if (r.summons.length > 0) await db.replaceMobSummons(r.summons);
   return { rows, skipped: r.skipped.length, placeholderNames: 0 };
 }
 

@@ -1117,6 +1117,23 @@ export const MIGRATIONS: readonly Migration[] = [
       ALTER TABLE npcs ADD COLUMN placeholder_name INTEGER NOT NULL DEFAULT 0;
     `,
   },
+  {
+    version: 40,
+    name: 'mob summon and revive relations',
+    sql: `
+      -- Mobs that spawn other mobs: on death (info/revive) or through the
+      -- summon mob skill. Lets a summoned mob that spawns on no map still be
+      -- found and compared.
+      CREATE TABLE IF NOT EXISTS mob_summons (
+        parent_id INTEGER NOT NULL,
+        child_id  INTEGER NOT NULL,
+        kind      TEXT    NOT NULL CHECK (kind IN ('revive', 'summon')),
+        PRIMARY KEY (parent_id, child_id, kind)
+      );
+
+      CREATE INDEX IF NOT EXISTS mob_summons_child_idx ON mob_summons (child_id);
+    `,
+  },
 ];
 
 /**

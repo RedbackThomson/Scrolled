@@ -35,7 +35,8 @@ export const EXTRACTOR_DEPS: Record<ExtractorKey, ExtractorFileDeps> = {
   item: { primary: 'Item.wz', needs: ['String.wz'] },
   chair: { primary: 'Item.wz', needs: ['String.wz'] },
   equip: { primary: 'Item.wz', needs: ['String.wz', 'Character.wz'] },
-  mob: { primary: 'Mob.wz', needs: ['String.wz'] },
+  // Skill.wz holds the mob skill that lists which mobs a summoner spawns.
+  mob: { primary: 'Mob.wz', needs: ['String.wz', 'Skill.wz'] },
   npc: { primary: 'Npc.wz', needs: ['String.wz'] },
   map: { primary: 'Map.wz', needs: ['String.wz'] },
   // World maps read only Map.wz/WorldMap; labels come from the embedded MapList,

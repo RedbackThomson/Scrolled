@@ -6,10 +6,15 @@ import type {
   MobDropRecord,
   MobDropWithName,
   MobMapAppearance,
+  MobComparison,
+  MobComparisonMetric,
   MobRecord,
+  MobSpawnSource,
+  MobSummonRecord,
   MobSummonSource,
   PageResult,
 } from '../types';
+import { compareMob, selectComparablePopulation } from '../../domain/mobComparison';
 import {
   MOB_ORDER,
   MOB_ORDER_DEFAULT,
@@ -269,4 +274,69 @@ export function replaceMobDrops(sql: Sqlite, drops: MobDropRecord[]): void {
       ]);
     }
   });
+}
+
+export function getMobSpawnedBy(sql: Sqlite, mobId: number): MobSpawnSource[] {
+  return sql
+    .selectObjects<{ parent_id: number; name: string; level: number | null; kind: string }>(
+      `SELECT s.parent_id, m.name, m.level, s.kind
+       FROM mob_summons s JOIN mobs m ON m.id = s.parent_id
+       WHERE s.child_id = ?
+       ORDER BY m.name, s.parent_id, s.kind`,
+      [mobId],
+    )
+    .map((r) => ({
+      mobId: r.parent_id,
+      name: r.name,
+      level: r.level,
+      kind: r.kind === 'revive' ? 'revive' : 'summon',
+    }));
+}
+
+export function replaceMobSummons(sql: Sqlite, summons: MobSummonRecord[]): void {
+  const parents = new Set(summons.map((s) => s.parentId));
+  sql.transaction(() => {
+    for (const id of parents) sql.exec('DELETE FROM mob_summons WHERE parent_id = ?', [id]);
+    for (const s of summons) {
+      sql.exec('INSERT OR IGNORE INTO mob_summons (parent_id, child_id, kind) VALUES (?, ?, ?)', [
+        s.parentId,
+        s.childId,
+        s.kind,
+      ]);
+    }
+  });
+}
+
+export function getMobComparison(
+  sql: Sqlite,
+  mobId: number,
+  metric: MobComparisonMetric,
+): MobComparison | null {
+  const population = sql.transaction(() =>
+    selectComparablePopulation({
+      mobs: sql
+        .selectObjects<{
+          id: number;
+          name: string;
+          level: number | null;
+          hp: number | null;
+          exp: number | null;
+          is_boss: number;
+        }>('SELECT id, name, level, hp, exp, is_boss FROM mobs')
+        .map((r) => ({ ...r, isBoss: r.is_boss === 1 })),
+      spawns: sql
+        // Monster book rows (no count) say where a mob lives, not where it spawns.
+        .selectObjects<{ mob_id: number; map_id: number }>(
+          'SELECT DISTINCT mob_id, map_id FROM map_mobs WHERE count IS NOT NULL',
+        )
+        .map((r) => ({ mobId: r.mob_id, mapId: r.map_id })),
+      summons: sql
+        .selectObjects<{
+          parent_id: number;
+          child_id: number;
+        }>('SELECT DISTINCT parent_id, child_id FROM mob_summons')
+        .map((r) => ({ parentId: r.parent_id, childId: r.child_id })),
+    }),
+  );
+  return compareMob(population, mobId, metric);
 }

@@ -3,6 +3,7 @@ export { ENTITY_HUES, type EntityHueKey } from './lib/entityHues';
 export { useHoverPress, SPRING, type SlotTint } from './lib/interaction';
 export { syncThemeColorMeta } from './lib/themeColorMeta';
 export { resolveMotion, usePrefersMotion } from './lib/motion';
+export { useElementWidth } from './lib/useElementWidth';
 export {
   THEME_SETTING_KEY,
   setThemePersistence,
@@ -89,6 +90,7 @@ export {
 } from './components/overlays/Popover';
 export * from './components/overlays/Sheet';
 export { Toast, type ToastProps } from './components/overlays/Toast';
+export { ChartTooltip, type ChartTooltipProps } from './components/overlays/ChartTooltip';
 
 export { FilterChip, type FilterChipProps } from './components/data/FilterChip';
 export * from './components/data/Table';
@@ -107,6 +109,20 @@ export {
   type SuggestionListProps,
 } from './components/data/SuggestionList';
 export { Histogram, type HistogramProps } from './components/data/Histogram';
+export {
+  Beeswarm,
+  BEESWARM_COMPACT_WIDTH,
+  type BeeswarmDot,
+  type BeeswarmProps,
+  type BeeswarmRow,
+  type BeeswarmTooltipContext,
+} from './components/data/Beeswarm';
+export {
+  ChartLegend,
+  type ChartLegendItem,
+  type ChartLegendProps,
+} from './components/data/ChartLegend';
+export { VerdictCard, type VerdictCardProps } from './components/data/VerdictCard';
 export { SelectableSlot, type SelectableSlotProps } from './components/data/SelectableSlot';
 export { SelectionDock, type SelectionDockProps } from './components/data/SelectionDock';
 export { ChangedBar, type ChangedBarProps } from './components/data/ChangedBar';
