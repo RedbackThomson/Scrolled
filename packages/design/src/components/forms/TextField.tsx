@@ -17,7 +17,7 @@ export type TextFieldSize = 'sm' | 'md' | 'lg';
  */
 export type TextFieldVariant = 'default' | 'ghost' | 'float' | 'sunken';
 
-interface FieldChrome {
+export interface FieldChrome {
   label?: string;
   /** Right-aligned helper beside the label, e.g. "Optional" */
   hint?: string;
@@ -47,7 +47,7 @@ export interface TextFieldProps
 
 export interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement>, FieldChrome {}
 
-const HEIGHT: Record<TextFieldSize, string> = { sm: 'h-7', md: 'h-[38px]', lg: 'h-12' };
+export const HEIGHT: Record<TextFieldSize, string> = { sm: 'h-7', md: 'h-[38px]', lg: 'h-12' };
 const MIN_HEIGHT: Record<TextFieldSize, string> = {
   sm: 'min-h-7',
   md: 'min-h-[38px]',
@@ -70,7 +70,7 @@ const VARIANT: Record<TextFieldVariant, string> = {
     'border-transparent bg-[var(--surface-sunken)] focus-within:[box-shadow:var(--focus-ring)]',
 };
 
-function boxClass(variant: TextFieldVariant, error: boolean, focused?: boolean) {
+export function boxClass(variant: TextFieldVariant, error: boolean, focused?: boolean) {
   return cn(
     'flex w-full min-w-0 items-center gap-2 border-2 text-base text-[color:var(--text-1)] transition-[box-shadow,border-color] duration-150 focus-within:border-[color:var(--accent)]',
     VARIANT[variant],
@@ -79,10 +79,10 @@ function boxClass(variant: TextFieldVariant, error: boolean, focused?: boolean) 
   );
 }
 
-const CONTROL =
+export const CONTROL =
   'sc-input-text w-full min-w-0 flex-1 self-stretch bg-transparent outline-none placeholder:text-[color:var(--text-2)] placeholder:opacity-70 disabled:cursor-not-allowed disabled:opacity-60';
 
-function Frame({
+export function Frame({
   label,
   hint,
   error,

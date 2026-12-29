@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, Loader2, Trash2 } from 'lucide-react';
-import { Button, NumberStepper, SwatchPicker, TextField } from '@scrolled/design';
+import { Button, NumberStepper, Select, SwatchPicker, TextField } from '@scrolled/design';
 import { firstJobOf } from '@scrolled/game-db/domain/jobs';
 import { getDbClient, type JobRecord } from '@/db';
 import {
@@ -176,12 +176,7 @@ export function CharacterEditorDialog({
           />
         </div>
         <div className="flex flex-wrap items-end gap-4">
-          {hasClasses && (
-            <label className="min-w-[12rem] flex-1 space-y-1.5">
-              <span className={FIELD_LABEL}>Class</span>
-              <ClassSelect jobs={jobs} value={jobId} onChange={setJobId} />
-            </label>
-          )}
+          {hasClasses && <ClassSelect jobs={jobs} value={jobId} onChange={setJobId} />}
           <div className="space-y-1.5">
             <span className={FIELD_LABEL}>Level</span>
             <div>
@@ -258,10 +253,11 @@ function ClassSelect({
   const known = value == null || jobs.some((j) => j.id === value);
 
   return (
-    <select
+    <Select
+      label="Class"
+      className="min-w-[12rem] flex-1"
       value={value ?? ''}
       onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
-      className="sc-focus-ring border-border bg-card h-[38px] w-full rounded-xl border-2 px-2.5 text-sm"
     >
       {!known && <option value={value!}>Not in this library ({value})</option>}
       {groups.map((g) => (
@@ -273,6 +269,6 @@ function ClassSelect({
           ))}
         </optgroup>
       ))}
-    </select>
+    </Select>
   );
 }
