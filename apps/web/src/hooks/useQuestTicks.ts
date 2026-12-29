@@ -5,6 +5,8 @@ import { getDbClient } from '@/db';
 import { getUserDbClient, type CharacterRecord } from '@/db/user';
 import { showToast } from '@/stores/toasts';
 import { useActiveCharacter } from './useCharacters';
+import { useJobsMap } from './useJobs';
+import { questDateNow } from '@/lib/questTiming';
 
 const ROOT = ['user', 'character-quests'] as const;
 const EMPTY: ReadonlySet<number> = new Set();
@@ -101,4 +103,31 @@ export function useQuestTicks(): QuestTicks {
   );
 
   return { character, done, toggle };
+}
+
+/**
+ * Which of these quests the active character can start now, by the same rules
+ * as the home page's suggestions. Empty without a character.
+ */
+export function useStartableQuestIds(questIds: readonly number[]): ReadonlySet<number> {
+  const { character } = useActiveCharacter();
+  const done = useDoneQuestIds(character);
+  const jobs = useJobsMap();
+  const gameDb = useMemo(() => getDbClient(), []);
+  const jobId = character?.jobId != null && jobs.has(character.jobId) ? character.jobId : null;
+  const doneIds = useMemo(() => [...done].sort((a, b) => a - b), [done]);
+  const q = useQuery({
+    queryKey: ['db', 'startable-quests', character?.level ?? null, jobId, doneIds, questIds],
+    queryFn: () =>
+      gameDb.getStartableQuestIds({
+        level: character!.level,
+        jobId,
+        doneIds,
+        now: questDateNow(),
+        questIds,
+      }),
+    enabled: character != null && questIds.length > 0,
+    placeholderData: (prev) => prev,
+  });
+  return useMemo(() => new Set(q.data ?? []), [q.data]);
 }

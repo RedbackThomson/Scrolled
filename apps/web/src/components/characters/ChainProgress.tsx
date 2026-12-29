@@ -34,9 +34,13 @@ export function ChainProgress({
             {next.name}
           </QuestLink>
         </p>
-      ) : done >= total ? (
-        <p className="text-muted-foreground text-sm">Every quest in this chain is done.</p>
-      ) : null}
+      ) : (
+        <p className="text-muted-foreground text-sm">
+          {done >= total
+            ? 'Every quest in this chain is done.'
+            : `${character.name} can't start the next step yet.`}
+        </p>
+      )}
       <p className="text-muted-foreground text-xs">
         Ticking a quest also ticks the quests it needs.
       </p>

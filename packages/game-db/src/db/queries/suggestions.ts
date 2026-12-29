@@ -7,6 +7,7 @@ import type {
   QuestSuggestion,
   QuestSuggestionInput,
   QuestSuggestions,
+  StartableQuestInput,
   TrainingSuggestion,
   TrainingSuggestionInput,
   WorldMapArea,
@@ -25,14 +26,34 @@ interface QuestCandidateRow extends Row {
   open_prerequisites: number;
 }
 
+interface CharacterQuestState {
+  level: number;
+  jobId: number | null;
+  doneIds: readonly number[];
+}
+
+/** Either the quests near the character's level, or a given set of quests. */
+type CandidateScope = { minLevel: number } | { questIds: readonly number[] };
+
 /**
- * Quests the character can start now: near their level, open to their class,
- * not finished, with every finish-first prerequisite ticked. The next step of a
- * chain they've started comes first, then the rest by EXP.
+ * Unfinished quests open to the character's class and level, with what still
+ * stands in the way of each. Both the home page and the chain pages decide
+ * "can start now" from this, so they can't disagree.
  */
-export function getQuestSuggestions(sql: Sqlite, input: QuestSuggestionInput): QuestSuggestions {
-  const done = JSON.stringify(input.doneIds);
-  const rows = sql.selectObjects<QuestCandidateRow>(
+function questCandidates(
+  sql: Sqlite,
+  state: CharacterQuestState,
+  scope: CandidateScope,
+): QuestCandidateRow[] {
+  const inScope =
+    'minLevel' in scope
+      ? 'q.required_level BETWEEN ? AND ?'
+      : 'q.id IN (SELECT value FROM json_each(?)) AND COALESCE(q.required_level, 0) <= ?';
+  const scopeParams =
+    'minLevel' in scope
+      ? [scope.minLevel, state.level]
+      : [JSON.stringify(scope.questIds), state.level];
+  return sql.selectObjects<QuestCandidateRow>(
     `WITH done(id) AS (SELECT value FROM json_each(?)),
      pre AS (
        SELECT r.quest_id, r.target_id FROM quest_requirements r
@@ -51,18 +72,37 @@ export function getQuestSuggestions(sql: Sqlite, input: QuestSuggestionInput): Q
        AND (q.max_level IS NULL OR q.max_level >= ?)
        AND (? IS NULL OR q.required_jobs_json IS NULL
             OR EXISTS (SELECT 1 FROM json_each(q.required_jobs_json) j WHERE j.value = ?))
-       AND q.required_level BETWEEN ? AND ?`,
-    [done, input.level, input.jobId, input.jobId, input.minLevel, input.level],
+       AND ${inScope}`,
+    [JSON.stringify(state.doneIds), state.level, state.jobId, state.jobId, ...scopeParams],
   );
+}
 
-  const ready = rows.filter((r) => Number(r.open_prerequisites) === 0);
+/** Why a candidate can't be started now, or null when it can. */
+function startBlocker(r: QuestCandidateRow, now: string): 'locked' | 'ended' | 'noStartNpc' | null {
+  if (Number(r.open_prerequisites) > 0) return 'locked';
+  if (r.available_until != null && r.available_until < now) return 'ended';
+  if (!Number(r.start_npc_placed)) return 'noStartNpc';
+  return null;
+}
+
+/**
+ * Quests the character can start now: near their level, open to their class,
+ * not finished, with every finish-first prerequisite ticked. The next step of a
+ * chain they've started comes first, then the rest by EXP.
+ */
+export function getQuestSuggestions(sql: Sqlite, input: QuestSuggestionInput): QuestSuggestions {
+  const rows = questCandidates(sql, input, { minLevel: input.minLevel });
   const shown: QuestSuggestion[] = [];
   const leftOut: QuestSuggestions['leftOut'] = [];
-  for (const r of ready) {
-    const ended = r.available_until != null && r.available_until < input.now;
-    const unplaced = !Number(r.start_npc_placed);
-    if (ended || unplaced) {
-      leftOut.push({ id: Number(r.id), name: r.name, reason: ended ? 'ended' : 'noStartNpc' });
+  let lockedCount = 0;
+  for (const r of rows) {
+    const blocker = startBlocker(r, input.now);
+    if (blocker === 'locked') {
+      lockedCount += 1;
+      continue;
+    }
+    if (blocker) {
+      leftOut.push({ id: Number(r.id), name: r.name, reason: blocker });
       continue;
     }
     shown.push({
@@ -79,12 +119,14 @@ export function getQuestSuggestions(sql: Sqlite, input: QuestSuggestionInput): Q
       Number(b.nextInChain) - Number(a.nextInChain) || (b.rewardExp ?? 0) - (a.rewardExp ?? 0),
   );
   leftOut.sort((a, b) => a.name.localeCompare(b.name));
-  return {
-    quests: shown.slice(0, input.limit),
-    readyCount: shown.length,
-    lockedCount: rows.length - ready.length,
-    leftOut,
-  };
+  return { quests: shown.slice(0, input.limit), readyCount: shown.length, lockedCount, leftOut };
+}
+
+/** Which of the given quests the character can start now, by the home page's rules. */
+export function getStartableQuestIds(sql: Sqlite, input: StartableQuestInput): number[] {
+  return questCandidates(sql, input, { questIds: input.questIds })
+    .filter((r) => startBlocker(r, input.now) === null)
+    .map((r) => Number(r.id));
 }
 
 /**

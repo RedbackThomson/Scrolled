@@ -1,7 +1,12 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Sqlite } from '../sqlite';
-import { getQuestSuggestions, getTrainingSuggestions, listWorldMapAreas } from './suggestions';
+import {
+  getQuestSuggestions,
+  getStartableQuestIds,
+  getTrainingSuggestions,
+  listWorldMapAreas,
+} from './suggestions';
 import { applyFilters, MAP_FILTER } from './shared/filters';
 
 let sql: Sqlite;
@@ -50,6 +55,12 @@ describe('quest suggestions', () => {
       { id: 7, name: 'Ended', reason: 'ended' },
       { id: 6, name: 'Unplaced NPC', reason: 'noStartNpc' },
     ]);
+  });
+
+  it('answers "can start now" for any quests by the same rules, below the level window too', () => {
+    expect(
+      getStartableQuestIds(sql, { ...input, questIds: [1, 3, 4, 5, 6, 7, 8, 10] }).sort(),
+    ).toEqual([1, 4, 8]);
   });
 
   it('ignores class requirements when the character has no class', () => {

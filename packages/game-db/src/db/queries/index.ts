@@ -10,6 +10,7 @@ import type { ClassWeaponFacts } from '../../domain/classWeapons';
 import type {
   QuestSuggestionInput,
   QuestSuggestions,
+  StartableQuestInput,
   TrainingSuggestion,
   TrainingSuggestionInput,
   WorldMapArea,
@@ -536,6 +537,10 @@ export class DbApi implements GameDatabase {
 
   async getQuestSuggestions(input: QuestSuggestionInput): Promise<QuestSuggestions> {
     return suggestions.getQuestSuggestions(this.sql, input);
+  }
+
+  async getStartableQuestIds(input: StartableQuestInput): Promise<number[]> {
+    return suggestions.getStartableQuestIds(this.sql, input);
   }
 
   async getTrainingSuggestions(input: TrainingSuggestionInput): Promise<TrainingSuggestion[]> {

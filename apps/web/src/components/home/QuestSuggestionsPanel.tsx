@@ -11,14 +11,9 @@ import { characterListFilters, questLevelWindow } from '@/components/characters/
 import { listHref } from '@/components/characters/characterListHref';
 import { useJobsMap } from '@/hooks/useJobs';
 import { useQuestTicks } from '@/hooks/useQuestTicks';
+import { questDateNow } from '@/lib/questTiming';
 
 const SHOWN = 5;
-
-function nowStamp(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 export function QuestSuggestionsPanel({ character }: { character: CharacterRecord }) {
   const client = useMemo(() => getDbClient(), []);
@@ -37,7 +32,7 @@ export function QuestSuggestionsPanel({ character }: { character: CharacterRecor
         minLevel: window.min,
         jobId,
         doneIds,
-        now: nowStamp(),
+        now: questDateNow(),
         limit: SHOWN,
       }),
     placeholderData: (prev) => prev,

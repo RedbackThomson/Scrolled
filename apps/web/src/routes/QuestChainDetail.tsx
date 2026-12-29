@@ -32,7 +32,7 @@ import { getDbClient } from '@/db';
 import type { QuestChainExternalEdgeWithName, QuestChainMemberWithName } from '@/db';
 import { useShowEntityIds } from '@/stores/showEntityIds';
 import { ChainProgress } from '@/components/characters/ChainProgress';
-import { useQuestTicks, type QuestTicks } from '@/hooks/useQuestTicks';
+import { useQuestTicks, useStartableQuestIds, type QuestTicks } from '@/hooks/useQuestTicks';
 const QuestChainGraphModal = lazy(() =>
   import('@/components/QuestChainGraph/QuestChainGraphModal').then((m) => ({
     default: m.QuestChainGraphModal,
@@ -85,6 +85,11 @@ export default function QuestChainDetail() {
   });
   usePageTitle(chainQ.data?.chain.name);
   const ticks = useQuestTicks();
+  const memberIds = useMemo(
+    () => (chainQ.data?.members ?? []).map((m) => m.questId),
+    [chainQ.data],
+  );
+  const startable = useStartableQuestIds(memberIds);
 
   if (chainQ.isLoading) return <DetailPageLoading entity="Quest Chain" id={id} />;
   if (chainQ.error) {
@@ -159,14 +164,10 @@ export default function QuestChainDetail() {
   const depths = [...byDepth.keys()].sort((a, b) => a - b);
 
   const doneCount = members.filter((m) => ticks.done.has(m.questId)).length;
+  // The first step, shallowest first, that the character can start now by the
+  // home page's rules, so the two never disagree.
   const nextStep = ticks.character
-    ? (depths
-        .flatMap((d) => byDepth.get(d)!)
-        .find(
-          (m) =>
-            !ticks.done.has(m.questId) &&
-            edges.every((e) => e.toQuestId !== m.questId || ticks.done.has(e.fromQuestId)),
-        ) ?? null)
+    ? (depths.flatMap((d) => byDepth.get(d)!).find((m) => startable.has(m.questId)) ?? null)
     : null;
 
   return (

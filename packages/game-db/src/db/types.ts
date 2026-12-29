@@ -567,6 +567,14 @@ export interface QuestSuggestionInput {
   limit: number;
 }
 
+export interface StartableQuestInput {
+  level: number;
+  jobId: number | null;
+  doneIds: readonly number[];
+  now: string;
+  questIds: readonly number[];
+}
+
 export interface QuestSuggestion {
   id: number;
   name: string;
@@ -1325,6 +1333,8 @@ export interface GameDatabase {
   /** Every quest that must be finished before this one, however far back. */
   getQuestPrerequisiteClosure(questId: number): Promise<number[]>;
   getQuestSuggestions(input: QuestSuggestionInput): Promise<QuestSuggestions>;
+  /** The given quests the character can start now, by the same rules as suggestions. */
+  getStartableQuestIds(input: StartableQuestInput): Promise<number[]>;
   getTrainingSuggestions(input: TrainingSuggestionInput): Promise<TrainingSuggestion[]>;
   /** Places on the overview world map; empty when the dataset has none. */
   listWorldMapAreas(): Promise<WorldMapArea[]>;
