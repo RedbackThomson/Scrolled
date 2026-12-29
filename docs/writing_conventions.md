@@ -18,6 +18,8 @@ In particular, never use:
 - Logos, mascots, or other visual marks from those properties
 - Phrases that imply affiliation, endorsement, or partnership with any of the above
 
+The one exception is the name **"Monster Book"**, which may label the game-file data that feature defines, because players know it by no other name.
+
 The app is a **generic, format-agnostic wiki tool**. It happens to read a file format that some games use; that's a technical fact, not a brand identity. Write copy as if the underlying game is unnamed.
 
 ### Naming the underlying game
