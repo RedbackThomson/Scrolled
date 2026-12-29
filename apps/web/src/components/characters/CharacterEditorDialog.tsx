@@ -14,7 +14,7 @@ import { Modal } from '@/components/collections/Modal';
 import { FIELD_LABEL } from '@/components/collections/fieldStyles';
 import { useCharacterActions, useCharacters } from '@/hooks/useCharacters';
 import { CharacterMonogram } from './CharacterMonogram';
-import { CHARACTER_COLORS, nextCharacterColor } from './characterLook';
+import { CHARACTER_COLORS, characterColor, nextCharacterColor } from './characterLook';
 
 const STAT_FIELDS: { key: keyof CharacterStats; label: string }[] = [
   { key: 'str', label: 'STR' },
@@ -61,7 +61,7 @@ export function CharacterEditorDialog({
   useEffect(() => {
     if (!open) return;
     setName(character?.name ?? '');
-    setColor(character?.color ?? nextCharacterColor(existing));
+    setColor(character ? characterColor(character) : nextCharacterColor(existing));
     setJobId(character ? character.jobId : (jobs[0]?.id ?? null));
     setLevel(character?.level ?? 1);
     const s = character?.stats;
