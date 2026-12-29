@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./db": "./src/db/index.ts",
     "./db/queries": "./src/db/queries/index.ts",
+    "./db/content": "./src/db/content/index.ts",
     "./db/backup": "./src/db/backup/index.ts",
     "./serverProfiles": "./src/serverProfiles/index.ts",
     "./*": "./src/*.ts"

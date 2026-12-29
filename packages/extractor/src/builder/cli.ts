@@ -9,6 +9,7 @@
 // Run via vite-node so `import.meta.glob` (server profiles) and the
 // sqlite-wasm asset resolve exactly as they do under Vitest:
 //   pnpm dataset:build <wz-dir> --profile <id> --version <label> --out <dir>
+//   Add --rules <file.scrolled-rules> to bake an author's rules file into the dataset.
 //
 // SQL execution is quiet by default; pass --trace-sql to echo every statement
 // (verbose — hundreds of thousands of lines on a full extraction).
@@ -34,6 +35,7 @@ import { createLogger, describeError } from '@scrolled/game-db/lib/logger';
 import { runExtraction } from './runExtraction';
 import { detectKind, gatherSourceFiles } from './files';
 import { writeDatasetRepo } from './pack';
+import { printRulesReport } from './rulesReport';
 
 const log = createLogger('dataset-cli');
 
@@ -59,6 +61,7 @@ interface CliArgs {
   channel?: string;
   kind?: DataSourceKind;
   wzVersion?: WzMapleVersionName;
+  rulesFile?: string;
   traceSql: boolean;
 }
 
@@ -113,6 +116,7 @@ function parseArgs(argv: string[]): CliArgs {
     channel: opts.channel,
     kind,
     wzVersion,
+    rulesFile: opts.rules ? resolve(INVOCATION_CWD, opts.rules) : undefined,
     traceSql: flags.has('trace-sql'),
   };
 }
@@ -230,6 +234,20 @@ async function main() {
   // Bake the server profile into the dataset's own game DB, so it travels
   // *as* the dataset rather than as a separate file the app applies on install.
   await db.setServerProfileConfig(profile);
+
+  // A managed build bakes the rules file in, so every visitor gets the result
+  // and none of them needs (or gets) a switch to undo it.
+  if (args.rulesFile) {
+    if (!existsSync(args.rulesFile)) fail(`--rules file not found: ${args.rulesFile}`);
+    process.stdout.write('  Applying rules file\n');
+    let report;
+    try {
+      report = await db.applyContentRules(readFileSync(args.rulesFile, 'utf8'));
+    } catch (err) {
+      fail(`Invalid --rules file: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    printRulesReport(report, (l) => process.stdout.write(l));
+  }
 
   const gameBytes = await db.exportBytes();
   const status = await db.status();

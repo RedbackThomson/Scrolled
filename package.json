@@ -23,6 +23,7 @@
     "storybook": "pnpm --filter @scrolled/design storybook",
     "build:storybook": "pnpm --filter @scrolled/design build-storybook",
     "dataset:build": "pnpm --filter @scrolled/extractor dataset:build",
+    "dataset:apply-rules": "pnpm --filter @scrolled/extractor dataset:apply-rules",
     "nav-graph:export": "pnpm --filter @scrolled/nav-graph export",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
