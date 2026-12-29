@@ -14,6 +14,7 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { EntityAvatar } from '@/components/entity-display/EntityAvatar';
 import { routeForEntity } from '@/lib/entityRoutes';
 import { countLabel } from './filterSummary';
+import { useListFilterContext } from './listFilterContext';
 import { NAME_COLUMN, type FilterSuggestion } from './smartQuery';
 
 const RESULT_LIMIT = 8;
@@ -62,9 +63,10 @@ export function MobileListSearch({
         : null,
     [filters, settled],
   );
+  const filterContext = useListFilterContext();
   const resultsQ = useQuery({
-    queryKey: ['db', 'facets', 'names', source, resultFilters],
-    queryFn: () => getDbClient().matchingNames(source, resultFilters!, RESULT_LIMIT),
+    queryKey: ['db', 'facets', 'names', source, resultFilters, filterContext],
+    queryFn: () => getDbClient().matchingNames(source, resultFilters!, RESULT_LIMIT, filterContext),
     enabled: resultFilters != null,
   });
 

@@ -1,5 +1,5 @@
 import type { Sqlite } from '../sqlite';
-import type { ColumnFilter, ColumnHistogram, FacetSource } from '../types';
+import type { ColumnFilter, ColumnHistogram, FacetSource, FilterContext } from '../types';
 import {
   EQUIP_FILTER,
   ITEM_FILTER,
@@ -47,11 +47,12 @@ const SOURCES: Record<FacetSource, Source> = {
 function whereClause(
   src: Source,
   filters: Record<string, ColumnFilter>,
+  context: FilterContext | undefined,
   extra: string[] = [],
 ): { clause: string; params: (string | number)[] } {
   const where = [...src.base, ...extra];
   const params: (string | number)[] = [];
-  applyFilters(src.allow, filters, where, params);
+  applyFilters(src.allow, filters, where, params, context);
   return { clause: where.length > 0 ? `WHERE ${where.join(' AND ')}` : '', params };
 }
 
@@ -60,9 +61,10 @@ export function matchingIds(
   sql: Sqlite,
   source: FacetSource,
   filters: Record<string, ColumnFilter>,
+  context?: FilterContext,
 ): number[] {
   const src = SOURCES[source];
-  const { clause, params } = whereClause(src, filters);
+  const { clause, params } = whereClause(src, filters, context);
   const idCol = `${src.table}.id`;
   return sql
     .selectObjects<{
@@ -80,9 +82,10 @@ export function matchingNames(
   source: FacetSource,
   filters: Record<string, ColumnFilter>,
   limit: number,
+  context?: FilterContext,
 ): { id: number; name: string }[] {
   const src = SOURCES[source];
-  const { clause, params } = whereClause(src, filters);
+  const { clause, params } = whereClause(src, filters, context);
   return sql
     .selectObjects<{ id: number; name: string }>(
       `SELECT ${src.table}.id AS id, ${src.table}.name AS name FROM ${src.from} ${clause}
@@ -97,11 +100,12 @@ export function countMatchingMany(
   sql: Sqlite,
   source: FacetSource,
   filterSets: readonly Record<string, ColumnFilter>[],
+  context?: FilterContext,
 ): number[] {
   const src = SOURCES[source];
   return sql.transaction(() =>
     filterSets.map((filters) => {
-      const { clause, params } = whereClause(src, filters);
+      const { clause, params } = whereClause(src, filters, context);
       return Number(
         sql.selectValue(
           `SELECT COUNT(*) FROM ${src.from} ${clause}`,
@@ -123,12 +127,13 @@ export function columnHistogram(
   columnId: string,
   bins: number,
   filters: Record<string, ColumnFilter>,
+  context?: FilterContext,
 ): ColumnHistogram | null {
   const src = SOURCES[source];
   const spec = src.allow[columnId];
   if (!spec || spec.type !== 'number' || bins < 1) return null;
   const col = spec.col;
-  const { clause, params } = whereClause(src, filters, [`${col} IS NOT NULL`]);
+  const { clause, params } = whereClause(src, filters, context, [`${col} IS NOT NULL`]);
   const bind = params.length > 0 ? params : undefined;
   const bounds = (where: string, args?: (string | number)[]) =>
     sql.selectObject<{ lo: number | null; hi: number | null }>(
@@ -139,7 +144,8 @@ export function columnHistogram(
     // When the other filters leave no values, chart the page's whole range
     // with empty bars so the slider still works and the gap is visible.
     let range = bounds(clause, bind);
-    if (range?.lo == null) range = bounds(whereClause(src, {}, [`${col} IS NOT NULL`]).clause);
+    if (range?.lo == null)
+      range = bounds(whereClause(src, {}, undefined, [`${col} IS NOT NULL`]).clause);
     if (range?.lo == null || range.hi == null) return null;
     const min = range.lo;
     const max = range.hi;

@@ -1,5 +1,6 @@
 import type { Sqlite } from '../sqlite';
 import type {
+  FilterContext,
   LevelBandCount,
   ListOptsBase,
   PageResult,
@@ -17,7 +18,7 @@ import {
   clampOffset,
   resolveOrder,
 } from './shared/order';
-import { QUEST_FILTER, applyFilters } from './shared/filters';
+import { QUEST_FILTER, applyFilters, finishedFirst } from './shared/filters';
 import { rowToQuest, type QuestRow } from './shared/rowMappers';
 
 export function upsertQuests(sql: Sqlite, quests: QuestRecord[]): number {
@@ -85,7 +86,7 @@ export function getQuestsMany(sql: Sqlite, ids: readonly number[]): QuestRecord[
 
 export function listQuests(
   sql: Sqlite,
-  opts: ListOptsBase & { parent?: string; excludeIds?: readonly number[] } = {},
+  opts: ListOptsBase & { parent?: string; context?: FilterContext } = {},
 ): PageResult<QuestRecord> {
   const limit = clampLimit(opts.limit);
   const offset = clampOffset(opts.offset);
@@ -100,11 +101,7 @@ export function listQuests(
     where.push('parent = ?');
     params.push(opts.parent);
   }
-  applyFilters(QUEST_FILTER, opts.filters, where, params);
-  if (opts.excludeIds?.length) {
-    where.push('id NOT IN (SELECT value FROM json_each(?))');
-    params.push(JSON.stringify(opts.excludeIds));
-  }
+  applyFilters(QUEST_FILTER, opts.filters, where, params, opts.context);
   const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
   return sql.transaction(() => {
     const total = Number(
@@ -403,9 +400,6 @@ export function replaceQuestRelations(
  * State 0 means the other quest must not have been started and 1 that it must
  * be under way, which a finished-quest tick can't express either way.
  */
-function finishedFirst(alias: string): string {
-  return `${alias}.kind = 'questPre' AND ${alias}.amount = 2 AND ${alias}.target_id IS NOT NULL`;
-}
 
 /** Every quest that must be finished before this one, however far back. */
 export function getQuestPrerequisiteClosure(sql: Sqlite, questId: number): number[] {

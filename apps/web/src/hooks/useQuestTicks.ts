@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check } from 'lucide-react';
+import { Check, Undo2 } from 'lucide-react';
 import { getDbClient } from '@/db';
 import { getUserDbClient, type CharacterRecord } from '@/db/user';
 import { showToast } from '@/stores/toasts';
@@ -38,8 +38,8 @@ export interface QuestTicks {
   done: ReadonlySet<number>;
   /**
    * Tick or untick a quest for the active character. Ticking also ticks every
-   * quest that has to be finished before it, and the toast offers Undo for
-   * exactly what changed.
+   * quest that has to be finished before it. Either way a toast offers Undo
+   * for exactly what changed.
    */
   toggle: (questId: number, questName: string) => void;
 }
@@ -74,7 +74,21 @@ export function useQuestTicks(): QuestTicks {
       if (!character) return;
       const characterId = character.id;
       if (done.has(questId)) {
-        unmark.mutate({ characterId, ids: [questId] });
+        unmark.mutate(
+          { characterId, ids: [questId] },
+          {
+            // A Done or Status filter can drop the quest from view, so Undo can't rely on its row.
+            onSuccess: () =>
+              showToast({
+                icon: Undo2,
+                message: `Marked ${questName} not done`,
+                action: {
+                  label: 'Undo',
+                  run: () => void userDb.markQuestsDone(characterId, [questId]).then(refresh),
+                },
+              }),
+          },
+        );
         return;
       }
       mark.mutate(

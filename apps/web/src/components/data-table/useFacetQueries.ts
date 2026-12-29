@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getDbClient, type ColumnFilter, type FacetSource } from '@/db';
+import { useListFilterContext } from './listFilterContext';
 
 const HISTOGRAM_BINS = 14;
 
@@ -19,9 +20,10 @@ export function useMatchCounts(
   enabled = true,
 ) {
   const client = useMemo(() => getDbClient(), []);
+  const context = useListFilterContext();
   return useQuery({
-    queryKey: ['db', 'facets', 'count', source, filterSets],
-    queryFn: () => client.countMatchingMany(source, filterSets),
+    queryKey: ['db', 'facets', 'count', source, filterSets, context],
+    queryFn: () => client.countMatchingMany(source, filterSets, context),
     enabled: enabled && filterSets.length > 0,
     placeholderData: keepPreviousData,
   });
@@ -36,9 +38,10 @@ export function useColumnHistogram(
 ) {
   const client = useMemo(() => getDbClient(), []);
   const others = useMemo(() => withoutColumn(filters, columnId), [filters, columnId]);
+  const context = useListFilterContext();
   return useQuery({
-    queryKey: ['db', 'facets', 'histogram', source, columnId, bins, others],
-    queryFn: () => client.columnHistogram(source, columnId, bins, others),
+    queryKey: ['db', 'facets', 'histogram', source, columnId, bins, others, context],
+    queryFn: () => client.columnHistogram(source, columnId, bins, others, context),
   });
 }
 

@@ -9,7 +9,7 @@ import {
   LEVEL_BY_STATUS,
   type ElementStatus,
 } from '../../../domain/mobElements';
-import type { ColumnFilter } from '../../types';
+import type { ColumnFilter, FilterContext } from '../../types';
 import { MAP_AREA_EXPR } from '../suggestions';
 
 export { ANY_CLASS };
@@ -26,7 +26,15 @@ export { ANY_CLASS };
  */
 export interface FilterSpec {
   col: string;
-  type: 'string' | 'number' | 'classMask' | 'elementStatus' | 'presence' | 'jsonNumberList';
+  type:
+    | 'string'
+    | 'number'
+    | 'classMask'
+    | 'elementStatus'
+    | 'presence'
+    | 'jsonNumberList'
+    | 'questStatus'
+    | 'questDone';
   /**
    * For `elementStatus` columns: which status against the chosen element
    * the filter should match (`weak` / `resistant` / `immune`). The DB
@@ -133,7 +141,29 @@ export const QUEST_FILTER: Record<string, FilterSpec> = {
   rewardMeso: { col: 'reward_meso', type: 'number' },
   rewardFame: { col: 'reward_fame', type: 'number' },
   id: { col: 'id', type: 'string' },
+  questStatus: { col: 'quests.id', type: 'questStatus' },
+  done: { col: 'quests.id', type: 'questDone' },
 };
+
+/** A quest requirement that another quest be finished first. */
+export function finishedFirst(alias: string): string {
+  return `${alias}.kind = 'questPre' AND ${alias}.amount = 2 AND ${alias}.target_id IS NOT NULL`;
+}
+
+/** The quest progress values the `questStatus` filter accepts. */
+export const QUEST_STATUSES = ['done', 'ready', 'locked'] as const;
+export type QuestStatus = (typeof QUEST_STATUSES)[number];
+
+/** SQL for one progress value; each `?` binds the JSON list of finished quest ids. */
+function questProgressSql(col: string, status: QuestStatus | 'open'): string {
+  const isDone = `${col} IN (SELECT value FROM json_each(?))`;
+  const openPre = `EXISTS (SELECT 1 FROM quest_requirements pre
+    WHERE pre.quest_id = ${col} AND ${finishedFirst('pre')}
+      AND pre.target_id NOT IN (SELECT value FROM json_each(?)))`;
+  if (status === 'done') return isDone;
+  if (status === 'open') return `NOT ${isDone}`;
+  return `(NOT ${isDone} AND ${status === 'locked' ? '' : 'NOT '}${openPre})`;
+}
 
 export const SKILL_FILTER: Record<string, FilterSpec> = {
   name: { col: 'name', type: 'string' },
@@ -170,12 +200,30 @@ export function applyFilters(
   filters: Record<string, ColumnFilter> | undefined,
   where: string[],
   params: (string | number)[],
+  context: FilterContext = {},
 ): void {
   if (!filters) return;
   for (const [key, filter] of Object.entries(filters)) {
     const spec = allow[key];
     if (!spec) continue;
-    if (spec.type === 'string' && filter.kind === 'string' && filter.value) {
+    if (spec.type === 'questStatus' || spec.type === 'questDone') {
+      // Progress belongs to a character; without one these filters match nothing to narrow.
+      if (!context.doneQuestIds) continue;
+      const statuses: (QuestStatus | 'open')[] =
+        spec.type === 'questDone'
+          ? filter.kind === 'range' && filter.min === filter.max
+            ? [filter.min === 1 ? 'done' : 'open']
+            : []
+          : filter.kind === 'enum'
+            ? QUEST_STATUSES.filter((s) => filter.values.includes(s))
+            : [];
+      if (statuses.length === 0) continue;
+      const done = JSON.stringify(context.doneQuestIds);
+      const parts = statuses.map((s) => questProgressSql(spec.col, s));
+      for (const part of parts)
+        params.push(...Array<string>(part.split('?').length - 1).fill(done));
+      where.push(parts.length === 1 ? parts[0]! : `(${parts.join(' OR ')})`);
+    } else if (spec.type === 'string' && filter.kind === 'string' && filter.value) {
       const esc = escapeLikeLiteral(filter.value);
       const pattern =
         filter.mode === 'prefix'

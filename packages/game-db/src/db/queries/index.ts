@@ -20,6 +20,7 @@ import type { Sqlite } from '../sqlite';
 import type {
   ChairRecord,
   ColumnFilter,
+  FilterContext,
   ColumnHistogram,
   FacetSource,
   ConsumableSpecRecord,
@@ -237,20 +238,26 @@ export class DbApi implements GameDatabase {
   async countMatchingMany(
     source: FacetSource,
     filterSets: readonly Record<string, ColumnFilter>[],
+    context?: FilterContext,
   ): Promise<number[]> {
-    return facets.countMatchingMany(this.sql, source, filterSets);
+    return facets.countMatchingMany(this.sql, source, filterSets, context);
   }
 
   async matchingNames(
     source: FacetSource,
     filters: Record<string, ColumnFilter>,
     limit: number,
+    context?: FilterContext,
   ): Promise<{ id: number; name: string }[]> {
-    return facets.matchingNames(this.sql, source, filters, limit);
+    return facets.matchingNames(this.sql, source, filters, limit, context);
   }
 
-  async matchingIds(source: FacetSource, filters: Record<string, ColumnFilter>): Promise<number[]> {
-    return facets.matchingIds(this.sql, source, filters);
+  async matchingIds(
+    source: FacetSource,
+    filters: Record<string, ColumnFilter>,
+    context?: FilterContext,
+  ): Promise<number[]> {
+    return facets.matchingIds(this.sql, source, filters, context);
   }
 
   async columnHistogram(
@@ -258,8 +265,9 @@ export class DbApi implements GameDatabase {
     columnId: string,
     bins: number,
     filters: Record<string, ColumnFilter>,
+    context?: FilterContext,
   ): Promise<ColumnHistogram | null> {
-    return facets.columnHistogram(this.sql, source, columnId, bins, filters);
+    return facets.columnHistogram(this.sql, source, columnId, bins, filters, context);
   }
 
   // -- mobs -------------------------------------------------------------------
@@ -451,7 +459,7 @@ export class DbApi implements GameDatabase {
   }
 
   async listQuests(
-    opts: ListOptsBase & { parent?: string; excludeIds?: readonly number[] } = {},
+    opts: ListOptsBase & { parent?: string; context?: FilterContext } = {},
   ): Promise<PageResult<QuestRecord>> {
     return quests.listQuests(this.sql, opts);
   }

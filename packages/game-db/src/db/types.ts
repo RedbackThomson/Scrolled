@@ -1078,6 +1078,12 @@ export type ColumnFilter =
   | { kind: 'enum'; values: string[] }
   | { kind: 'range'; min?: number; max?: number };
 
+/** What some filters need beyond the game data, e.g. a quest list's progress filters. */
+export interface FilterContext {
+  /** Quests the active character finished. Without it, quest progress filters are ignored. */
+  doneQuestIds?: readonly number[];
+}
+
 /**
  * Common opts shared by the paginated list APIs. `orderBy` is a public
  * column id (e.g. `'level'`, `'requiredLevel'`) validated by the
@@ -1163,21 +1169,28 @@ export interface GameDatabase {
   countMatchingMany(
     source: FacetSource,
     filterSets: readonly Record<string, ColumnFilter>[],
+    context?: FilterContext,
   ): Promise<number[]>;
   /** Up to `limit` matching rows' ids and names, sorted by name. */
   matchingNames(
     source: FacetSource,
     filters: Record<string, ColumnFilter>,
     limit: number,
+    context?: FilterContext,
   ): Promise<{ id: number; name: string }[]>;
   /** Ids of every row on a list page matching `filters`. */
-  matchingIds(source: FacetSource, filters: Record<string, ColumnFilter>): Promise<number[]>;
+  matchingIds(
+    source: FacetSource,
+    filters: Record<string, ColumnFilter>,
+    context?: FilterContext,
+  ): Promise<number[]>;
   /** A number column's distribution under `filters`; null for non-numeric or empty columns. */
   columnHistogram(
     source: FacetSource,
     columnId: string,
     bins: number,
     filters: Record<string, ColumnFilter>,
+    context?: FilterContext,
   ): Promise<ColumnHistogram | null>;
   getEquipIcon(id: number): Promise<Uint8Array | null>;
 
@@ -1278,9 +1291,8 @@ export interface GameDatabase {
   getQuest(id: number): Promise<QuestRecord | null>;
   /** Fetch many quests by id in one query. Missing ids are omitted. */
   getQuestsMany(ids: readonly number[]): Promise<QuestRecord[]>;
-  /** `excludeIds` drops quests by id, e.g. ones the active character finished. */
   listQuests(
-    opts?: ListOptsBase & { parent?: string; excludeIds?: readonly number[] },
+    opts?: ListOptsBase & { parent?: string; context?: FilterContext },
   ): Promise<PageResult<QuestRecord>>;
   /** Distinct quest `parent` values for filter UIs. */
   listQuestParents(): Promise<string[]>;

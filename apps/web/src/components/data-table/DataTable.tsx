@@ -32,6 +32,7 @@ import { collectFilterable } from './Filterable';
 import { activeFilterChips, isFilterActive } from './filterSummary';
 import { presetMatches, type FacetDef, type ListPreset } from './presets';
 import { useMatchCounts } from './useFacetQueries';
+import { useListFilterContext } from './listFilterContext';
 import { paramsToFilters } from './filterParams';
 import { SavedSearchShelf, type ShelfTab } from './SavedSearchShelf';
 import { useSavedSearch } from './useSavedSearch';
@@ -278,12 +279,13 @@ export function DataTable<TData>({
   const totalPages = Math.max(Math.ceil(total / state.size), 1);
 
   const selectable = entity != null;
+  const filterContext = useListFilterContext();
   const resolveAll = useCallback(
     () =>
       getDbClient()
-        .matchingIds(source, filters)
+        .matchingIds(source, filters, filterContext)
         .then((ids) => ids.map(String)),
-    [source, filters],
+    [source, filters, filterContext],
   );
   const selection = useRowSelection(JSON.stringify(filters), resolveAll);
   const pageRowIds = useMemo(() => data.map((row) => getRowId(row)), [data, getRowId]);
