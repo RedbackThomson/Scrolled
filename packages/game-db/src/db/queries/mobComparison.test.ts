@@ -47,8 +47,8 @@ describe('mob summons and comparison', () => {
       mobSpawns: [],
     });
     await db.replaceMobSummons([
-      { parentId: 100, childId: 101, kind: 'summon' },
-      { parentId: 100, childId: 101, kind: 'revive' },
+      { parentId: 100, childId: 101, kind: 'summon', count: 1 },
+      { parentId: 100, childId: 101, kind: 'revive', count: 1 },
     ]);
   });
 
@@ -60,8 +60,20 @@ describe('mob summons and comparison', () => {
     expect(await db.getMobSpawnedBy(1)).toEqual([]);
   });
 
+  it('lists the mobs a mob creates, revives first, with counts', async () => {
+    await db.replaceMobSummons([
+      { parentId: 100, childId: 101, kind: 'summon', count: 1 },
+      { parentId: 100, childId: 102, kind: 'revive', count: 6 },
+    ]);
+    expect(await db.getMobSpawns(100)).toEqual([
+      { mobId: 102, name: 'Hidden', level: 20, kind: 'revive', count: 6 },
+      { mobId: 101, name: 'Minion', level: 20, kind: 'summon', count: 1 },
+    ]);
+    expect(await db.getMobSpawns(1)).toEqual([]);
+  });
+
   it('replaces a parent mob’s summons', async () => {
-    await db.replaceMobSummons([{ parentId: 100, childId: 102, kind: 'summon' }]);
+    await db.replaceMobSummons([{ parentId: 100, childId: 102, kind: 'summon', count: 1 }]);
     expect(await db.getMobSpawnedBy(101)).toEqual([]);
     expect((await db.getMobSpawnedBy(102)).map((s) => s.mobId)).toEqual([100]);
   });

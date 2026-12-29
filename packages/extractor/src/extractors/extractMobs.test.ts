@@ -235,7 +235,11 @@ describe('extractMobs', () => {
     const base = makeSource(
       {
         'Mob.wz': [{ name: '0300000.img', fullPath: img, kind: 'image', hasChildren: true }],
-        [`${img}/info/revive`]: [leaf('0', '', 300001), leaf('1', '', 300002)],
+        [`${img}/info/revive`]: [
+          leaf('0', '', 300001),
+          leaf('1', '', 300002),
+          leaf('2', '', 300002),
+        ],
         [`${img}/info/skill`]: [skillEntry(0), skillEntry(1), skillEntry(2)],
       },
       {
@@ -268,10 +272,10 @@ describe('extractMobs', () => {
     const result = await extractMobs(source);
 
     expect(result.summons).toEqual([
-      { parentId: 300000, childId: 300001, kind: 'revive' },
-      { parentId: 300000, childId: 300002, kind: 'revive' },
-      { parentId: 300000, childId: 300003, kind: 'summon' },
-      { parentId: 300000, childId: 300001, kind: 'summon' },
+      { parentId: 300000, childId: 300001, kind: 'revive', count: 1 },
+      { parentId: 300000, childId: 300002, kind: 'revive', count: 2 },
+      { parentId: 300000, childId: 300003, kind: 'summon', count: 1 },
+      { parentId: 300000, childId: 300001, kind: 'summon', count: 1 },
     ]);
   });
 });

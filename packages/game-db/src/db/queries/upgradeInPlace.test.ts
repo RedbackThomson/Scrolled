@@ -62,6 +62,7 @@ describe('a revision-22 library', () => {
 
     // Features that need the newer data degrade to "nothing yet" rather than failing.
     expect(await db.getMobSpawnedBy(1)).toEqual([]);
+    expect(await db.getMobSpawns(1)).toEqual([]);
     expect(await db.getMobGrindScores(1)).toEqual([]);
     expect((await db.getMobComparison(1, 'exp'))?.comparedCount).toBe(29);
   });

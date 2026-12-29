@@ -9,6 +9,7 @@ import {
   MapPin,
   Package,
   ScrollText,
+  Sprout,
   Trophy,
   Wand2,
 } from 'lucide-react';
@@ -102,6 +103,12 @@ export default function MobDetail() {
     queryFn: () => client.getMobSummonedFrom(id),
     enabled: Number.isFinite(id),
   });
+  // Empty on libraries built before summons were extracted, so the section stays hidden.
+  const spawnsQ = useQuery({
+    queryKey: ['db', 'mob', id, 'spawns'],
+    queryFn: () => client.getMobSpawns(id),
+    enabled: Number.isFinite(id),
+  });
   const spawnedByQ = useQuery({
     queryKey: ['db', 'mob', id, 'spawned-by'],
     queryFn: () => client.getMobSpawnedBy(id),
@@ -188,6 +195,7 @@ export default function MobDetail() {
 
   const m = mobQ.data;
   const spawnedFrom = spawnedByQ.data ?? [];
+  const spawns = spawnsQ.data ?? [];
   const statTiles = (
     <>
       <StatTile label="Level" value={m.level ?? '—'} color="var(--stat-level)" />
@@ -356,6 +364,21 @@ export default function MobDetail() {
               subtitle={
                 p.kind === 'revive' ? 'Appears when it is defeated' : 'Summoned during the fight'
               }
+            />
+          ))}
+        </DetailListSection>
+      )}
+
+      {spawns.length > 0 && (
+        <DetailListSection icon={Sprout} title="Spawns" count={spawns.length}>
+          {spawns.map((c) => (
+            <EntityRow
+              key={`${c.mobId}-${c.kind}`}
+              entity="mob"
+              id={c.mobId}
+              name={c.name}
+              subtitle={c.kind === 'revive' ? 'When defeated' : 'Summons in battle'}
+              meta={c.count > 1 ? `×${c.count}` : undefined}
             />
           ))}
         </DetailListSection>

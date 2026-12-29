@@ -1157,6 +1157,15 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX IF NOT EXISTS map_mob_grind_mob_idx ON map_mob_grind (mob_id);
     `,
   },
+  {
+    version: 42,
+    name: 'mob summon counts',
+    sql: `
+      -- How many of a mob a parent creates at once (a house releasing six
+      -- fish). Existing rows mean one until the library is refreshed.
+      ALTER TABLE mob_summons ADD COLUMN count INTEGER NOT NULL DEFAULT 1;
+    `,
+  },
 ];
 
 /**

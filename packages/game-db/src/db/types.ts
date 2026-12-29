@@ -579,6 +579,8 @@ export interface MobSummonRecord {
   parentId: number;
   childId: number;
   kind: 'revive' | 'summon';
+  /** How many it creates at once, e.g. a house that releases six fish. */
+  count: number;
 }
 
 /** A mob that spawns the queried mob, joined to its name and level. */
@@ -653,6 +655,15 @@ export interface WorldMapArea {
   id: string;
   name: string;
   mapCount: number;
+}
+
+/** A mob the queried mob creates, joined to its name and level. */
+export interface MobSpawnTarget {
+  mobId: number;
+  name: string;
+  level: number | null;
+  kind: MobSummonRecord['kind'];
+  count: number;
 }
 
 /** A row from `mob_drops` joined to the item / equip's display name. */
@@ -1251,6 +1262,8 @@ export interface GameDatabase {
   replaceMobDrops(drops: MobDropRecord[]): Promise<void>;
   /** Mobs that summon this mob or turn into it when defeated. */
   getMobSpawnedBy(mobId: number): Promise<MobSpawnSource[]>;
+  /** Mobs this mob creates when defeated or with its summon skill. */
+  getMobSpawns(mobId: number): Promise<MobSpawnTarget[]>;
   /** Replace `mob_summons` rows for the affected parent mobs in one transaction. */
   replaceMobSummons(summons: MobSummonRecord[]): Promise<void>;
   /** How a mob ranks against comparable monsters near its level; null if it isn't comparable. */

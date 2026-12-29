@@ -189,21 +189,28 @@ async function readMobSummons(
   summonLists: Map<number, number[]>,
 ): Promise<MobSummonRecord[]> {
   const out: MobSummonRecord[] = [];
-  const add = (childId: number, kind: MobSummonRecord['kind']) => {
-    if (!out.some((s) => s.childId === childId && s.kind === kind)) {
-      out.push({ parentId, childId, kind });
-    }
+  const add = (childId: number, kind: MobSummonRecord['kind'], count: number) => {
+    const existing = out.find((s) => s.childId === childId && s.kind === kind);
+    if (existing) existing.count = Math.max(existing.count, count);
+    else out.push({ parentId, childId, kind, count });
   };
-  for (const childId of mobIdsIn(await source.listChildren(`${infoPath}/revive`))) {
-    add(childId, 'revive');
-  }
+  // Repeats within one list mean several at once (a house releasing six fish).
+  const tally = (ids: number[]) => {
+    const counts = new Map<number, number>();
+    for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
+    return counts;
+  };
+  const revive = mobIdsIn(await source.listChildren(`${infoPath}/revive`));
+  for (const [childId, count] of tally(revive)) add(childId, 'revive', count);
   for (const entry of await source.listChildren(`${infoPath}/skill`)) {
     const [skillId, level] = await Promise.all([
       pathToNumber(source, `${entry.fullPath}/skill`),
       pathToNumber(source, `${entry.fullPath}/level`),
     ]);
     if (skillId !== SUMMON_SKILL_ID || level === null) continue;
-    for (const childId of summonLists.get(level) ?? []) add(childId, 'summon');
+    for (const [childId, count] of tally(summonLists.get(level) ?? [])) {
+      add(childId, 'summon', count);
+    }
   }
   return out;
 }

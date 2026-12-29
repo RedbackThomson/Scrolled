@@ -9,6 +9,7 @@ import type {
   MobComparisonMetric,
   MobRecord,
   MobSpawnSource,
+  MobSpawnTarget,
   MobSummonRecord,
   MobSummonSource,
   PageResult,
@@ -278,16 +279,39 @@ export function getMobSpawnedBy(sql: Sqlite, mobId: number): MobSpawnSource[] {
     }));
 }
 
+export function getMobSpawns(sql: Sqlite, mobId: number): MobSpawnTarget[] {
+  return sql
+    .selectObjects<{
+      child_id: number;
+      name: string;
+      level: number | null;
+      kind: string;
+      count: number;
+    }>(
+      `SELECT s.child_id, m.name, m.level, s.kind, s.count
+       FROM mob_summons s JOIN mobs m ON m.id = s.child_id
+       WHERE s.parent_id = ?
+       ORDER BY s.kind = 'summon', m.name, s.child_id`,
+      [mobId],
+    )
+    .map((r) => ({
+      mobId: r.child_id,
+      name: r.name,
+      level: r.level,
+      kind: r.kind === 'revive' ? 'revive' : 'summon',
+      count: Number(r.count),
+    }));
+}
+
 export function replaceMobSummons(sql: Sqlite, summons: MobSummonRecord[]): void {
   const parents = new Set(summons.map((s) => s.parentId));
   sql.transaction(() => {
     for (const id of parents) sql.exec('DELETE FROM mob_summons WHERE parent_id = ?', [id]);
     for (const s of summons) {
-      sql.exec('INSERT OR IGNORE INTO mob_summons (parent_id, child_id, kind) VALUES (?, ?, ?)', [
-        s.parentId,
-        s.childId,
-        s.kind,
-      ]);
+      sql.exec(
+        'INSERT OR IGNORE INTO mob_summons (parent_id, child_id, kind, count) VALUES (?, ?, ?, ?)',
+        [s.parentId, s.childId, s.kind, s.count],
+      );
     }
   });
 }

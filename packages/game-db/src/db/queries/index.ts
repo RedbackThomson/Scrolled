@@ -55,6 +55,7 @@ import type {
   MobComparisonMetric,
   MobRecord,
   MobSpawnSource,
+  MobSpawnTarget,
   MobSummonRecord,
   MobSummonSource,
   GrindScore,
@@ -328,6 +329,10 @@ export class DbApi implements GameDatabase {
 
   async getMobSpawnedBy(mobId: number): Promise<MobSpawnSource[]> {
     return mobs.getMobSpawnedBy(this.sql, mobId);
+  }
+
+  async getMobSpawns(mobId: number): Promise<MobSpawnTarget[]> {
+    return mobs.getMobSpawns(this.sql, mobId);
   }
 
   async replaceMobSummons(summons: MobSummonRecord[]): Promise<void> {
