@@ -355,6 +355,9 @@ importers:
       '@scrolled/list-filters':
         specifier: workspace:*
         version: link:../list-filters
+      '@tanstack/react-hotkeys':
+        specifier: ^0.10.0
+        version: 0.10.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       clsx:
         specifier: ^2.1.1
         version: 2.1.1

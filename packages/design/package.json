@@ -29,6 +29,7 @@
     "@fontsource/jetbrains-mono": "^5.1.0",
     "@radix-ui/react-dialog": "^1.1.15",
     "@scrolled/list-filters": "workspace:*",
+    "@tanstack/react-hotkeys": "^0.10.0",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "lucide-react": "^0.451.0",
