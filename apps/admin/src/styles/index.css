@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    @apply h-full min-h-full;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+/* Map React Flow's themable CSS variables onto the design tokens so the
+   Background, MiniMap, Controls, and default edges follow light/dark mode.
+   Kept OUTSIDE @layer base so React Flow's unlayered defaults don't win the
+   cascade (unlayered styles beat layered ones). Var list:
+   node_modules/@xyflow/react/dist/style.css. */
+.react-flow {
+  --xy-background-color: var(--surface-page);
+  --xy-background-pattern-color: color-mix(in oklab, var(--text-2) 35%, transparent);
+  --xy-edge-stroke: var(--text-2);
+  --xy-edge-stroke-selected: var(--accent);
+  --xy-handle-background-color: var(--text-2);
+  --xy-handle-border-color: var(--surface-page);
+  --xy-controls-button-background-color: var(--surface-card);
+  --xy-controls-button-background-color-hover: var(--surface-row-hover);
+  --xy-controls-button-color: var(--text-1);
+  --xy-controls-button-color-hover: var(--text-1);
+  --xy-controls-button-border-color: var(--border-1);
+  --xy-minimap-background-color: var(--surface-card);
+  --xy-minimap-mask-background-color: color-mix(in oklab, var(--surface-page) 60%, transparent);
+  --xy-minimap-mask-stroke-color: var(--border-1);
+  --xy-minimap-node-background-color: var(--text-2);
+  --xy-minimap-node-stroke-color: var(--border-1);
+}

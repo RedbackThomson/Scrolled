@@ -19,6 +19,7 @@
     "build:identity": "pnpm --filter @scrolled/web build:identity",
     "preview": "pnpm --filter @scrolled/web preview",
     "dev:navigator": "pnpm --filter @scrolled/navigator dev",
+    "dev:admin": "pnpm --filter @scrolled/admin dev",
     "build:navigator": "pnpm --filter @scrolled/navigator build",
     "storybook": "pnpm --filter @scrolled/design storybook",
     "build:storybook": "pnpm --filter @scrolled/design build-storybook",
