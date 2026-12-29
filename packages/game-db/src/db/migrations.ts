@@ -1181,13 +1181,13 @@ export const MIGRATIONS: readonly Migration[] = [
     sql: `
       -- The rules file last applied to this database, kept so the site can
       -- re-run it and the admin app can compare against it.
-      CREATE TABLE content_rules (
+      CREATE TABLE IF NOT EXISTS content_rules (
         id        INTEGER PRIMARY KEY CHECK (id = 1),
         file_json TEXT NOT NULL,
         applied_at TEXT NOT NULL DEFAULT ''
       );
 
-      CREATE TABLE content_hidden (
+      CREATE TABLE IF NOT EXISTS content_hidden (
         kind   TEXT NOT NULL,
         id     INTEGER NOT NULL,
         reason TEXT,
@@ -1196,7 +1196,7 @@ export const MIGRATIONS: readonly Migration[] = [
 
       -- Corrections are written into the game tables; these keep what they
       -- replaced so the next apply can put the game files' version back first.
-      CREATE TABLE content_value_originals (
+      CREATE TABLE IF NOT EXISTS content_value_originals (
         table_name  TEXT NOT NULL,
         id          INTEGER NOT NULL,
         column_name TEXT NOT NULL,
@@ -1204,7 +1204,7 @@ export const MIGRATIONS: readonly Migration[] = [
         PRIMARY KEY (table_name, id, column_name)
       ) WITHOUT ROWID;
 
-      CREATE TABLE content_link_edits (
+      CREATE TABLE IF NOT EXISTS content_link_edits (
         seq        INTEGER PRIMARY KEY,
         table_name TEXT NOT NULL,
         op         TEXT NOT NULL,
@@ -1212,7 +1212,7 @@ export const MIGRATIONS: readonly Migration[] = [
       );
 
       -- What the site marks as changed by the dataset's author.
-      CREATE TABLE content_edits (
+      CREATE TABLE IF NOT EXISTS content_edits (
         kind  TEXT NOT NULL,
         id    INTEGER NOT NULL,
         field TEXT NOT NULL,
