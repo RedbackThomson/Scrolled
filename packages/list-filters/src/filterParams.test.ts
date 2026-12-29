@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ColumnFilter } from '@/db';
+import type { ColumnFilter } from './types';
 import { filtersToParams, paramsToFilters, pickFilterParams, sameParams } from './filterParams';
 
 const SPECS = [

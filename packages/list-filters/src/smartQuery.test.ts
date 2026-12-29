@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FilterableCol } from './Filterable';
+import type { FilterableCol } from './types';
 import type { FacetDef } from './presets';
 import { buildParsers, filterHints, suggest } from './smartQuery';
 

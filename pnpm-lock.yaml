@@ -156,6 +156,9 @@ importers:
       '@scrolled/identity-core':
         specifier: workspace:*
         version: link:../../packages/identity-core
+      '@scrolled/list-filters':
+        specifier: workspace:*
+        version: link:../../packages/list-filters
       '@scrolled/mcp-protocol':
         specifier: workspace:*
         version: link:../../packages/mcp-protocol
@@ -459,6 +462,9 @@ importers:
       '@scrolled/dataset-core':
         specifier: workspace:*
         version: link:../dataset-core
+      '@scrolled/list-filters':
+        specifier: workspace:*
+        version: link:../list-filters
       '@sqlite.org/sqlite-wasm':
         specifier: 3.53.0-build1
         version: 3.53.0-build1
@@ -497,6 +503,16 @@ importers:
       react:
         specifier: ^18.3.1
         version: 18.3.1
+      vitest:
+        specifier: ^2.1.2
+        version: 2.1.9(@types/node@22.19.19)(jsdom@25.0.1)(terser@5.48.0)
+
+  packages/list-filters:
+    dependencies:
+      lucide-react:
+        specifier: ^0.451.0
+        version: 0.451.0(react@18.3.1)
+    devDependencies:
       vitest:
         specifier: ^2.1.2
         version: 2.1.9(@types/node@22.19.19)(jsdom@25.0.1)(terser@5.48.0)

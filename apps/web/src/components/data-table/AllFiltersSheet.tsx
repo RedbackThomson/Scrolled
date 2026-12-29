@@ -6,8 +6,8 @@ import type { ColumnFilter, FacetSource } from '@/db';
 import type { FilterableCol } from './Filterable';
 import { FilterMenuContent } from './FilterMenu';
 import { FilterValuePanel } from './FilterValuePanel';
-import { countLabel, filterValueLabel, isFilterActive } from './filterSummary';
-import type { FacetDef } from './presets';
+import { countLabel, filterValueLabel, isFilterActive } from '@scrolled/list-filters';
+import type { FacetDef } from '@scrolled/list-filters';
 
 type View = { kind: 'list' } | { kind: 'column'; id: string } | { kind: 'more' };
 

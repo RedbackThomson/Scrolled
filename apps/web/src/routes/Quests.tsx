@@ -13,8 +13,8 @@ import {
   useColumnFilters,
   useTableUrlState,
 } from '@/components/data-table';
-import type { FacetDef } from '@/components/data-table/presets';
-import { isFilterActive } from '@/components/data-table/filterSummary';
+import type { FacetDef } from '@scrolled/list-filters';
+import { isFilterActive } from '@scrolled/list-filters';
 import { TablePageLayout } from '@/components/layout/TablePageLayout';
 import { getDbClient } from '@/db';
 import { useJobFilterOptions } from '@/hooks/useJobs';

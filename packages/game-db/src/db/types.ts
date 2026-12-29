@@ -1117,12 +1117,8 @@ export interface PageResult<T> {
  * - `range`: number bounds. Either side may be omitted; `min === max`
  *   collapses to an exact equality.
  */
-export type StringFilterMode = 'contains' | 'prefix' | 'suffix' | 'equals';
-
-export type ColumnFilter =
-  | { kind: 'string'; mode: StringFilterMode; value: string }
-  | { kind: 'enum'; values: string[] }
-  | { kind: 'range'; min?: number; max?: number };
+export type { ColumnFilter, StringFilterMode } from '@scrolled/list-filters';
+import type { ColumnFilter } from '@scrolled/list-filters';
 
 /** What some filters need beyond the game data, e.g. a quest list's progress filters. */
 export interface FilterContext {

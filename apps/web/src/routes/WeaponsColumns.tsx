@@ -19,7 +19,7 @@ import { EntityAvatar } from '@/components/entity-display/EntityAvatar';
 import { Chip } from '@scrolled/design';
 import { ListCardBody } from '@/components/data-table/ListCardBody';
 import { equipCardStats, equipCardTags } from './equipCardParts';
-import type { FacetDef } from '@/components/data-table/presets';
+import type { FacetDef } from '@scrolled/list-filters';
 
 const num = (v: number | null) => (v === null ? '—' : v.toLocaleString());
 

@@ -4,7 +4,12 @@ import type { ColumnFilter } from '@/db';
 import type { PinnedSearchRecord, SavedSearchScope } from '@/db/user';
 import { usePinnedSearches, useUpdatePinnedSearch } from '@/hooks/usePinnedSearches';
 import type { FilterableCol } from './Filterable';
-import { filtersToParams, isFilterParam, pickFilterParams, sameParams } from './filterParams';
+import {
+  filtersToParams,
+  isFilterParam,
+  pickFilterParams,
+  sameParams,
+} from '@scrolled/list-filters';
 
 /** URL params that describe where you are rather than what you searched for. */
 const TRANSIENT_PARAMS = ['saved', 'page'];

@@ -176,6 +176,26 @@ export default tseslint.config(
     },
   },
 
+  // list-filters is a leaf: list filter state shared by every app, no @scrolled/* imports.
+  {
+    files: ['packages/list-filters/**/*.ts'],
+    plugins: { '@typescript-eslint': tseslint.plugin },
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        BOUNDARY_SEVERITY,
+        {
+          patterns: [
+            {
+              group: ['@scrolled/*'],
+              message:
+                'list-filters is a leaf package — it must not import other @scrolled/* packages. See docs/data_boundaries.md.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
   // nav-graph is a leaf: framework-agnostic graph core, only third-party deps.
   // It must not pull in SQLite, React, or extractor/wz. See
   // docs/navigator_implementation.md §2.

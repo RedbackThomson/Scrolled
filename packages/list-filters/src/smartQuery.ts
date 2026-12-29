@@ -4,8 +4,8 @@
 // a suggestion removes exactly the text it consumed.
 
 import { Filter, Gauge, Sigma, TextSearch, ToggleRight, type LucideIcon } from 'lucide-react';
-import type { ColumnFilter } from '@/db';
-import type { FilterableCol } from './Filterable';
+import type { ColumnFilter } from './types';
+import type { FilterableCol } from './types';
 import { columnHue } from './filterSummary';
 import type { FacetDef } from './presets';
 

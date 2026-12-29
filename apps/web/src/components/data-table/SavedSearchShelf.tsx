@@ -4,7 +4,7 @@ import { PresetTile, Segmented } from '@scrolled/design';
 import type { ColumnFilter } from '@/db';
 import type { PinnedSearchRecord } from '@/db/user';
 import { savedSearchLook } from '@/components/pinned-searches/savedSearchLook';
-import { presetMatches, type ListPreset } from './presets';
+import { presetMatches, type ListPreset } from '@scrolled/list-filters';
 
 export type ShelfTab = 'suggested' | 'yours';
 

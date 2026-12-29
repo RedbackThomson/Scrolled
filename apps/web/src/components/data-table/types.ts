@@ -2,15 +2,8 @@ import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import type { RowData } from '@tanstack/react-table';
 
-export type FilterType = 'string' | 'number' | 'enum' | 'boolean';
-
-/** Display labels for boolean filter columns (DB stores 0/1). */
-export interface BooleanFilterLabels {
-  /** Label for the "matches 1" option (e.g. `Cash`). */
-  trueLabel: string;
-  /** Label for the "matches 0" option (e.g. `Regular`). */
-  falseLabel: string;
-}
+export type { BooleanFilterLabels, FilterType } from '@scrolled/list-filters';
+import type { BooleanFilterLabels, FilterType } from '@scrolled/list-filters';
 
 /** How a column renders as a labeled row on the mobile card. Surfaced
  *  only when the user enables this column beyond the entity's

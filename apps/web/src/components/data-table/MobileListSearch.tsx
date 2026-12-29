@@ -13,9 +13,9 @@ import type { CollectionEntityType } from '@/db/user';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { EntityAvatar } from '@/components/entity-display/EntityAvatar';
 import { routeForEntity } from '@/lib/entityRoutes';
-import { countLabel } from './filterSummary';
+import { countLabel } from '@scrolled/list-filters';
 import { useListFilterContext } from './listFilterContext';
-import { NAME_COLUMN, type FilterSuggestion } from './smartQuery';
+import { NAME_COLUMN, type FilterSuggestion } from '@scrolled/list-filters';
 
 const RESULT_LIMIT = 8;
 

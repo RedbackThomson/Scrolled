@@ -1,5 +1,5 @@
-import type { ColumnFilter } from '@/db';
-import type { FilterableCol } from './Filterable';
+import type { ColumnFilter } from './types';
+import type { FilterableCol } from './types';
 import type { FacetDef } from './presets';
 
 const MAX_VALUES = 2;

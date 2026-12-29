@@ -14,8 +14,8 @@ import type { ColumnFilter, FacetSource } from '@/db';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import type { FilterableCol } from './Filterable';
-import type { FacetDef } from './presets';
-import { countLabel, isFilterActive } from './filterSummary';
+import type { FacetDef } from '@scrolled/list-filters';
+import { countLabel, isFilterActive } from '@scrolled/list-filters';
 import {
   useColumnHistogram,
   useEnumValueCounts,

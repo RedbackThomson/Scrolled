@@ -9,7 +9,7 @@ import { EntityAvatar } from '@/components/entity-display/EntityAvatar';
 import { ListCardBody } from '@/components/data-table/ListCardBody';
 import type { ListCardStat } from '@/components/data-table/listCardLayout';
 import { ExpValue } from '@/components/entity-display/ExpValue';
-import type { FacetDef } from '@/components/data-table/presets';
+import type { FacetDef } from '@scrolled/list-filters';
 
 const numberFormatter = new Intl.NumberFormat();
 

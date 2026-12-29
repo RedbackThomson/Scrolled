@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { BookmarkPlus, Pencil } from 'lucide-react';
 import { Button } from '@scrolled/design';
-import { countLabel } from './filterSummary';
+import { countLabel } from '@scrolled/list-filters';
 
 const textButton =
   'sc-focus-ring inline-flex items-center gap-1 rounded-md text-[13px] font-bold text-[color:var(--accent-text)] hover:underline';

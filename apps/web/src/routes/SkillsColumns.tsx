@@ -8,7 +8,7 @@ import { useJobsMap } from '@/hooks/useJobs';
 import { useShowEntityIds } from '@/stores/showEntityIds';
 import { ListCardBody } from '@/components/data-table/ListCardBody';
 import type { ListCardStat } from '@/components/data-table/listCardLayout';
-import type { FacetDef } from '@/components/data-table/presets';
+import type { FacetDef } from '@scrolled/list-filters';
 
 export const columns: ColumnDef<SkillRecord>[] = [
   {

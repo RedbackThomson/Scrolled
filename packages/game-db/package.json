@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@scrolled/dataset-core": "workspace:*",
+    "@scrolled/list-filters": "workspace:*",
     "@sqlite.org/sqlite-wasm": "3.53.0-build1",
     "zod": "^3.23.8"
   },

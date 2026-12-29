@@ -10,7 +10,7 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import type { ColumnFilter, FacetSource } from '@/db';
 import type { FilterableCol } from './Filterable';
 import { FilterValuePanel } from './FilterValuePanel';
-import type { FacetDef } from './presets';
+import type { FacetDef } from '@scrolled/list-filters';
 
 interface FilterMenuContentProps {
   filterable: readonly FilterableCol[];

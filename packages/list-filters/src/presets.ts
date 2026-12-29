@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import type { ColumnFilter } from '@/db';
+import type { ColumnFilter } from './types';
 
 /** A named filter set shown as a tile above a list page. */
 export interface ListPreset {

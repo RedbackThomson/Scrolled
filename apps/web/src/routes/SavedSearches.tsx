@@ -30,7 +30,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { labelForScope } from '@/lib/entityRoutes';
 import { ConfirmDialog } from '@/components/collections/ConfirmDialog';
 import { SaveSearchDialog, savedSearchLook } from '@/components/pinned-searches';
-import { isFilterParam } from '@/components/data-table/filterParams';
+import { isFilterParam } from '@scrolled/list-filters';
 
 /** How many columns a saved search filters on; min/max/mode params belong to one column. */
 function filterCount(params: Record<string, string>): number {

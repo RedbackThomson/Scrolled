@@ -1,31 +1,11 @@
+export { withSuggestion } from '@scrolled/list-filters';
 import { useMemo } from 'react';
 import type { ColumnFilter, FacetSource } from '@/db';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import type { FilterableCol } from './Filterable';
-import type { FacetDef } from './presets';
-import {
-  NAME_COLUMN,
-  buildParsers,
-  filterHints,
-  suggest,
-  type FilterSuggestion,
-} from './smartQuery';
-import { useMatchCounts, withoutColumn } from './useFacetQueries';
-
-/** The filters a suggestion would leave active; enum values add to the column's existing ones. */
-export function withSuggestion(
-  filters: Record<string, ColumnFilter>,
-  s: FilterSuggestion,
-): Record<string, ColumnFilter> {
-  const existing = filters[s.columnId];
-  const next =
-    s.filter.kind === 'enum' && existing?.kind === 'enum'
-      ? { kind: 'enum' as const, values: [...new Set([...existing.values, ...s.filter.values])] }
-      : s.filter;
-  // A typed token isn't also a name search, so structured counts ignore the name filter.
-  const base = s.columnId === NAME_COLUMN ? filters : withoutColumn(filters, NAME_COLUMN);
-  return { ...base, [s.columnId]: next };
-}
+import type { FacetDef } from '@scrolled/list-filters';
+import { buildParsers, filterHints, suggest, withSuggestion } from '@scrolled/list-filters';
+import { useMatchCounts } from './useFacetQueries';
 
 interface Options {
   filterable: readonly FilterableCol[];

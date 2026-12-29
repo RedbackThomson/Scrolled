@@ -31,6 +31,7 @@
     "@scrolled/game-db": "workspace:*",
     "@scrolled/identity-cloud": "workspace:*",
     "@scrolled/identity-core": "workspace:*",
+    "@scrolled/list-filters": "workspace:*",
     "@scrolled/mcp-protocol": "workspace:*",
     "@scrolled/sync-core": "workspace:*",
     "@scrolled/sync-supabase": "workspace:*",

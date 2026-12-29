@@ -20,7 +20,7 @@ import type { ItemListRow } from '@/db';
 import { EntityAvatar } from '@/components/entity-display/EntityAvatar';
 import { ListCardBody } from '@/components/data-table/ListCardBody';
 import type { ListCardStat } from '@/components/data-table/listCardLayout';
-import type { FacetDef } from '@/components/data-table/presets';
+import type { FacetDef } from '@scrolled/list-filters';
 
 const num = (v: number | null) => (v == null ? '—' : String(v));
 const signedNum = (v: number | null) => (v == null ? '—' : v >= 0 ? `+${v}` : `−${Math.abs(v)}`);

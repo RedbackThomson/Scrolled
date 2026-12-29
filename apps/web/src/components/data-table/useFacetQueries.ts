@@ -1,3 +1,4 @@
+import { withoutColumn } from '@scrolled/list-filters';
 import { useMemo } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getDbClient, type ColumnFilter, type FacetSource } from '@/db';
@@ -5,13 +6,7 @@ import { useListFilterContext } from './listFilterContext';
 
 const HISTOGRAM_BINS = 14;
 
-export function withoutColumn(
-  filters: Record<string, ColumnFilter>,
-  columnId: string,
-): Record<string, ColumnFilter> {
-  const { [columnId]: _omitted, ...rest } = filters;
-  return rest;
-}
+export { withoutColumn };
 
 /** Rows matching each filter set, in order. */
 export function useMatchCounts(

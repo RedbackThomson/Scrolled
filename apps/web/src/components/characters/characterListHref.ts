@@ -1,5 +1,5 @@
 import type { ColumnFilter } from '@/db';
-import { filtersToParams } from '@/components/data-table/filterParams';
+import { filtersToParams } from '@scrolled/list-filters';
 
 /** A list page URL with these filters already applied. */
 export function listHref(

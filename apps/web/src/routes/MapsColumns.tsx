@@ -4,7 +4,7 @@ import { EntityAvatar } from '@/components/entity-display/EntityAvatar';
 import { MapLink } from '@/components/entity-links';
 import type { MapRecord } from '@/db';
 import { ListCardBody } from '@/components/data-table/ListCardBody';
-import type { FacetDef } from '@/components/data-table/presets';
+import type { FacetDef } from '@scrolled/list-filters';
 
 export const columns: ColumnDef<MapRecord>[] = [
   {

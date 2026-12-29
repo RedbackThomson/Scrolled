@@ -31,7 +31,10 @@ extraction hooks). UI/display code never reaches into the write path.
 @scrolled/dataset-core  leaf — hosted-DATASET distribution: manifest/channel
                                schemas + the .scrolled-dataset artifact
                                (encode/decode) + shared tar/gzip codec
-@scrolled/game-db       READ + STORAGE contract  → deps: dataset-core
+@scrolled/list-filters  leaf — list filter values, summaries, type-to-filter
+                               parsing and the f_* address codec, shared by
+                               every app's lists
+@scrolled/game-db       READ + STORAGE contract  → deps: dataset-core, list-filters
                           db/            sqlite, schema, migrations, queries,
                                          types, GameDatabase interface
                           domain/        decoders: equipTypes, equipJobs, jobs,
@@ -122,6 +125,8 @@ blocks, not left to discipline:
 - `packages/game-db` — cannot import `@scrolled/extractor` or `@scrolled/wz`.
 - `packages/dataset-core` — cannot import any `@scrolled/*` package (it is a
   leaf; only `zod`/`fflate`).
+- `packages/list-filters` — cannot import any `@scrolled/*` package. The design
+  package's filter components and game-db's list queries both build on it.
 - `apps/web` display dirs and `packages/identity-core` — cannot import
   `@scrolled/identity-cloud` or `@supabase/*` (see the identity rule below).
 

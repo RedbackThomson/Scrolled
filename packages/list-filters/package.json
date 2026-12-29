@@ -1,0 +1,21 @@
+{
+  "name": "@scrolled/list-filters",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Filter state for lists, shared by every app: filter values, summaries, type-to-filter parsing and the address codec.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "lucide-react": "^0.451.0"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.2"
+  }
+}

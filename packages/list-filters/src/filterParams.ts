@@ -2,7 +2,7 @@
 // Saved searches store raw URL params, so comparing or counting them needs the
 // same encoding in both directions.
 
-import type { ColumnFilter } from '@/db';
+import type { ColumnFilter } from './types';
 import type { FilterType } from './types';
 
 interface FilterSpec {

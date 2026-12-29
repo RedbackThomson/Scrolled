@@ -8,7 +8,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from './DataTable';
 import { useColumnFilters } from './useColumnFilters';
 import { useTableUrlState } from './useTableUrlState';
-import type { FacetDef } from './presets';
+import type { FacetDef } from '@scrolled/list-filters';
 import type * as DbModule from '@/db';
 import type * as UserDbModule from '@/db/user';
 import type { PinnedSearchRecord } from '@/db/user';

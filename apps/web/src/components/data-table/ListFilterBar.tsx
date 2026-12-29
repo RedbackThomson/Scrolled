@@ -24,9 +24,9 @@ import {
   countLabel,
   filterValueLabel,
   isFilterActive,
-} from './filterSummary';
-import type { FacetDef } from './presets';
-import { NAME_COLUMN, suggest, type FilterSuggestion } from './smartQuery';
+} from '@scrolled/list-filters';
+import type { FacetDef } from '@scrolled/list-filters';
+import { NAME_COLUMN, suggest, type FilterSuggestion } from '@scrolled/list-filters';
 import { useFacetSuggestions, withSuggestion } from './useFacetSuggestions';
 import { AllFiltersSheet } from './AllFiltersSheet';
 import { MobileListSearch } from './MobileListSearch';

@@ -1,5 +1,5 @@
 import { Armchair, Droplet, Heart, ScrollText } from 'lucide-react';
-import type { ListPreset } from '@/components/data-table/presets';
+import type { ListPreset } from '@scrolled/list-filters';
 
 export const presets: readonly ListPreset[] = [
   {
