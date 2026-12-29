@@ -170,3 +170,4 @@ export {
   type FilterValueCounts,
   type FilterValuePanelProps,
 } from './components/data/FilterValuePanel';
+export { FilterMenu, type FilterMenuProps } from './components/data/FilterMenu';
