@@ -1166,6 +1166,15 @@ export const MIGRATIONS: readonly Migration[] = [
       ALTER TABLE mob_summons ADD COLUMN count INTEGER NOT NULL DEFAULT 1;
     `,
   },
+  {
+    version: 43,
+    name: 'grind respawn timer',
+    sql: `
+      -- Shortest respawn timer among a mob's spawn points on the map. NULL on
+      -- rows extracted before it existed, which callers read as unknown.
+      ALTER TABLE map_mob_grind ADD COLUMN respawn_seconds INTEGER;
+    `,
+  },
 ];
 
 /**

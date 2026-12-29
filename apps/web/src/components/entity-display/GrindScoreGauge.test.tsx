@@ -12,6 +12,7 @@ function score(over: Partial<GrindScore> = {}): GrindScore {
     stops: 3,
     lapSeconds: 20,
     killsPerMin: 14,
+    respawnSeconds: 0,
     reachable: true,
     mobRate: 1,
     spawnRateFactor: 1,

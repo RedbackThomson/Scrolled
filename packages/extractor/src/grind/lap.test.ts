@@ -124,4 +124,21 @@ describe('killsPerMinute', () => {
     // One channel: 5 × 60/1200 = 0.25/min. Hopping: 5 kills per 10 s + 8 s.
     expect(killsPerMinute(10, Array(5).fill(1200))).toBeCloseTo((60 * 5) / 18);
   });
+  it('counts no sustained kills from points that spawn once', () => {
+    expect(killsPerMinute(10, [-1, -1])).toBe(0);
+    expect(killsPerMinute(10, [0, -1])).toBe(killsPerMinute(10, [0]));
+  });
+
+  it('records the shortest refill timer, or -1 when nothing refills', () => {
+    const geo = geometry({ footholds: [floor(1, 0, 1000, 0)] });
+    const laps = computeMobLaps(geo, 100000000, [
+      { mobId: 7, x: 0, cy: 0, fh: 1, mobTime: -1 },
+      { mobId: 7, x: 500, cy: 0, fh: 1, mobTime: 30 },
+      { mobId: 8, x: 900, cy: 0, fh: 1, mobTime: -1 },
+    ]);
+    expect(laps.map((l) => [l.mobId, l.respawnSeconds])).toEqual([
+      [7, 30],
+      [8, -1],
+    ]);
+  });
 });

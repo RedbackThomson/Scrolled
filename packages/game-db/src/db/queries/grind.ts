@@ -9,8 +9,9 @@ export function replaceMapMobGrind(sql: Sqlite, rows: MapMobGrindRecord[]): void
     for (const r of rows) {
       sql.exec(
         `INSERT OR REPLACE INTO map_mob_grind
-           (map_id, mob_id, spawns, map_spawns, stops, lap_seconds, kills_per_min, reachable)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+           (map_id, mob_id, spawns, map_spawns, stops, lap_seconds, kills_per_min,
+            respawn_seconds, reachable)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           r.mapId,
           r.mobId,
@@ -19,6 +20,7 @@ export function replaceMapMobGrind(sql: Sqlite, rows: MapMobGrindRecord[]): void
           r.stops,
           r.lapSeconds,
           r.killsPerMin,
+          r.respawnSeconds,
           r.reachable ? 1 : 0,
         ],
       );
@@ -34,6 +36,7 @@ interface GrindRow {
   stops: number;
   lap_seconds: number;
   kills_per_min: number;
+  respawn_seconds: number | null;
   reachable: number;
   mob_rate: number | null;
   is_boss: number;
@@ -41,7 +44,7 @@ interface GrindRow {
 
 const GRIND_ROWS = `
   SELECT g.map_id, g.mob_id, g.spawns, g.map_spawns, g.stops, g.lap_seconds,
-         g.kills_per_min, g.reachable, m.mob_rate, COALESCE(mo.is_boss, 0) AS is_boss
+         g.kills_per_min, g.respawn_seconds, g.reachable, m.mob_rate, COALESCE(mo.is_boss, 0) AS is_boss
   FROM map_mob_grind g
   LEFT JOIN maps m ON m.id = g.map_id
   LEFT JOIN mobs mo ON mo.id = g.mob_id`;
@@ -90,6 +93,7 @@ function scoreAll(rows: GrindRow[], rule: SpawnRateRule): GrindScore[] {
       stops: r.stops,
       lapSeconds: r.lap_seconds,
       killsPerMin: r.kills_per_min,
+      respawnSeconds: r.respawn_seconds,
       reachable: inputs.reachable,
       mobRate: r.mob_rate,
       spawnRateFactor: spawnRateFactor(rule, r.mob_rate),

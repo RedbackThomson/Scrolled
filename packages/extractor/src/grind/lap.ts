@@ -7,7 +7,10 @@ export interface SpawnPoint {
   /** Foothold-snapped y (`cy`), falling back to `y`. */
   cy: number;
   fh: number;
-  /** Seconds the point waits after its mob dies before refilling; 0 for the usual quick refill. */
+  /**
+   * Seconds the point waits after its mob dies before refilling; 0 for the
+   * usual quick refill, negative for a point that spawns once and never refills.
+   */
   mobTime: number;
 }
 
@@ -21,6 +24,11 @@ export interface MobLap {
   stops: number;
   lapSeconds: number;
   killsPerMin: number;
+  /**
+   * The shortest `mobTime` among this mob's refilling spawn points; 0 means as
+   * fast as the map allows, -1 that none of them refill.
+   */
+  respawnSeconds: number;
 }
 
 export const LAP_TUNING = {
@@ -41,9 +49,11 @@ export const LAP_TUNING = {
 /**
  * Each spawn point refills after the lap, the respawn floor or its own timer,
  * whichever is longest. Long timers are farmed by changing channel instead,
- * so the better of the two strategies wins.
+ * so the better of the two strategies wins. A point that never refills adds
+ * nothing to a sustained rate.
  */
-export function killsPerMinute(cycleSeconds: number, mobTimes: number[]): number {
+export function killsPerMinute(cycleSeconds: number, allMobTimes: number[]): number {
+  const mobTimes = allMobTimes.filter((t) => t >= 0);
   const oneChannel = mobTimes.reduce(
     (sum, t) => sum + 60 / Math.max(cycleSeconds, LAP_TUNING.respawnSeconds, t),
     0,
@@ -97,9 +107,15 @@ export function computeMobLaps(
       stops: stops.length,
       lapSeconds: lap,
       killsPerMin: killsPerMinute(lap + LAP_TUNING.killSeconds * n, mobTimes),
+      respawnSeconds: refillSeconds(mobTimes),
     });
   }
   return out;
+}
+
+function refillSeconds(mobTimes: number[]): number {
+  const refilling = mobTimes.filter((t) => t >= 0);
+  return refilling.length > 0 ? Math.min(...refilling) : -1;
 }
 
 /** One representative node per stop: spawns on the same run within attack reach of the stop's first spawn. */

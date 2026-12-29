@@ -436,6 +436,11 @@ export interface MapMobGrindRecord {
   stops: number;
   lapSeconds: number;
   killsPerMin: number;
+  /**
+   * Shortest refill timer (`mobTime`) in seconds among these spawn points; -1
+   * when none of them refill, null when the data predates it.
+   */
+  respawnSeconds: number | null;
   /** Whether a player can walk to the map from a town. */
   reachable: boolean;
 }

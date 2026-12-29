@@ -119,6 +119,7 @@ export class GrindCollector {
       stops: lap.stops,
       lapSeconds: lap.lapSeconds,
       killsPerMin: lap.killsPerMin,
+      respawnSeconds: lap.respawnSeconds,
       reachable: reachable.has(mapId),
     }));
   }

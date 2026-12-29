@@ -17,6 +17,7 @@ function row(
     stops: 4,
     lapSeconds: 20,
     killsPerMin: 20,
+    respawnSeconds: 0,
     reachable: true,
     ...over,
   };

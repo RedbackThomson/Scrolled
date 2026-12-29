@@ -17,14 +17,14 @@ score = kills/min × spawn-rate factor × share^1.5 × 2^shared × (0.05 if not 
 
 - **kills/min:** one closed lap over the mob's spawn points at base speed.
   - The walk graph covers footholds, ropes and ladders, drops, jumps, and portals within the map. Spawns on one floor within attack reach count as one stop. Swim maps move in straight lines.
-  - With cycle = lap + 1 s per kill, each spawn point refills after the longest of the cycle, an 8 s floor and its own `mobTime`.
+  - With cycle = lap + 1 s per kill, each spawn point refills after the longest of the cycle, an 8 s floor and its own `mobTime`. A point with a negative `mobTime` spawns once and never refills, so it adds nothing.
   - Long timers are farmed by changing channel instead. kills/min is the better of `Σ 60 / max(cycle, 8, mobTime)` and `60 × spawns / (cycle + 8 s channel change)`. The channel-change time is `LAP_TUNING.channelChangeSeconds` in the extractor, and the UI doesn't expose it.
 - **share:** the mob's spawn points ÷ all spawn points on the map, with hidden spawns left out. It is the strongest term because every other mob is a kill you didn't come for.
 - **shared:** the number of other non-boss mobs whose own best map is this map. "Best map" is judged by the same score without this bonus. Maps that suit several mobs at once are worth more.
 - **reachable:** whether a player can walk to the map from a town (see below). Unreachable maps keep 5% of their score, which in practice ranks them last.
 - **spawn-rate factor:** comes from the active server profile's `systems.spawnRate` rule (see below).
 
-The extractor works out kills/min, stops, spawn counts and reachability (`packages/extractor/src/grind/`) and stores them in `map_mob_grind`. The score, the `shared` count and the percentages are computed at query time in `@scrolled/game-db` (`db/queries/grind.ts`, `domain/grindScore.ts`), so the formula and the spawn-rate rule can change without re-extracting. A mob that only comes out of another spawn on a map, such as a box, is listed on that map and the map is listed on the mob's page.
+The extractor works out kills/min, stops, spawn counts, the shortest refill timer and reachability (`packages/extractor/src/grind/`) and stores them in `map_mob_grind`. The score, the `shared` count and the percentages are computed at query time in `@scrolled/game-db` (`db/queries/grind.ts`, `domain/grindScore.ts`), so the formula and the spawn-rate rule can change without re-extracting. A mob that only comes out of another spawn on a map, such as a box, is listed on that map and the map is listed on the mob's page.
 
 ## Reachability
 
