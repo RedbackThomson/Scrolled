@@ -115,6 +115,8 @@ export function BrowseView() {
   const filtering = !!ui.search.trim() || ui.filters.length > 0;
   const allOnPage = rows.length > 0 && rows.every((r) => ui.selected.has(r.id));
   const cols = BROWSE_COLUMNS[ui.type];
+  // The entry panel takes the room the extra columns would need on small screens.
+  const narrow = ui.entry ? ' max-[1280px]:hidden' : '';
 
   const selectedEntries = async (): Promise<{ id: number; name: string }[]> =>
     getAdmin().names(ui.type, [...ui.selected]);
@@ -296,7 +298,7 @@ export function BrowseView() {
                   {cols.map((c) => (
                     <TableHead
                       key={c.id}
-                      className={`cursor-pointer ${c.numeric ? 'text-right' : ''} max-[1280px]:hidden`}
+                      className={`cursor-pointer ${c.numeric ? 'text-right' : ''}${narrow}`}
                       onClick={() => sortBy(c.id)}
                     >
                       {c.label}
@@ -340,7 +342,7 @@ export function BrowseView() {
                       {cols.map((c) => (
                         <TableCell
                           key={c.id}
-                          className={`${c.numeric ? 'text-right tabular-nums' : ''} max-[1280px]:hidden`}
+                          className={`${c.numeric ? 'text-right tabular-nums' : ''}${narrow}`}
                         >
                           {r.cols[c.id] == null
                             ? '—'
