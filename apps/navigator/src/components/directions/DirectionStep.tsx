@@ -99,9 +99,10 @@ export function DirectionStep({ index, step, graph, fastTravel, blocked }: Direc
           <Icon className="h-3.5 w-3.5" aria-hidden />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-muted-foreground flex items-center gap-2.5 text-[11.5px] font-bold">
-            <span className="tabular-nums">{index + 1}</span>
-            <span>{METHOD_LABELS[step.method]}</span>
+          <div className="text-muted-foreground flex items-center text-[11.5px] font-bold">
+            <span className="tabular-nums">
+              {index + 1}. {METHOD_LABELS[step.method]}
+            </span>
             {timed ? (
               <span className="ml-auto font-semibold tabular-nums">
                 {estimated ? '~' : ''}

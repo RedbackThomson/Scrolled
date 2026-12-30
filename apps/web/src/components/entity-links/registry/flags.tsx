@@ -26,7 +26,7 @@ export function flagField<TRecord>(
     key,
     label,
     zone: 'meta',
-    metaVariant: 'inline',
+    metaVariant: 'chip',
     defaultMode,
     isPresent: ({ record }) => record[key] === true,
     render: ({ record }) => {

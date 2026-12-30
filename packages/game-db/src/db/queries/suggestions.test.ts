@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Sqlite } from '../sqlite';
 import {
+  getQuestStartBlockers,
   getQuestSuggestions,
   getStartableQuestIds,
   getTrainingSuggestions,
@@ -61,6 +62,20 @@ describe('quest suggestions', () => {
     expect(
       getStartableQuestIds(sql, { ...input, questIds: [1, 3, 4, 5, 6, 7, 8, 10] }).sort(),
     ).toEqual([1, 4, 8]);
+  });
+
+  it('says why each quest that is not startable is blocked', () => {
+    const questIds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const blockers = getQuestStartBlockers(sql, { ...input, level: 31, questIds });
+    const byId = new Map(blockers.map((b) => [b.questId, b]));
+    expect([...byId.keys()]).toEqual([3, 4, 5, 6, 7]);
+    expect(byId.get(3)!.onlyForJobs).toEqual([100]);
+    expect(byId.get(4)!.needsLevel).toBe(32);
+    expect(byId.get(5)!.needsQuest).toEqual({ id: 1, name: 'Plain' });
+    expect(byId.get(6)!.noStartNpc).toBe(true);
+    expect(byId.get(7)!.ended).toBe(true);
+    const startable = getStartableQuestIds(sql, { ...input, level: 31, questIds });
+    expect(startable.every((id) => !byId.has(id))).toBe(true);
   });
 
   it('ignores class requirements when the character has no class', () => {

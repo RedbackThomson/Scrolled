@@ -57,6 +57,11 @@ export const Beside: Story = {
   ],
 };
 
+/** Near the left edge, `beside` opens to the right instead. */
+export const BesideOnTheRight: Story = {
+  args: { side: 'beside', openOnClick: true },
+};
+
 /** Also opens on click or tap, for touch screens; a tap outside closes it. */
 export const OpenOnClick: Story = {
   args: {

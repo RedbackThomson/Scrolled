@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Undo2 } from 'lucide-react';
 import { getDbClient } from '@/db';
+import type { QuestStartBlocker } from '@scrolled/game-db/db/types';
 import { getUserDbClient, type CharacterRecord } from '@/db/user';
 import { showToast } from '@/stores/toasts';
 import { useActiveCharacter } from './useCharacters';
@@ -119,17 +120,23 @@ export function useQuestTicks(): QuestTicks {
   return { character, done, toggle };
 }
 
+/** The active character's quest state, as the startable-quest queries take it. */
+function useCharacterQuestState() {
+  const { character } = useActiveCharacter();
+  const done = useDoneQuestIds(character);
+  const jobs = useJobsMap();
+  const jobId = character?.jobId != null && jobs.has(character.jobId) ? character.jobId : null;
+  const doneIds = useMemo(() => [...done].sort((a, b) => a - b), [done]);
+  return { character, jobId, doneIds };
+}
+
 /**
  * Which of these quests the active character can start now, by the same rules
  * as the home page's suggestions. Empty without a character.
  */
 export function useStartableQuestIds(questIds: readonly number[]): ReadonlySet<number> {
-  const { character } = useActiveCharacter();
-  const done = useDoneQuestIds(character);
-  const jobs = useJobsMap();
+  const { character, jobId, doneIds } = useCharacterQuestState();
   const gameDb = useMemo(() => getDbClient(), []);
-  const jobId = character?.jobId != null && jobs.has(character.jobId) ? character.jobId : null;
-  const doneIds = useMemo(() => [...done].sort((a, b) => a - b), [done]);
   const q = useQuery({
     queryKey: ['db', 'startable-quests', character?.level ?? null, jobId, doneIds, questIds],
     queryFn: () =>
@@ -144,4 +151,23 @@ export function useStartableQuestIds(questIds: readonly number[]): ReadonlySet<n
     placeholderData: (prev) => prev,
   });
   return useMemo(() => new Set(q.data ?? []), [q.data]);
+}
+
+/** Why the active character can't start a quest yet, or null when nothing blocks it. */
+export function useQuestStartBlocker(questId: number | null): QuestStartBlocker | null {
+  const { character, jobId, doneIds } = useCharacterQuestState();
+  const gameDb = useMemo(() => getDbClient(), []);
+  const q = useQuery({
+    queryKey: ['db', 'quest-start-blocker', character?.level ?? null, jobId, doneIds, questId],
+    queryFn: () =>
+      gameDb.getQuestStartBlockers({
+        level: character!.level,
+        jobId,
+        doneIds,
+        now: questDateNow(),
+        questIds: [questId!],
+      }),
+    enabled: character != null && questId != null,
+  });
+  return q.data?.[0] ?? null;
 }

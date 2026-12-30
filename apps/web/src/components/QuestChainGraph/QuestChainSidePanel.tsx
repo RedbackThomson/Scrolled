@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Coins, Sparkles } from 'lucide-react';
+import { ArrowRight, Coins, Folder, Sparkles } from 'lucide-react';
 import { getDbClient } from '@/db';
 import { EntityAvatar } from '@/components/entity-display/EntityAvatar';
 import { ExpValue } from '@/components/entity-display/ExpValue';
@@ -58,10 +58,15 @@ function SelectedQuest({ node }: { node: DagreNode }) {
           {node.name}
         </h3>
         {(quest?.requiredLevel != null || quest?.parent) && (
-          <p className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-3 text-[12.5px]">
-            {quest?.requiredLevel != null && <span>Lvl {quest.requiredLevel}+</span>}
-            {quest?.parent && <span>{quest.parent}</span>}
-          </p>
+          <div className="text-muted-foreground mt-0.5 space-y-0.5 text-[12.5px]">
+            {quest?.requiredLevel != null && <p>Needs Lvl {quest.requiredLevel}</p>}
+            {quest?.parent && (
+              <p className="flex items-center gap-1">
+                <Folder aria-label="Area" className="h-3 w-3 shrink-0" />
+                {quest.parent}
+              </p>
+            )}
+          </div>
         )}
         {node.isExternal && (
           <p className="text-muted-foreground mt-1 text-[12.5px]">

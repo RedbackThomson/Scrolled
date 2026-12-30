@@ -10,6 +10,7 @@ import type { SpawnRateRule } from '../../serverProfiles/types';
 import { loadComparablePopulation } from './mobs';
 import { ROOT_WORLD_MAPS } from './shared/mapArea';
 import type {
+  QuestStartBlocker,
   QuestSuggestion,
   QuestSuggestionInput,
   QuestSuggestions,
@@ -134,6 +135,69 @@ export function getStartableQuestIds(sql: Sqlite, input: StartableQuestInput): n
   return questCandidates(sql, input, { questIds: input.questIds })
     .filter((r) => startBlocker(r, input.now) === null)
     .map((r) => Number(r.id));
+}
+
+interface BlockerRow extends Row {
+  id: number;
+  required_level: number | null;
+  max_level: number | null;
+  job_ok: number;
+  required_jobs_json: string | null;
+  available_until: string | null;
+  start_npc_placed: number;
+  pre_id: number | null;
+  pre_name: string | null;
+}
+
+/** Why each unfinished quest can't be started, by the same rules as {@link getStartableQuestIds}. */
+export function getQuestStartBlockers(
+  sql: Sqlite,
+  input: StartableQuestInput,
+): QuestStartBlocker[] {
+  const rows = sql.selectObjects<BlockerRow>(
+    `WITH done(id) AS (SELECT value FROM json_each(?)),
+     open_pre AS (
+       SELECT r.quest_id, r.target_id FROM quest_requirements r
+       WHERE r.kind = 'questPre' AND r.amount = 2 AND r.target_id IS NOT NULL
+         AND r.target_id NOT IN (SELECT id FROM done)
+     )
+     SELECT q.id, q.required_level, q.max_level, q.available_until, q.required_jobs_json,
+            (? IS NULL OR q.required_jobs_json IS NULL
+             OR EXISTS (SELECT 1 FROM json_each(q.required_jobs_json) j WHERE j.value = ?)) AS job_ok,
+            EXISTS (SELECT 1 FROM map_npcs mn WHERE mn.npc_id = q.start_npc_id) AS start_npc_placed,
+            p.id AS pre_id, COALESCE(p.name, 'Quest ' || p.id) AS pre_name
+     FROM quests q
+     LEFT JOIN quests p ON p.id = (SELECT MIN(target_id) FROM open_pre WHERE open_pre.quest_id = q.id)
+     WHERE q.id IN (SELECT value FROM json_each(?)) AND q.id NOT IN (SELECT id FROM done)
+     ORDER BY q.id`,
+    [JSON.stringify(input.doneIds), input.jobId, input.jobId, JSON.stringify(input.questIds)],
+  );
+  return rows
+    .map((r): QuestStartBlocker => {
+      const required = r.required_level == null ? null : Number(r.required_level);
+      const cap = r.max_level == null ? null : Number(r.max_level);
+      return {
+        questId: Number(r.id),
+        needsLevel: required != null && required > input.level ? required : null,
+        overLevel: cap != null && cap < input.level ? cap : null,
+        onlyForJobs:
+          Number(r.job_ok) || r.required_jobs_json == null
+            ? null
+            : (JSON.parse(r.required_jobs_json) as number[]),
+        needsQuest: r.pre_id == null ? null : { id: Number(r.pre_id), name: r.pre_name ?? '' },
+        ended: r.available_until != null && r.available_until < input.now,
+        noStartNpc: !Number(r.start_npc_placed),
+      };
+    })
+    .filter(
+      (b) =>
+        b.needsLevel != null ||
+        b.overLevel != null ||
+        b.onlyForJobs != null ||
+        b.needsQuest != null ||
+        b.ended ||
+        b.noStartNpc,
+    );
 }
 
 /**

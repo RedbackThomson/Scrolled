@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { HoverCard, HoverCardSurface } from '@scrolled/design';
+import { FactList, HoverCard, HoverCardSurface } from '@scrolled/design';
 import { useQuery } from '@tanstack/react-query';
 import { HoverCardSaveFooter } from '@/components/collections';
 import { useShowEntityIds } from '@/stores/showEntityIds';
@@ -18,7 +18,8 @@ const EMPTY_EXTRA = Object.freeze({});
 
 type MetaBlock =
   | { kind: 'grid'; fields: AnyField[] }
-  | { kind: 'inline'; fields: AnyField[] }
+  | { kind: 'fact'; fields: AnyField[] }
+  | { kind: 'chip'; fields: AnyField[] }
   | { kind: 'line'; field: AnyField };
 
 function buildMetaBlocks(fields: AnyField[]): MetaBlock[] {
@@ -29,9 +30,9 @@ function buildMetaBlocks(fields: AnyField[]): MetaBlock[] {
     if (variant === 'gridCell') {
       if (last?.kind === 'grid') last.fields.push(field);
       else blocks.push({ kind: 'grid', fields: [field] });
-    } else if (variant === 'inline') {
-      if (last?.kind === 'inline') last.fields.push(field);
-      else blocks.push({ kind: 'inline', fields: [field] });
+    } else if (variant === 'fact' || variant === 'chip') {
+      if (last?.kind === variant) last.fields.push(field);
+      else blocks.push({ kind: variant, fields: [field] });
     } else {
       blocks.push({ kind: 'line', field });
     }
@@ -66,12 +67,18 @@ function renderMetaBlock(block: MetaBlock, ctx: AnyCtx, index: number): ReactNod
       </dl>
     );
   }
-  if (block.kind === 'inline') {
+  if (block.kind === 'fact') {
     return (
-      <div
-        key={`inline-${index}`}
-        className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs"
-      >
+      <div key={`fact-${index}`} className="text-xs">
+        <FactList
+          rows={block.fields.map((f) => ({ label: f.short ?? f.label, value: f.render(ctx) }))}
+        />
+      </div>
+    );
+  }
+  if (block.kind === 'chip') {
+    return (
+      <div key={`chip-${index}`} className="flex flex-wrap items-center gap-1.5">
         {block.fields.map((f) => (
           <Fragment key={f.key}>{f.render(ctx)}</Fragment>
         ))}

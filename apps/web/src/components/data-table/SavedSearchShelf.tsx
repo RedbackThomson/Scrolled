@@ -61,7 +61,7 @@ export function SavedSearchShelf(p: SavedSearchShelfProps) {
                   hue={look.hue}
                   label={s.name}
                   count={p.savedCounts[s.id]}
-                  meta={s.pinned ? 'pinned' : undefined}
+                  pinned={s.pinned}
                   active={active}
                   dirty={active && p.dirty}
                   compact={compact}

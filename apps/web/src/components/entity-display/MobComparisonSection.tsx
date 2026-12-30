@@ -15,6 +15,7 @@ import {
   Button,
   ChartLegend,
   ChartTooltip,
+  FactList,
   Chip,
   SectionHeader,
   Segmented,
@@ -199,21 +200,21 @@ export function MobComparisonSection({
           )
         }
       >
-        <p className="flex gap-3 whitespace-nowrap opacity-80">
-          <span>Lvl {m.level}</span>
-          <span>{m.hp.toLocaleString()} HP</span>
-          <span>{m.exp.toLocaleString()} EXP</span>
-        </p>
-        <p className="flex gap-3 whitespace-nowrap">
-          <span className="opacity-80">
-            {metric.format(m.value)} {metric.unit}
-          </span>
-          {m.status === 'oddity' ? (
-            <span className="opacity-80">Not counted</span>
-          ) : pct !== undefined ? (
-            <span className="font-semibold">{standing(pct)}</span>
-          ) : null}
-        </p>
+        <FactList
+          rows={[
+            { label: 'Level', value: m.level },
+            { label: 'HP', value: m.hp.toLocaleString() },
+            { label: 'EXP', value: m.exp.toLocaleString() },
+            { label: metric.label, value: metric.format(m.value) },
+          ]}
+        />
+        {m.status === 'oddity' ? (
+          <p className="mt-1.5 opacity-80">Not counted, because its stats are unusual.</p>
+        ) : pct !== undefined ? (
+          <p className="mt-1.5 font-semibold">
+            {standing(pct)} for {metric.label}
+          </p>
+        ) : null}
       </ChartTooltip>
     );
   };

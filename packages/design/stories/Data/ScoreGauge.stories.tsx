@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { ScoreGauge } from '../../src/components/data/ScoreGauge';
 import { ScoreBreakdown } from '../../src/components/data/ScoreBreakdown';
@@ -88,6 +89,49 @@ export const InAList: Story = {
           <ScoreGauge value={v as number} best={best as boolean} label={`Grind score ${v}%`} />
         </li>
       ))}
+    </ul>
+  ),
+};
+
+function RowWithDetails({ name, value }: { name: string; value: number }) {
+  const rowRef = useRef<HTMLLIElement>(null);
+  return (
+    <li
+      ref={rowRef}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        minHeight: 46,
+        font: '600 13.5px var(--font-body)',
+      }}
+    >
+      {name}
+      <ScoreGauge
+        value={value}
+        label={`This map is ${value}% as good as Wild Boar's top map`}
+        anchorRef={rowRef}
+        details={
+          <ScoreBreakdown
+            title={`This map is ${value}% as good as Wild Boar's top map`}
+            rows={[
+              { label: 'Kills per minute', value: '18' },
+              { label: 'Spawns that are this mob', value: '60%' },
+            ]}
+          />
+        }
+      />
+    </li>
+  );
+}
+
+/** With `anchorRef`, the details open beside the row so the rows below stay visible. */
+export const DetailsBesideTheRow: Story = {
+  render: () => (
+    <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 0 320px', width: 280 }}>
+      <RowWithDetails name="Quiet Meadow" value={84} />
+      <RowWithDetails name="Old Mine" value={41} />
+      <RowWithDetails name="Windy Cliff" value={7} />
     </ul>
   ),
 };

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { Ghost, Sparkles } from 'lucide-react';
 import { ChartTooltip } from '../../src/components/overlays/ChartTooltip';
 import { SlotTile } from '../../src/components/entity/SlotTile';
+import { FactList } from '../../src/components/data/FactList';
 
 const meta = {
   title: 'Overlays/ChartTooltip',
@@ -12,15 +13,15 @@ const meta = {
     title: 'Frost Wisp',
     children: (
       <>
-        <p className="flex gap-3 whitespace-nowrap opacity-80">
-          <span>Lvl 45</span>
-          <span>7,800 HP</span>
-          <span>1,056 EXP</span>
-        </p>
-        <p className="flex gap-3 whitespace-nowrap">
-          <span className="opacity-80">0.135 EXP/HP</span>
-          <span className="font-semibold">Top 9%</span>
-        </p>
+        <FactList
+          rows={[
+            { label: 'Level', value: '45' },
+            { label: 'HP', value: '7,800' },
+            { label: 'EXP', value: '1,056' },
+            { label: 'EXP per HP', value: '0.135' },
+          ]}
+        />
+        <p className="mt-1.5 font-semibold">Top 9% for EXP per HP</p>
       </>
     ),
   },

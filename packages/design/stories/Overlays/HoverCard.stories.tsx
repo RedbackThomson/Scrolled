@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { FlaskConical, Ghost, Map as MapIcon } from 'lucide-react';
 import { HoverCard } from '../../src/components/overlays/HoverCard';
 import { Chip } from '../../src/components/core/Chip';
+import { FactList } from '../../src/components/data/FactList';
 
 const meta = {
   title: 'Overlays/HoverCard',
@@ -36,11 +37,15 @@ export const Mob: Story = {
     title: 'Frost Wisp',
     badge: <Chip tone="gold">Boss</Chip>,
     children: (
-      <span style={{ display: 'flex', gap: 12, fontSize: 12.5 }}>
-        <span>Lvl 45</span>
-        <span>HP 7,800</span>
-        <span>EXP 1,056</span>
-      </span>
+      <div style={{ fontSize: 12.5 }}>
+        <FactList
+          rows={[
+            { label: 'Level', value: '45' },
+            { label: 'HP', value: '7,800' },
+            { label: 'EXP', value: '1,056' },
+          ]}
+        />
+      </div>
     ),
   },
 };
@@ -50,11 +55,15 @@ export const Map: Story = {
     title: 'Pine Grove I',
     badge: undefined,
     children: (
-      <span style={{ display: 'flex', gap: 12, fontSize: 12.5, opacity: 0.8 }}>
-        <span>2 mobs</span>
-        <span>1 NPC</span>
-        <span>3 portals</span>
-      </span>
+      <div style={{ fontSize: 12.5 }}>
+        <FactList
+          rows={[
+            { label: 'Mobs', value: '2' },
+            { label: 'NPCs', value: '1' },
+            { label: 'Portals', value: '3' },
+          ]}
+        />
+      </div>
     ),
   },
 };

@@ -26,13 +26,10 @@ export function ProgressBar({ progress, className }: Props) {
             <div className="text-muted-foreground truncate font-mono">{progress.detail}</div>
           )}
         </div>
-        <div className="text-muted-foreground flex shrink-0 gap-3 font-mono">
-          <span>
-            {determinate
-              ? `${formatCount(progress.current)} / ${formatCount(progress.total!)}`
-              : formatCount(progress.current)}
-          </span>
-          {determinate && <span className="text-foreground">{pct!.toFixed(0)}%</span>}
+        <div className="text-muted-foreground shrink-0 font-mono">
+          {determinate
+            ? `${formatCount(progress.current)} of ${formatCount(progress.total!)}`
+            : formatCount(progress.current)}
         </div>
       </div>
       <div className="bg-muted relative h-1.5 w-full overflow-hidden rounded-full">

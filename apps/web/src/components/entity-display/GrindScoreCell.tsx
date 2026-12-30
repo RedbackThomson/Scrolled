@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import type { GrindScore } from '@scrolled/game-db/db/types';
 import { GrindScoreGauge } from './GrindScoreGauge';
 import { SpawnPointUnknown } from './SpawnPointUnknown';
@@ -15,10 +16,16 @@ export function GrindScoreCell({
   mobName: string;
   spawnUnknown: boolean;
 }) {
+  const rowRef = useRef<HTMLElement | null>(null);
   return (
-    <span className="inline-flex w-[30px] shrink-0 justify-center">
+    <span
+      ref={(el) => {
+        rowRef.current = el?.closest('li') ?? null;
+      }}
+      className="inline-flex w-[30px] shrink-0 justify-center"
+    >
       {score ? (
-        <GrindScoreGauge score={score} mobName={mobName} />
+        <GrindScoreGauge score={score} mobName={mobName} anchorRef={rowRef} />
       ) : (
         spawnUnknown && <SpawnPointUnknown />
       )}

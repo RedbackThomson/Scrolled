@@ -14,7 +14,7 @@ export interface EntityRowProps {
   tint?: SlotTint;
   hue?: number;
   name: ReactNode;
-  /** Shown after the name, muted and set apart by space. */
+  /** A muted second line under the name. */
   subtitle?: ReactNode;
   /** Right-aligned meta, e.g. "Lvl 45", "×3", "Etc"; stacks under the name on phones. */
   meta?: ReactNode;
@@ -59,10 +59,10 @@ export function EntityRow({
     <>
       {leading ?? <SlotTile src={src} icon={icon} tint={tint} hue={hue} />}
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">
-          {name}
-          {subtitle && <span className="text-muted-foreground ml-2 font-normal">{subtitle}</span>}
-        </span>
+        <span className="block truncate font-medium">{name}</span>
+        {subtitle && (
+          <span className="text-muted-foreground block truncate text-[11.5px]">{subtitle}</span>
+        )}
         {/* Phones have no room for a right-aligned meta block. */}
         {meta != null && (
           <span className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 text-[11.5px] md:hidden">

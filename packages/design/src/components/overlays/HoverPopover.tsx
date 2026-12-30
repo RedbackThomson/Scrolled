@@ -52,8 +52,8 @@ interface HoverPopoverProps {
   align?: 'start' | 'end';
   /**
    * `beside` opens the card to the left of the trigger, top-aligned with it,
-   * so a row and the rows under it stay readable. It falls back to below or
-   * above when there isn't room on the left.
+   * so a row and the rows under it stay readable. It tries the right when the
+   * left is short of room, then falls back to below or above.
    */
   side?: 'below' | 'beside';
   /** Open on click or tap as well as hover and focus, for touch screens. A tap outside closes it. */
@@ -71,6 +71,7 @@ const GROW_FROM = {
   bottom: { start: 'origin-top-left', end: 'origin-top-right' },
   top: { start: 'origin-bottom-left', end: 'origin-bottom-right' },
   left: { start: 'origin-top-right', end: 'origin-top-right' },
+  right: { start: 'origin-top-left', end: 'origin-top-left' },
 } as const;
 
 export function HoverPopover({
@@ -95,7 +96,7 @@ export function HoverPopover({
   const [coords, setCoords] = useState<{
     top: number;
     left: number;
-    placement: 'top' | 'bottom' | 'left';
+    placement: 'top' | 'bottom' | 'left' | 'right';
     align: 'start' | 'end';
   } | null>(null);
   const showTimer = useRef<number | null>(null);
@@ -139,8 +140,18 @@ export function HoverPopover({
       });
       return;
     }
+    if (side === 'beside' && a.right + GAP + POPOVER_WIDTH_GUESS <= window.innerWidth) {
+      const maxTop = window.innerHeight - POPOVER_HEIGHT_GUESS - GAP;
+      setCoords({
+        top: Math.max(GAP, Math.min(a.top, maxTop)),
+        left: a.right + GAP,
+        placement: 'right',
+        align: 'start',
+      });
+      return;
+    }
     if (side === 'beside') {
-      // No room on the left (a phone): open under or over the whole anchor, kept on screen.
+      // No room on either side (a phone): open under or over the whole anchor, kept on screen.
       const below = a.bottom + 4 + POPOVER_HEIGHT_GUESS <= window.innerHeight;
       const maxLeft = Math.max(GAP, window.innerWidth - POPOVER_WIDTH_GUESS - GAP);
       setCoords({

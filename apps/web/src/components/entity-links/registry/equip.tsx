@@ -28,8 +28,9 @@ const fields: EquipField[] = [
   {
     key: 'type',
     label: 'Type / slot',
+    short: 'Type',
     zone: 'meta',
-    metaVariant: 'inline',
+    metaVariant: 'fact',
     defaultMode: 'whenPresent',
     isPresent: ({ record }) => !!(record.equipType || record.slot),
     render: ({ record }) => (
@@ -46,10 +47,10 @@ const fields: EquipField[] = [
     key: 'requiredLevel',
     label: 'Required level',
     zone: 'meta',
-    metaVariant: 'inline',
+    metaVariant: 'fact',
     defaultMode: 'whenPresent',
     isPresent: ({ record }) => record.requiredLevel !== null,
-    render: ({ record }) => <>Req Lvl {record.requiredLevel}</>,
+    render: ({ record }) => <>Lvl {record.requiredLevel}</>,
   },
   flagField<EquipRecord>('cash', {
     label: 'Cash shop',

@@ -10,7 +10,7 @@ interface Props {
   id: number;
   /** Primary display name. When null, falls back to "<Entity> #id" italic muted. */
   name: string | null | undefined;
-  /** Shown after the name, muted and set apart by space (e.g. street name, quest parent). */
+  /** A muted second line under the name (e.g. street name, quest parent). */
   subtitle?: string | null;
   /** Right-aligned content inside the row link (e.g. "Lvl 47", "×3"). */
   meta?: ReactNode;
@@ -61,7 +61,7 @@ export function EntityRow({
       name={
         name ? displayName : <span className="text-muted-foreground italic">{displayName}</span>
       }
-      subtitle={subtitle ?? undefined}
+      subtitle={subtitle && subtitle !== name ? subtitle : undefined}
       meta={
         meta != null || idVisible ? (
           <>

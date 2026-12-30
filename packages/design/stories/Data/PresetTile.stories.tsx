@@ -38,7 +38,7 @@ export const Default: Story = {};
 export const Active: Story = { args: { active: true } };
 export const Compact: Story = { args: { compact: true } };
 export const SavedPinned: Story = {
-  args: { label: 'Thief claws 30–50', hue: 300, count: 38, meta: 'pinned' },
+  args: { label: 'Thief claws 30–50', hue: 300, count: 38, pinned: true },
 };
 /** A loaded saved search whose filters have changed since it was saved. */
 export const Dirty: Story = {
@@ -46,7 +46,7 @@ export const Dirty: Story = {
     label: 'Thief claws 30–50',
     hue: 300,
     count: 38,
-    meta: 'pinned',
+    pinned: true,
     active: true,
     dirty: true,
   },

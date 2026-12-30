@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { Trophy } from 'lucide-react';
 import { Icon } from '../core/Icon';
 import { HoverPopover } from '../overlays/HoverPopover';
@@ -16,6 +16,8 @@ export interface ScoreGaugeProps {
   details?: ReactNode;
   /** Popover alignment; use `end` near the right edge of the viewport. */
   align?: 'start' | 'end';
+  /** Open the details beside this element, such as the gauge's list row, so they don't cover the rows below. */
+  anchorRef?: RefObject<HTMLElement | null>;
 }
 
 const SIZES = {
@@ -39,6 +41,7 @@ export function ScoreGauge({
   label,
   details,
   align = 'end',
+  anchorRef,
 }: ScoreGaugeProps) {
   const pct = Math.max(0, Math.min(100, Math.round(value)));
   const s = SIZES[size];
@@ -119,7 +122,12 @@ export function ScoreGauge({
   );
   if (!details) return gauge;
   return (
-    <HoverPopover content={details} align={align} delay={150}>
+    <HoverPopover
+      content={details}
+      align={align}
+      delay={150}
+      {...(anchorRef && { side: 'beside' as const, anchorRef, openOnClick: true })}
+    >
       <button
         type="button"
         aria-label={label}

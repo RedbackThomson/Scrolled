@@ -141,6 +141,7 @@ export {
   type ScoreBreakdownRow,
   type ScoreBreakdownSection,
 } from './components/data/ScoreBreakdown';
+export { FactList, type FactListRow } from './components/data/FactList';
 export { SelectableSlot, type SelectableSlotProps } from './components/data/SelectableSlot';
 export { SelectionDock, type SelectionDockProps } from './components/data/SelectionDock';
 export { ChangedBar, type ChangedBarProps } from './components/data/ChangedBar';

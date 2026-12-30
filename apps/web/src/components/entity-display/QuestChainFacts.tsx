@@ -9,13 +9,14 @@ interface ChainShape {
   parent: string | null;
 }
 
-/** A quest chain's size, stages, starts and area, each in its own spaced slot. */
+/** A quest chain's size and shape as a phrase, with its area and any loop set apart. */
 export function QuestChainFacts({ chain, className }: { chain: ChainShape; className?: string }) {
   return (
     <span className={cn('inline-flex flex-wrap items-center gap-x-3 gap-y-1', className)}>
-      <span>{chain.size} quests</span>
-      <span>{chain.maxDepth} stages</span>
-      {chain.rootCount > 1 && <span>{chain.rootCount} starts</span>}
+      <span>
+        {chain.size} quests in {chain.maxDepth} {chain.maxDepth === 1 ? 'stage' : 'stages'}
+        {chain.rootCount > 1 && ` with ${chain.rootCount} starting quests`}
+      </span>
       {chain.parent && (
         <span className="inline-flex items-center gap-1">
           <Folder aria-label="Area" className="h-3 w-3 shrink-0" />

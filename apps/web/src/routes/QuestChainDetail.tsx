@@ -14,7 +14,7 @@ import {
   ScrollText,
   Target,
 } from 'lucide-react';
-import { Button, cn, InfoRow, TickButton } from '@scrolled/design';
+import { Button, cn, InfoRow, TickButton, useIsMobile } from '@scrolled/design';
 import { DetailListSection } from '@/components/layout/DetailListSection';
 import { DetailHeader } from '@/components/layout/DetailHeader';
 import {
@@ -91,6 +91,8 @@ export default function QuestChainDetail() {
     [chainQ.data],
   );
   const startable = useStartableQuestIds(memberIds);
+  // The Info panel already lists these facts beside the header on wider screens.
+  const isMobile = useIsMobile();
 
   if (chainQ.isLoading) return <DetailPageLoading entity="Quest Chain" id={id} />;
   if (chainQ.error) {
@@ -167,9 +169,9 @@ export default function QuestChainDetail() {
   const doneCount = members.filter((m) => ticks.done.has(m.questId)).length;
   // The first step, shallowest first, that the character can start now by the
   // home page's rules, so the two never disagree.
-  const nextStep = ticks.character
-    ? (depths.flatMap((d) => byDepth.get(d)!).find((m) => startable.has(m.questId)) ?? null)
-    : null;
+  const ordered = depths.flatMap((d) => byDepth.get(d)!);
+  const nextStep = ticks.character ? (ordered.find((m) => startable.has(m.questId)) ?? null) : null;
+  const firstOpen = ordered.find((m) => !ticks.done.has(m.questId)) ?? null;
 
   return (
     <DetailPageLayout
@@ -180,7 +182,7 @@ export default function QuestChainDetail() {
           id={chain.id}
           title={chain.name}
           size={96}
-          subtitle={<QuestChainFacts chain={chain} />}
+          subtitle={isMobile ? <QuestChainFacts chain={chain} /> : undefined}
           actions={
             <>
               {optionalCount > 0 && (
@@ -251,6 +253,7 @@ export default function QuestChainDetail() {
           done={doneCount}
           total={members.length}
           next={nextStep && { id: nextStep.questId, name: nextStep.questName }}
+          firstOpen={firstOpen && { id: firstOpen.questId, name: firstOpen.questName }}
         />
       )}
 
@@ -403,7 +406,7 @@ function MemberRow({
         )}
       </QuestLink>
       {ticks.character && (
-        <span className="pr-3">
+        <span className="ml-auto shrink-0 pr-3">
           <TickButton
             size={24}
             checked={done}

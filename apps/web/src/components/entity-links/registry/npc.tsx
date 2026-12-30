@@ -14,29 +14,26 @@ interface NpcExtra {
 
 type NpcField = TooltipField<NpcRecord, NpcExtra>;
 
-const plural = (n: number, one: string, many: string) =>
-  `${n.toLocaleString()} ${n === 1 ? one : many}`;
-
 const fields: NpcField[] = [
   {
     key: 'maps',
     label: 'Maps',
     hint: 'How many maps this NPC appears on.',
     zone: 'meta',
-    metaVariant: 'inline',
+    metaVariant: 'fact',
     defaultMode: 'whenPresent',
     isPresent: ({ extra }) => extra.maps > 0,
-    render: ({ extra }) => <span>Appears on {plural(extra.maps, 'map', 'maps')}</span>,
+    render: ({ extra }) => <>{extra.maps.toLocaleString()}</>,
   },
   {
     key: 'quests',
     label: 'Quests',
     hint: 'How many quests this NPC starts or completes.',
     zone: 'meta',
-    metaVariant: 'inline',
+    metaVariant: 'fact',
     defaultMode: 'whenPresent',
     isPresent: ({ extra }) => extra.quests > 0,
-    render: ({ extra }) => <span>Gives {plural(extra.quests, 'quest', 'quests')}</span>,
+    render: ({ extra }) => <>{extra.quests.toLocaleString()}</>,
   },
   {
     key: 'description',

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import { Pin, type LucideIcon } from 'lucide-react';
 import { Icon } from '../core/Icon';
 
 const ELLIPSIS = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as const;
@@ -13,8 +13,8 @@ export interface PresetTileProps {
   onClick?: () => void;
   /** Pill form for mobile / tight rows; sized to a 44px touch target */
   compact?: boolean;
-  /** Shown after the count, e.g. "pinned" */
-  meta?: string;
+  /** Marks a pinned saved search with a pin beside its name. */
+  pinned?: boolean;
   /** A loaded saved search whose filters have since changed: a gold dot */
   dirty?: boolean;
 }
@@ -27,7 +27,7 @@ export function PresetTile({
   active,
   onClick,
   compact,
-  meta,
+  pinned,
   dirty,
 }: PresetTileProps) {
   const [hovered, setHovered] = useState(false);
@@ -99,23 +99,17 @@ export function PresetTile({
         <span style={{ fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap' }}>{label}</span>
       ) : (
         <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, lineHeight: 1.2 }}>
-          <span style={{ font: '600 14px var(--font-display)', ...ELLIPSIS }}>{label}</span>
-          {(count != null || meta) && (
-            <span
-              style={{
-                display: 'flex',
-                gap: 8,
-                fontSize: 11.5,
-                color: 'var(--text-2)',
-                ...ELLIPSIS,
-              }}
-            >
-              {count != null && (
-                <span style={{ fontWeight: 600 }}>
-                  {count.toLocaleString()} {count === 1 ? 'result' : 'results'}
-                </span>
-              )}
-              {meta && <span style={ELLIPSIS}>{meta}</span>}
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
+            <span title={label} style={{ font: '600 14px var(--font-display)', ...ELLIPSIS }}>
+              {label}
+            </span>
+            {pinned && (
+              <Pin aria-label="Pinned" size={12} color="var(--text-2)" style={{ flex: 'none' }} />
+            )}
+          </span>
+          {count != null && (
+            <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-2)', ...ELLIPSIS }}>
+              {count.toLocaleString()} {count === 1 ? 'result' : 'results'}
             </span>
           )}
         </span>

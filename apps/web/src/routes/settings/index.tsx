@@ -100,11 +100,6 @@ export default function SettingsIndex() {
                     aria-hidden
                   />
                 </div>
-                <ul className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-semibold">
-                  {g.sections.map((section) => (
-                    <li key={section.id}>{section.label}</li>
-                  ))}
-                </ul>
                 <GroupSummary id={g.id} />
               </Link>
             </li>

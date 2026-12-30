@@ -626,6 +626,21 @@ export interface StartableQuestInput {
   questIds: readonly number[];
 }
 
+/** What stops a character starting a quest, by the same rules as {@link StartableQuestInput}. */
+export interface QuestStartBlocker {
+  questId: number;
+  /** The quest's required level, when the character is below it. */
+  needsLevel: number | null;
+  /** The quest's level cap, when the character is above it. */
+  overLevel: number | null;
+  /** The classes the quest is open to, when the character's isn't one of them. */
+  onlyForJobs: number[] | null;
+  /** One unfinished finish-first prerequisite. */
+  needsQuest: { id: number; name: string } | null;
+  ended: boolean;
+  noStartNpc: boolean;
+}
+
 export interface QuestSuggestion {
   id: number;
   name: string;
@@ -1430,6 +1445,8 @@ export interface GameDatabase {
   getQuestSuggestions(input: QuestSuggestionInput): Promise<QuestSuggestions>;
   /** The given quests the character can start now, by the same rules as suggestions. */
   getStartableQuestIds(input: StartableQuestInput): Promise<number[]>;
+  /** Why each of the given unfinished quests can't be started now; startable ones are left out. */
+  getQuestStartBlockers(input: StartableQuestInput): Promise<QuestStartBlocker[]>;
   getTrainingSuggestions(input: TrainingSuggestionInput): Promise<TrainingSuggestions>;
   /** Places on the overview world map; empty when the dataset has none. */
   listWorldMapAreas(): Promise<WorldMapArea[]>;

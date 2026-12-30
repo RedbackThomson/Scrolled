@@ -1,11 +1,7 @@
 import type { ReactNode } from 'react';
+import { FactList, type FactListRow } from './FactList';
 
-export interface ScoreBreakdownRow {
-  label: ReactNode;
-  value: ReactNode;
-  /** Draws the value in the warning colour, for a factor that drags the score down. */
-  warn?: boolean;
-}
+export type ScoreBreakdownRow = FactListRow;
 
 /** A labelled group of rows, for a card that describes more than one thing. */
 export interface ScoreBreakdownSection {
@@ -26,37 +22,6 @@ export interface ScoreBreakdownProps {
   footnote?: ReactNode;
 }
 
-function Rows({ rows, gap }: { rows: ScoreBreakdownRow[]; gap: number }) {
-  return (
-    <dl
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'auto 1fr',
-        columnGap: 12,
-        rowGap: 4,
-        margin: `${gap}px 0 0`,
-      }}
-    >
-      {rows.map((r, i) => (
-        <div key={i} style={{ display: 'contents' }}>
-          <dt style={{ color: 'var(--text-2)' }}>{r.label}</dt>
-          <dd
-            style={{
-              margin: 0,
-              textAlign: 'right',
-              fontWeight: 700,
-              fontVariantNumeric: 'tabular-nums',
-              color: r.warn ? 'var(--warn)' : 'var(--text-1)',
-            }}
-          >
-            {r.value}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 /** The inputs behind a score as a short label/value list, sized for a hover card. */
 export function ScoreBreakdown({
   title,
@@ -71,7 +36,7 @@ export function ScoreBreakdown({
     >
       <div style={{ font: '700 13.5px var(--font-display)', color: 'var(--text-1)' }}>{title}</div>
       {subtitle && <div style={{ color: 'var(--text-2)', marginTop: 2 }}>{subtitle}</div>}
-      {rows.length > 0 && <Rows rows={rows} gap={10} />}
+      {rows.length > 0 && <FactList rows={rows} style={{ marginTop: 10 }} />}
       {sections.map((sec, i) => (
         <section
           key={i}
@@ -88,7 +53,7 @@ export function ScoreBreakdown({
             {sec.heading}
           </div>
           {sec.lead && <p style={{ margin: '4px 0 0', color: 'var(--text-1)' }}>{sec.lead}</p>}
-          {sec.rows.length > 0 && <Rows rows={sec.rows} gap={6} />}
+          {sec.rows.length > 0 && <FactList rows={sec.rows} style={{ marginTop: 6 }} />}
         </section>
       ))}
       {footnote && (

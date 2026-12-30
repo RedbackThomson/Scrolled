@@ -17,8 +17,9 @@ const fields: QuestField[] = [
   {
     key: 'parent',
     label: 'Chain / area',
+    short: 'Area',
     zone: 'meta',
-    metaVariant: 'inline',
+    metaVariant: 'fact',
     defaultMode: 'whenPresent',
     isPresent: ({ record }) => !!record.parent,
     render: ({ record }) => <>{record.parent ?? '—'}</>,
@@ -27,10 +28,10 @@ const fields: QuestField[] = [
     key: 'requiredLevel',
     label: 'Required level',
     zone: 'meta',
-    metaVariant: 'inline',
+    metaVariant: 'fact',
     defaultMode: 'whenPresent',
     isPresent: ({ record }) => record.requiredLevel !== null,
-    render: ({ record }) => <>Lvl {record.requiredLevel ?? '—'}+</>,
+    render: ({ record }) => <>Lvl {record.requiredLevel ?? '—'}</>,
   },
   {
     key: 'chain',
@@ -92,10 +93,10 @@ const fields: QuestField[] = [
     key: 'repeatable',
     label: 'Repeatable',
     zone: 'meta',
-    metaVariant: 'inline',
+    metaVariant: 'fact',
     defaultMode: 'never',
     isPresent: ({ record }) => record.repeatWait !== null,
-    render: ({ record }) => <>{record.repeatWait !== null ? 'Repeatable' : 'One-time'}</>,
+    render: ({ record }) => <>{record.repeatWait !== null ? 'Yes' : 'No'}</>,
   },
 ];
 

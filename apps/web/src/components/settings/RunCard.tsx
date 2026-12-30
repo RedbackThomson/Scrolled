@@ -84,10 +84,10 @@ export function RunCard({ dataset: d }: { dataset: DatasetRecord }) {
             <BadgeIcon className="h-3 w-3" />
             {summary.badge.label}
           </span>
-          <span className="text-muted-foreground flex basis-full flex-wrap gap-x-3 text-xs md:ml-auto md:basis-auto md:justify-end">
-            <span>{new Date(d.loadedAt).toLocaleString()}</span>
-            {d.totalMs !== null && <span>{(d.totalMs / 1000).toFixed(1)}s</span>}
-            <span>{totalRows.toLocaleString()} rows</span>
+          <span className="text-muted-foreground basis-full text-xs md:ml-auto md:basis-auto md:text-right">
+            {totalRows.toLocaleString()} rows loaded
+            {d.totalMs !== null && ` in ${(d.totalMs / 1000).toFixed(1)}s`} on{' '}
+            {new Date(d.loadedAt).toLocaleString()}
           </span>
         </summary>
 
@@ -136,28 +136,38 @@ export function RunCard({ dataset: d }: { dataset: DatasetRecord }) {
               </div>
               <ul className="space-y-0.5">
                 {ranExtractors.map((e) => (
-                  <li key={e.extractor} className="flex items-center gap-2">
+                  <li key={e.extractor} className="flex flex-wrap items-center gap-x-2">
                     {e.error ? (
                       <XCircle className="h-3 w-3 shrink-0 text-red-600 dark:text-red-400" />
                     ) : (
                       <CheckCircle2 className="h-3 w-3 shrink-0 text-green-600 dark:text-green-400" />
                     )}
                     <span className="w-16 shrink-0">{extractorLabel(e.extractor)}</span>
-                    <span className="text-foreground/80 font-mono">
-                      {e.rows.toLocaleString()} rows
+                    <span>
+                      <span className="text-foreground/80 font-mono">
+                        {e.rows.toLocaleString()} rows
+                      </span>
+                      {e.skippedRows > 0 && (
+                        <span className="text-muted-foreground">
+                          {' '}
+                          with {e.skippedRows.toLocaleString()} skipped
+                        </span>
+                      )}
+                      {e.placeholderNames > 0 && (
+                        <span className="text-amber-700 dark:text-amber-300">
+                          {' '}
+                          {e.skippedRows > 0
+                            ? 'and'
+                            : 'with'} {e.placeholderNames.toLocaleString()} placeholder name
+                          {e.placeholderNames === 1 ? '' : 's'}
+                        </span>
+                      )}
                     </span>
-                    {e.skippedRows > 0 && (
-                      <span className="text-muted-foreground">
-                        {e.skippedRows.toLocaleString()} skipped
+                    {e.error && (
+                      <span className="basis-full pl-5 text-red-700 dark:text-red-300">
+                        {e.error}
                       </span>
                     )}
-                    {e.placeholderNames > 0 && (
-                      <span className="text-amber-700 dark:text-amber-300">
-                        {e.placeholderNames.toLocaleString()} placeholder name
-                        {e.placeholderNames === 1 ? '' : 's'}
-                      </span>
-                    )}
-                    {e.error && <span className="text-red-700 dark:text-red-300">{e.error}</span>}
                   </li>
                 ))}
                 {skippedExtractors.length > 0 && (
