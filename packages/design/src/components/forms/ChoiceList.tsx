@@ -122,7 +122,9 @@ export function ChoiceList({
           className="border-muted placeholder:text-muted-foreground h-8 w-full border-b-2 bg-transparent px-2.5 text-xs font-medium outline-none"
         />
         <CommandList className="max-h-48 p-1">
-          <CommandEmpty className="py-3 text-center text-xs">No matches</CommandEmpty>
+          <CommandEmpty className="py-3 text-center text-xs">
+            {external && !q ? 'Type to search' : 'No matches'}
+          </CommandEmpty>
           {groups.map(([group, list]) => (
             <CommandGroup key={group || '-'} heading={group || undefined}>
               {list.map((o) => (
