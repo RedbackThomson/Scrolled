@@ -100,6 +100,8 @@ const DROPPED_BY = count('main.mob_drops d WHERE d.item_id = t.id');
 const REWARDED_BY = count(
   "main.quest_rewards w WHERE w.kind = 'item' AND w.target_id = t.id AND COALESCE(w.amount, 1) > 0",
 );
+const SOLD_BY = count('main.content_shop_items s WHERE s.item_id = t.id');
+const NAMED_SOURCES = count('main.content_source_items s WHERE s.item_id = t.id');
 const NEEDED_BY = count(
   "main.quest_requirements r WHERE r.kind = 'item' AND r.target_id = t.id AND COALESCE(r.amount, 1) > 0",
 );
@@ -109,16 +111,18 @@ function itemLike(prefix: 'item' | 'equip'): ContentField[] {
     num('droppedBy', 'mobs that drop it', DROPPED_BY, { group: 'Links', absence: 'zero' }),
     num('rewardedBy', 'quests that give it', REWARDED_BY, { group: 'Links', absence: 'zero' }),
     num('neededBy', 'quests that need it', NEEDED_BY, { group: 'Links' }),
+    num('soldBy', 'NPCs that sell it', SOLD_BY, { group: 'Links' }),
+    num('namedSources', 'sources you named', NAMED_SOURCES, { group: 'Links' }),
     bool(
       'knownSource',
       'known source',
-      `(${DROPPED_BY} + ${REWARDED_BY}) > 0`,
+      `(${DROPPED_BY} + ${REWARDED_BY} + ${SOLD_BY} + ${NAMED_SOURCES}) > 0`,
       'has a known source',
       'has no known source',
       {
         group: 'Links',
         absence: 'no',
-        help: 'A source is a mob drop or a quest reward. Shops and crafting aren’t in the data.',
+        help: 'A source is a mob drop, a quest reward, a shop or a source you named. The game files hold no shops or crafting.',
       },
     ),
     bool('questItem', 'quest item', 't.quest_item = 1', 'is a quest item', 'is not a quest item'),

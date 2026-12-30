@@ -1221,6 +1221,41 @@ export const MIGRATIONS: readonly Migration[] = [
       ) WITHOUT ROWID;
     `,
   },
+  {
+    version: 45,
+    name: 'content rules: shops and named sources',
+    sql: `
+      -- Sources a rules file adds that the game files lack. Rewritten on
+      -- every apply, so they never need putting back.
+      CREATE TABLE IF NOT EXISTS content_shop_items (
+        npc_id        INTEGER NOT NULL,
+        item_id       INTEGER NOT NULL,
+        price_mesos   INTEGER,
+        price_item_id INTEGER,
+        price_amount  INTEGER,
+        note          TEXT,
+        PRIMARY KEY (npc_id, item_id)
+      ) WITHOUT ROWID;
+      CREATE INDEX IF NOT EXISTS content_shop_items_item_idx ON content_shop_items (item_id);
+
+      CREATE TABLE IF NOT EXISTS content_sources (
+        id     TEXT PRIMARY KEY,
+        name   TEXT NOT NULL,
+        npc_id INTEGER,
+        map_id INTEGER,
+        chance REAL,
+        note   TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS content_source_items (
+        source_id TEXT NOT NULL,
+        item_id   INTEGER NOT NULL,
+        chance    REAL,
+        PRIMARY KEY (source_id, item_id)
+      ) WITHOUT ROWID;
+      CREATE INDEX IF NOT EXISTS content_source_items_item_idx ON content_source_items (item_id);
+    `,
+  },
 ];
 
 /**

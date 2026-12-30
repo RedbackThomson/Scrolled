@@ -17,6 +17,7 @@ import type {
   WorldMapArea,
 } from '../types';
 import * as suggestions from './suggestions';
+import * as sources from './sources';
 import {
   applyRulesFile,
   getAuthorEdits,
@@ -385,6 +386,18 @@ export class DbApi implements GameDatabase {
     itemId: number,
   ): Promise<{ mobId: number; name: string; level: number | null }[]> {
     return mobs.getItemDroppedBy(this.sql, itemId);
+  }
+
+  async getItemSoldBy(itemId: number): Promise<sources.ItemSeller[]> {
+    return sources.getItemSoldBy(this.sql, itemId);
+  }
+
+  async getItemNamedSources(itemId: number): Promise<sources.ItemNamedSource[]> {
+    return sources.getItemNamedSources(this.sql, itemId);
+  }
+
+  async getNpcShop(npcId: number): Promise<sources.ShopOffer[]> {
+    return sources.getNpcShop(this.sql, npcId);
   }
 
   async getMobMaps(mobId: number): Promise<MobMapAppearance[]> {

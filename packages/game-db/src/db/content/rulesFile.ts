@@ -127,6 +127,47 @@ export type ValueCorrection = z.infer<typeof valueCorrectionSchema>;
 export type LinkCorrection = z.infer<typeof linkCorrectionSchema>;
 export type Correction = z.infer<typeof correctionSchema>;
 
+const INT_MAX = 2_147_483_647;
+
+/** What a shop asks for: mesos, or a number of some other item. */
+export const priceSchema = z.union([
+  z.object({ mesos: z.number().int().min(0).max(INT_MAX) }).strict(),
+  z.object({ item: entityRef, amount: z.number().int().min(1).max(INT_MAX) }).strict(),
+]);
+export type Price = z.infer<typeof priceSchema>;
+
+/** An NPC that sells an item; the game files hold no shops. */
+export const shopItemSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    npc: entityRef,
+    item: entityRef,
+    price: priceSchema.optional(),
+    note,
+  })
+  .strict();
+export type ShopItem = z.infer<typeof shopItemSchema>;
+
+/** Percent chance, e.g. 2.5 for one in forty. */
+const chance = z.number().min(0).max(100).optional();
+
+/**
+ * A place items come from that the game files don't describe, named by the
+ * author, such as an event or a box. Reused by every item it gives.
+ */
+export const namedSourceSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    name: z.string().trim().min(1).max(200),
+    npc: entityRef.optional(),
+    map: entityRef.optional(),
+    chance,
+    note,
+    items: z.array(z.object({ item: entityRef, chance }).strict()).max(MAX_ITEMS),
+  })
+  .strict();
+export type NamedSource = z.infer<typeof namedSourceSchema>;
+
 export const rulesFileSchema = z
   .object({
     format: z.literal(RULES_FILE_FORMAT),
@@ -141,6 +182,8 @@ export const rulesFileSchema = z
     choices: z.array(choiceSchema).max(MAX_ITEMS),
     rules: z.array(ruleSchema).max(500),
     corrections: z.array(correctionSchema).max(MAX_ITEMS),
+    shops: z.array(shopItemSchema).max(MAX_ITEMS).optional(),
+    sources: z.array(namedSourceSchema).max(2000).optional(),
   })
   .strict();
 export type RulesFile = z.infer<typeof rulesFileSchema>;

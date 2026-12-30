@@ -7,7 +7,9 @@ import {
   applyCorrections,
   computeVisibility,
   revertCorrections,
+  writeSources,
   writeVisibility,
+  type ApplyReport,
   type CorrectionResult,
 } from './apply';
 import { compileConditions, isAbsenceCondition } from './compile';
@@ -121,6 +123,7 @@ interface TypeState {
 
 export interface DraftResult {
   corrections: CorrectionResult[];
+  sources: ApplyReport['sources'];
   hidden: Record<HiddenKind, number>;
   ms: number;
 }
@@ -186,6 +189,7 @@ export interface PasteRow {
 export class ContentWorkbench {
   private correctionsKey = '';
   private correctionResults: CorrectionResult[] = [];
+  private sourceResult: ApplyReport['sources'] = { shops: 0, sourceItems: 0, missing: 0 };
   private matchCache = new Map<string, number[]>();
   private state = new Map<ContentType, TypeState>();
   private hiddenByKind = new Map<HiddenKind, Set<number>>();
@@ -196,11 +200,12 @@ export class ContentWorkbench {
   /** Apply the draft: corrections first (only when they changed), then rules. */
   setDraft(file: RulesFile): DraftResult {
     const started = performance.now();
-    const key = JSON.stringify(file.corrections);
+    const key = JSON.stringify([file.corrections, file.shops ?? [], file.sources ?? []]);
     if (key !== this.correctionsKey) {
       this.sql.transaction(() => {
         revertCorrections(this.sql);
         this.correctionResults = applyCorrections(this.sql, file.corrections);
+        this.sourceResult = writeSources(this.sql, file);
       });
       this.correctionsKey = key;
       this.matchCache.clear();
@@ -224,7 +229,12 @@ export class ContentWorkbench {
       for (const c of file.choices) if (c.type === type) st.choices.set(c.id, c.decision);
       this.state.set(type, st);
     }
-    return { corrections: this.correctionResults, hidden, ms: performance.now() - started };
+    return {
+      corrections: this.correctionResults,
+      sources: this.sourceResult,
+      hidden,
+      ms: performance.now() - started,
+    };
   }
 
   /**

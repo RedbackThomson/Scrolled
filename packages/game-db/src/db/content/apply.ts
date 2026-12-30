@@ -33,6 +33,8 @@ export interface CorrectionResult {
 export interface ApplyReport {
   hidden: Record<HiddenKind, number>;
   corrections: CorrectionResult[];
+  /** Shop rows and named-source items written, and those naming something not in the dataset. */
+  sources: { shops: number; sourceItems: number; missing: number };
 }
 
 interface LinkTable {
@@ -274,6 +276,62 @@ export function applyCorrections(
   return corrections.map((c) => (c.kind === 'value' ? applyValue(sql, c) : applyLink(sql, c)));
 }
 
+const ITEM_TABLES = ['items', 'equips'];
+
+/** Writes the file's shops and named sources, skipping rows that name something not in the dataset. */
+export function writeSources(
+  sql: Sqlite,
+  file: Pick<RulesFile, 'shops' | 'sources'> | null,
+): ApplyReport['sources'] {
+  sql.exec('DELETE FROM main.content_shop_items');
+  sql.exec('DELETE FROM main.content_source_items');
+  sql.exec('DELETE FROM main.content_sources');
+  const out = { shops: 0, sourceItems: 0, missing: 0 };
+  if (!file) return out;
+  const isItem = (id: number) => ITEM_TABLES.some((t) => exists(sql, t, id));
+  for (const s of file.shops ?? []) {
+    const price = s.price;
+    const priceItem = price && 'item' in price ? price.item.id : null;
+    if (!exists(sql, 'npcs', s.npc.id) || !isItem(s.item.id) || (priceItem && !isItem(priceItem))) {
+      out.missing++;
+      continue;
+    }
+    sql.exec(
+      `INSERT OR REPLACE INTO main.content_shop_items
+         (npc_id, item_id, price_mesos, price_item_id, price_amount, note) VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        s.npc.id,
+        s.item.id,
+        price && 'mesos' in price ? price.mesos : null,
+        priceItem,
+        price && 'amount' in price ? price.amount : null,
+        s.note ?? null,
+      ],
+    );
+    out.shops++;
+  }
+  for (const src of file.sources ?? []) {
+    const npc = src.npc && exists(sql, 'npcs', src.npc.id) ? src.npc.id : null;
+    const map = src.map && exists(sql, 'maps', src.map.id) ? src.map.id : null;
+    sql.exec(
+      'INSERT OR REPLACE INTO main.content_sources (id, name, npc_id, map_id, chance, note) VALUES (?, ?, ?, ?, ?, ?)',
+      [src.id, src.name, npc, map, src.chance ?? null, src.note ?? null],
+    );
+    for (const it of src.items) {
+      if (!isItem(it.item.id)) {
+        out.missing++;
+        continue;
+      }
+      sql.exec(
+        'INSERT OR REPLACE INTO main.content_source_items (source_id, item_id, chance) VALUES (?, ?, ?)',
+        [src.id, it.item.id, it.chance ?? null],
+      );
+      out.sourceItems++;
+    }
+  }
+  return out;
+}
+
 export function ruleMatches(
   sql: Sqlite,
   rule: Pick<ContentRule, 'type' | 'match' | 'conditions'>,
@@ -379,16 +437,21 @@ export function applyRulesFile(sql: Sqlite, file: RulesFile | null): ApplyReport
     if (!file) {
       sql.exec('DELETE FROM main.content_hidden');
       sql.exec('DELETE FROM main.content_rules');
-      return { hidden: { quest: 0, mob: 0, item: 0, equip: 0, map: 0, npc: 0 }, corrections: [] };
+      return {
+        hidden: { quest: 0, mob: 0, item: 0, equip: 0, map: 0, npc: 0 },
+        corrections: [],
+        sources: writeSources(sql, null),
+      };
     }
     const corrections = applyCorrections(sql, file.corrections);
+    const sources = writeSources(sql, file);
     const hidden = writeVisibility(sql, computeVisibility(sql, file));
     sql.exec(
       `INSERT INTO main.content_rules (id, file_json, applied_at) VALUES (1, ?, ?)
        ON CONFLICT(id) DO UPDATE SET file_json = excluded.file_json, applied_at = excluded.applied_at`,
       [serializeRulesFile(file), new Date().toISOString()],
     );
-    return { hidden, corrections };
+    return { hidden, corrections, sources };
   });
 }
 

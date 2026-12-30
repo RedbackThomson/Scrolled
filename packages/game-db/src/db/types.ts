@@ -1,4 +1,5 @@
 import type { ApplyReport, ContentRule, HiddenKind } from './content';
+import type { ItemNamedSource, ItemSeller, ShopOffer } from './queries/sources';
 // Public types for the DB layer.
 //
 // These cross the worker boundary, so they must be structured-cloneable.
@@ -1311,6 +1312,12 @@ export interface GameDatabase {
   getItemDroppedBy(
     itemId: number,
   ): Promise<{ mobId: number; name: string; level: number | null }[]>;
+  /** NPCs the rules file says sell the item. */
+  getItemSoldBy(itemId: number): Promise<ItemSeller[]>;
+  /** Sources the rules file names for the item. */
+  getItemNamedSources(itemId: number): Promise<ItemNamedSource[]>;
+  /** What the rules file says an NPC sells. */
+  getNpcShop(npcId: number): Promise<ShopOffer[]>;
   /** Replace `mob_drops` rows for the affected mob IDs in one transaction. */
   replaceMobBookMaps(rows: MobBookMapRecord[]): Promise<void>;
   replaceMobDrops(drops: MobDropRecord[]): Promise<void>;
