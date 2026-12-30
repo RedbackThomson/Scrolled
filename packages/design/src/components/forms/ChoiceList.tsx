@@ -55,6 +55,8 @@ export function ChoiceList({
   const query = external ? (outerQuery ?? '') : innerQuery;
   const setQuery = external ? onQueryChange : setInnerQuery;
   const q = query.trim().toLowerCase();
+  // Lists searched elsewhere have nothing to offer until the first letter.
+  const closed = external && !q;
 
   const shown = useMemo(
     () =>
@@ -119,47 +121,50 @@ export function ChoiceList({
           value={query}
           onValueChange={setQuery}
           placeholder={placeholder}
-          className="border-muted placeholder:text-muted-foreground h-8 w-full border-b-2 bg-transparent px-2.5 text-xs font-medium outline-none"
-        />
-        <CommandList className="max-h-48 p-1">
-          <CommandEmpty className="py-3 text-center text-xs">
-            {external && !q ? 'Type to search' : 'No matches'}
-          </CommandEmpty>
-          {groups.map(([group, list]) => (
-            <CommandGroup key={group || '-'} heading={group || undefined}>
-              {list.map((o) => (
-                <CommandItem
-                  key={o.value}
-                  value={o.value}
-                  onSelect={() => toggle(o.value)}
-                  className="py-1 text-xs"
-                >
-                  <Check
-                    className={cn(
-                      'h-3.5 w-3.5 flex-none',
-                      selected.has(o.value) ? 'opacity-100' : 'opacity-0',
-                    )}
-                  />
-                  <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                  {o.hint && <span className="text-muted-foreground font-medium">{o.hint}</span>}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          ))}
-          {canAdd && (
-            <CommandItem
-              value={`new:${typed}`}
-              onSelect={() => {
-                onChange(multiple ? [...value, typed] : [typed]);
-                setQuery('');
-              }}
-              className="py-1 text-xs"
-            >
-              <Plus className="h-3.5 w-3.5 flex-none" />
-              Use “{typed}”
-            </CommandItem>
+          className={cn(
+            'placeholder:text-muted-foreground h-8 w-full bg-transparent px-2.5 text-xs font-medium outline-none',
+            !closed && 'border-muted border-b-2',
           )}
-        </CommandList>
+        />
+        {!closed && (
+          <CommandList className="max-h-48 p-1">
+            <CommandEmpty className="py-3 text-center text-xs">No matches</CommandEmpty>
+            {groups.map(([group, list]) => (
+              <CommandGroup key={group || '-'} heading={group || undefined}>
+                {list.map((o) => (
+                  <CommandItem
+                    key={o.value}
+                    value={o.value}
+                    onSelect={() => toggle(o.value)}
+                    className="py-1 text-xs"
+                  >
+                    <Check
+                      className={cn(
+                        'h-3.5 w-3.5 flex-none',
+                        selected.has(o.value) ? 'opacity-100' : 'opacity-0',
+                      )}
+                    />
+                    <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                    {o.hint && <span className="text-muted-foreground font-medium">{o.hint}</span>}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ))}
+            {canAdd && (
+              <CommandItem
+                value={`new:${typed}`}
+                onSelect={() => {
+                  onChange(multiple ? [...value, typed] : [typed]);
+                  setQuery('');
+                }}
+                className="py-1 text-xs"
+              >
+                <Plus className="h-3.5 w-3.5 flex-none" />
+                Use “{typed}”
+              </CommandItem>
+            )}
+          </CommandList>
+        )}
       </Command>
     </div>
   );

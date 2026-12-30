@@ -52,3 +52,22 @@ export const MultipleGrouped: Story = {
     <Controlled label="Jobs" options={JOBS} initial={['110']} multiple emptyLabel="Any job" />
   ),
 };
+
+function Searched() {
+  const [q, setQ] = useState('');
+  const [value, setValue] = useState<string[]>([]);
+  const hits = q ? AREAS.filter((a) => a.label.toLowerCase().includes(q.toLowerCase())) : [];
+  return (
+    <ChoiceList
+      label="NPC"
+      options={hits}
+      value={value}
+      onChange={setValue}
+      query={q}
+      onQueryChange={setQ}
+      placeholder="Search NPCs"
+    />
+  );
+}
+
+export const SearchedElsewhere: Story = { render: () => <Searched /> };
