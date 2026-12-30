@@ -352,6 +352,19 @@ export class Sqlite {
    * imports work for the current session but won't persist after reload.
    */
   async importBytes(bytes: Uint8Array): Promise<OpenResult> {
+    // Two imports at once would both close and rewrite the same file, leaving
+    // handles the next open can't use; each waits for the one before it.
+    const run = this.importQueue.then(
+      () => this.importNow(bytes),
+      () => this.importNow(bytes),
+    );
+    this.importQueue = run.catch(() => undefined);
+    return run;
+  }
+
+  private importQueue: Promise<unknown> = Promise.resolve();
+
+  private async importNow(bytes: Uint8Array): Promise<OpenResult> {
     const sqlite3 = this.sqlite3;
     if (!sqlite3) throw new Error('[scrolled] sqlite3 not initialized — call open() first');
     if (!looksLikeSqlite(bytes)) {
@@ -464,23 +477,6 @@ export class Sqlite {
         applied_at INTEGER NOT NULL
       );
     `);
-
-    // A branch that renumbered a migration before it merged can leave it recorded
-    // under another migration's number, which would then never run. Forget such
-    // rows: the migration with that number runs, and the moved one runs again at
-    // its own number, so a moved migration must be safe to repeat.
-    const versionOf = new Map(this.migrations.map((m) => [m.name, m.version]));
-    for (const r of db.selectObjects('SELECT version, name FROM _migrations')) {
-      const moved = versionOf.get(String(r.name));
-      if (moved !== undefined && moved !== Number(r.version)) {
-        log.warn('migration recorded under another number', {
-          db: this.logTag,
-          version: Number(r.version),
-          name: String(r.name),
-        });
-        db.exec({ sql: 'DELETE FROM _migrations WHERE version = ?', bind: [Number(r.version)] });
-      }
-    }
 
     const applied = new Set(
       db.selectObjects('SELECT version FROM _migrations').map((r) => Number(r.version)),
