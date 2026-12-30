@@ -233,16 +233,21 @@ export function RuleEditor({ rule }: { rule: ContentRule }) {
             <div className="font-display text-3xl font-bold tabular-nums leading-none">
               {count.toLocaleString()}
             </div>
-            <div className="text-muted-foreground mt-1 text-xs">
+            <div
+              className="text-muted-foreground mt-1 text-xs"
+              title={
+                counted.data
+                  ? `Counted in ${Math.max(1, Math.round(counted.data.ms))} ms`
+                  : undefined
+              }
+            >
               {count === 1 ? def.one : def.many} match
-              {rule.enabled ? '' : ' · rule is off, so nothing changes yet'}
-              {counted.data && (
-                <span title="How long the count took">
-                  {' '}
-                  · {Math.max(1, Math.round(counted.data.ms))} ms
-                </span>
-              )}
             </div>
+            {!rule.enabled && (
+              <div className="text-muted-foreground text-xs">
+                The rule is off, so nothing changes yet.
+              </div>
+            )}
           </div>
           {prev && (
             <div className="text-sm">

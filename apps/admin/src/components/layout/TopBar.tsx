@@ -9,9 +9,9 @@ import {
   Sun,
   Undo2,
   Sparkles,
+  Database,
 } from 'lucide-react';
 import { Chip, IconButton, Logo, Segmented, useTheme } from '@scrolled/design';
-import { getAdmin } from '@/lib/client';
 import { loadDatasetName } from '@/lib/datasetLabel';
 import { changeCount, useDraft } from '@/stores/draft';
 import { useUi, type Tab } from '@/stores/ui';
@@ -24,7 +24,6 @@ export function TopBar() {
   const canUndo = useDraft((s) => s.past.length > 0);
   const canRedo = useDraft((s) => s.future.length > 0);
   const { theme, toggle } = useTheme();
-  const status = useQuery({ queryKey: ['status'], queryFn: () => getAdmin().status() });
   const datasetName = useQuery({ queryKey: ['dataset-name'], queryFn: loadDatasetName });
   const changes = changeCount(saved, file);
   const rulesOn = file.rules.filter((r) => r.enabled).length;
@@ -71,10 +70,9 @@ export function TopBar() {
       />
       <Chip icon={FileText} size="md" onClick={() => setUi({ tab: 'save' })}>
         {file.name}
-        {changes ? ' · draft' : ''}
       </Chip>
-      <Chip size="md">
-        {datasetName.data ?? 'Dataset'} · revision {status.data?.dataRevision ?? '…'}
+      <Chip icon={Database} size="md">
+        {datasetName.data ?? 'Dataset'}
       </Chip>
       <IconButton
         icon={theme === 'dark' ? Sun : Moon}

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Save, TriangleAlert } from 'lucide-react';
-import { Button, Callout, ListCard, StatTile } from '@scrolled/design';
+import { Button, Callout, Chip, ListCard, StatTile } from '@scrolled/design';
 import { CONTENT_TYPE_DEFS, CONTENT_TYPES, type ContentType } from '@scrolled/game-db/db/content';
 import { getAdmin } from '@/lib/client';
 import { plural } from '@/lib/text';
@@ -103,11 +103,13 @@ export function SaveView() {
               <NameList type="quest" names={deps} count={deps.length} />
             </Callout>
           )}
-          <div className="text-muted-foreground text-xs">
-            Hidden after saving:{' '}
-            {CONTENT_TYPES.map(
-              (k) => `${(totals.get(k) ?? 0).toLocaleString()} ${CONTENT_TYPE_DEFS[k].many}`,
-            ).join(' · ')}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-muted-foreground text-xs font-semibold">Hidden after saving</span>
+            {CONTENT_TYPES.map((k) => (
+              <Chip key={k} size="sm">
+                {plural(totals.get(k) ?? 0, CONTENT_TYPE_DEFS[k].one, CONTENT_TYPE_DEFS[k].many)}
+              </Chip>
+            ))}
           </div>
           <div className="flex gap-2">
             <Button

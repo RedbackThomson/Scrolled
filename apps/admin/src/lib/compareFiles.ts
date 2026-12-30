@@ -10,6 +10,7 @@ import {
 import { correctionKey, correctionText } from '@/lib/corrections';
 import { priceText } from '@/lib/price';
 import { plural } from '@/lib/text';
+import { cap } from '@/lib/fieldDisplay';
 
 export interface CompareItem {
   key: string;
@@ -49,7 +50,9 @@ function conflict(a?: string, b?: string) {
 
 function ruleState(r: ContentRule | undefined): string {
   if (!r) return 'Not in your file';
-  return `${r.enabled ? 'On' : 'Off'} · ${r.action === 'keep' ? 'keeps' : 'hides'} ${CONTENT_TYPE_DEFS[r.type].many}`;
+  const many = CONTENT_TYPE_DEFS[r.type].many;
+  const verb = r.action === 'keep' ? 'keep' : 'hide';
+  return r.enabled ? `${cap(verb)}s ${many}` : `Off, would ${verb} ${many}`;
 }
 
 /** What another rules file would change in yours. Nothing is applied here. */

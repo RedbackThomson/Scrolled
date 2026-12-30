@@ -104,7 +104,11 @@ export function RuleList() {
       <ToggleListItem
         key={r.id}
         title={r.name}
-        subtitle={`${r.enabled && view ? `${view.count.toLocaleString()} ${many} · ` : ''}${r.action === 'keep' ? 'Keep' : 'Hide'} ${many}`}
+        subtitle={
+          r.enabled && view
+            ? `${r.action === 'keep' ? 'Keeps' : 'Hides'} ${view.count.toLocaleString()} ${view.count === 1 ? CONTENT_TYPE_DEFS[r.type].one : many}`
+            : `${r.action === 'keep' ? 'Keep' : 'Hide'} ${many}`
+        }
         badge={fresh ? <Chip tone="gold">{fresh.toLocaleString()} new</Chip> : undefined}
         checked={r.enabled}
         switchLabel={`${r.name} on or off`}
@@ -126,9 +130,8 @@ export function RuleList() {
       )}
       {starters.length > 0 && (
         <>
-          <div className="text-muted-foreground mx-2 mb-1 mt-3 text-xs font-bold">
-            Starter rules <span className="font-medium">· off until you turn them on</span>
-          </div>
+          <div className="text-muted-foreground mx-2 mt-3 text-xs font-bold">Starter rules</div>
+          <div className="text-muted-foreground mx-2 mb-1 text-xs">Off until you turn them on.</div>
           {starters.map(item)}
         </>
       )}
