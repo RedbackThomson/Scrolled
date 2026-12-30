@@ -12,7 +12,11 @@ export interface NumberStepperProps {
   /** Names the field and its buttons for screen readers, e.g. "Level" */
   ariaLabel: string;
   disabled?: boolean;
+  /** `sm` sits beside small buttons; `md` lines up with form fields. */
+  size?: 'sm' | 'md';
 }
+
+const BOX_HEIGHT = { sm: 32, md: 38 } as const;
 
 /** A number with − and + buttons for one-click changes; the number itself can be typed over. */
 export function NumberStepper({
@@ -23,6 +27,7 @@ export function NumberStepper({
   label,
   ariaLabel,
   disabled,
+  size = 'sm',
 }: NumberStepperProps) {
   const [text, setText] = useState(String(value));
   useEffect(() => setText(String(value)), [value]);
@@ -47,25 +52,14 @@ export function NumberStepper({
   const button = (delta: number) => (
     <button
       type="button"
-      className="sc-focus-ring"
+      // Small and flat so the number leads; on touch screens the tap area grows
+      // invisibly to 44px tall without drawing a bigger button.
+      className="sc-focus-ring relative grid h-[22px] w-[22px] shrink-0 cursor-pointer place-items-center rounded-full text-[color:var(--text-2)] transition-colors before:absolute before:content-[''] hover:bg-[var(--surface-row-hover)] hover:text-[color:var(--text-1)] active:bg-[color-mix(in_oklab,var(--text-2)_22%,transparent)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent [@media(pointer:coarse)]:before:-inset-x-[6px] [@media(pointer:coarse)]:before:-inset-y-[11px]"
       aria-label={`${delta < 0 ? 'Decrease' : 'Increase'} ${ariaLabel.toLowerCase()}`}
       disabled={disabled || (delta < 0 ? value <= min : value >= max)}
       onClick={() => step(delta)}
-      style={{
-        width: 30,
-        height: 30,
-        borderRadius: 999,
-        border: 'none',
-        padding: 0,
-        display: 'grid',
-        placeItems: 'center',
-        background: 'var(--surface-card)',
-        color: 'var(--text-1)',
-        boxShadow: 'var(--shadow-btn-secondary)',
-        cursor: 'pointer',
-      }}
     >
-      <Icon icon={delta < 0 ? Minus : Plus} size={15} />
+      <Icon icon={delta < 0 ? Minus : Plus} size={12} />
     </button>
   );
 
@@ -74,7 +68,9 @@ export function NumberStepper({
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        padding: 3,
+        gap: 6,
+        height: BOX_HEIGHT[size],
+        padding: label ? '0 6px 0 10px' : '0 6px',
         borderRadius: 999,
         background: 'var(--surface-sunken)',
         boxShadow: 'var(--shadow-input)',
@@ -82,15 +78,7 @@ export function NumberStepper({
       }}
     >
       {label && (
-        <span
-          style={{
-            padding: '0 2px 0 8px',
-            font: '700 11px var(--font-body)',
-            color: 'var(--text-2)',
-          }}
-        >
-          {label}
-        </span>
+        <span style={{ font: '700 11px var(--font-body)', color: 'var(--text-2)' }}>{label}</span>
       )}
       {button(-1)}
       <input
@@ -114,11 +102,13 @@ export function NumberStepper({
           }
         }}
         style={{
-          width: `${Math.max(2, String(max === Infinity ? value : max).length) + 1.5}ch`,
+          width: `${Math.max(2, String(max === Infinity ? value : max).length) + 1}ch`,
           border: 'none',
           background: 'none',
           textAlign: 'center',
+          padding: 0,
           font: '700 15px var(--font-body)',
+          fontVariantNumeric: 'tabular-nums',
           color: 'var(--text-1)',
           outline: 'none',
         }}

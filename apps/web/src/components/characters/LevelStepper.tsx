@@ -12,7 +12,14 @@ const SETTLE_MS = 350;
  * Saves on every click, so a stale level is one click from fixed. A tick beside
  * it confirms the save; a failed save says so in a toast.
  */
-export function LevelStepper({ character }: { character: CharacterRecord }) {
+export function LevelStepper({
+  character,
+  tickSide = 'start',
+}: {
+  character: CharacterRecord;
+  /** The side away from neighbouring content, so the empty slot never indents the box. */
+  tickSide?: 'start' | 'end';
+}) {
   const { update } = useCharacterActions();
   const pending = useRef(0);
   const settle = useRef<number | undefined>(undefined);
@@ -41,7 +48,9 @@ export function LevelStepper({ character }: { character: CharacterRecord }) {
   };
 
   return (
-    <span className="inline-flex items-center gap-2">
+    <span
+      className={`inline-flex items-center gap-2 ${tickSide === 'end' ? 'flex-row-reverse' : ''}`}
+    >
       <SavedTick savedAt={savedAt} label="Level saved" />
       <NumberStepper
         label="Lvl"

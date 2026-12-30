@@ -182,6 +182,7 @@ export function CharacterEditorDialog({
             <div>
               <NumberStepper
                 ariaLabel="Level"
+                size="md"
                 value={level}
                 min={MIN_CHARACTER_LEVEL}
                 max={MAX_CHARACTER_LEVEL}

@@ -123,7 +123,7 @@ function CharacterCard({
         {doneCount.toLocaleString()} {doneCount === 1 ? 'quest' : 'quests'} marked done
       </div>
       <div>
-        <LevelStepper character={character} />
+        <LevelStepper character={character} tickSide="end" />
       </div>
       <div className="mt-auto flex flex-wrap items-center gap-1.5">
         {!active && (
