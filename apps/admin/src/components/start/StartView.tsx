@@ -9,7 +9,7 @@ export function StartView({
   onOpened,
 }: {
   /** Why a dataset that is already open can't be used */
-  reason?: 'outdated' | 'reopen';
+  reason?: 'outdated';
   onOpened: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -36,24 +36,12 @@ export function StartView({
       accept=".scrolled-dataset,application/gzip"
       kind="a .scrolled-dataset file"
       icon={Database}
-      title={
-        reason === 'outdated'
-          ? 'Open a newer dataset'
-          : reason === 'reopen'
-            ? 'Open your dataset again'
-            : 'Open a dataset to review'
-      }
+      title={reason === 'outdated' ? 'Open a newer dataset' : 'Open a dataset to review'}
       hint={
         <>
           {reason === 'outdated' && (
             <span className="mb-1.5 block">
               The dataset open here was made for an older version of Scrolled. Your draft is kept.
-            </span>
-          )}
-          {reason === 'reopen' && (
-            <span className="mb-1.5 block">
-              This version of the review app stores the dataset differently. Open the same file
-              again to carry on. Your draft is kept.
             </span>
           )}
           Drop a <span className="font-mono">.scrolled-dataset</span> file here, or choose one. It

@@ -27,15 +27,13 @@ vi.mock('@/lib/client', () => ({ getAdmin: () => api }));
 async function makeApi({
   filled = true,
   revision = CURRENT_DATA_REVISION,
-  ledger,
-}: { filled?: boolean; revision?: number; ledger?: [number, string] } = {}): Promise<AdminApi> {
+}: { filled?: boolean; revision?: number } = {}): Promise<AdminApi> {
   const sql = new Sqlite({ logTag: 'admin-ui-test' });
   const next = createAdminApi(sql);
   await next.status();
   sql.exec(`INSERT OR REPLACE INTO app_meta (key, value) VALUES ('data_revision', ?)`, [
     String(revision),
   ]);
-  if (ledger) sql.exec('UPDATE _migrations SET name = ? WHERE version = ?', [ledger[1], ledger[0]]);
   if (!filled) return next;
   sql.exec(`INSERT INTO mobs (id, name, level, hp, exp, is_boss, source_path) VALUES
     (500, 'Snail', 1, 8, 3, 0, 's'), (502, 'Test Dummy', 1, 1, 0, 0, 's')`);
@@ -364,12 +362,6 @@ describe('admin app', () => {
     renderApp();
     expect(await screen.findByText('Open a newer dataset')).toBeInTheDocument();
     expect(screen.getByText(/Your draft is kept/)).toBeInTheDocument();
-  });
-
-  it('asks to open the dataset again when an earlier build numbered its changes differently', async () => {
-    api = await makeApi({ ledger: [43, 'content rules from a preview build'] });
-    renderApp();
-    expect(await screen.findByText('Open your dataset again')).toBeInTheDocument();
   });
 
   it('opens a rules file dropped on the Save page, and undoes it', async () => {

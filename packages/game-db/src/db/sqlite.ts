@@ -465,6 +465,23 @@ export class Sqlite {
       );
     `);
 
+    // A branch that renumbered a migration before it merged can leave it recorded
+    // under another migration's number, which would then never run. Forget such
+    // rows: the migration with that number runs, and the moved one runs again at
+    // its own number, so a moved migration must be safe to repeat.
+    const versionOf = new Map(this.migrations.map((m) => [m.name, m.version]));
+    for (const r of db.selectObjects('SELECT version, name FROM _migrations')) {
+      const moved = versionOf.get(String(r.name));
+      if (moved !== undefined && moved !== Number(r.version)) {
+        log.warn('migration recorded under another number', {
+          db: this.logTag,
+          version: Number(r.version),
+          name: String(r.name),
+        });
+        db.exec({ sql: 'DELETE FROM _migrations WHERE version = ?', bind: [Number(r.version)] });
+      }
+    }
+
     const applied = new Set(
       db.selectObjects('SELECT version FROM _migrations').map((r) => Number(r.version)),
     );
