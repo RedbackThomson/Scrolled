@@ -11,7 +11,7 @@ import {
   type ExtractorKey,
   type ExtractorStatus,
 } from '@/hooks/extraction/useWizardExtract';
-import { cn } from '@scrolled/design';
+import { Chip, cn } from '@scrolled/design';
 import { buildPlan } from './plan';
 import { SetupCelebration } from './SetupCelebration';
 import type { WizardFile } from './StepFiles';
@@ -236,9 +236,15 @@ function ExtractorCard({ ek, status }: { ek: ExtractorKey; status: ExtractorStat
       <div className="flex items-center gap-2 text-sm">
         {icon}
         <strong>{EXTRACTOR_CARD_META[ek].label}</strong>
-        <span className="text-muted-foreground text-xs">{phaseLabel}</span>
-        <span className="text-muted-foreground ml-auto font-mono text-xs">
-          {status.files.join(' + ')}
+        <Chip
+          tone={status.phase === 'done' ? 'ok' : status.phase === 'failed' ? 'danger' : 'neutral'}
+        >
+          {phaseLabel}
+        </Chip>
+        <span className="ml-auto flex flex-wrap justify-end gap-1">
+          {status.files.map((f) => (
+            <Chip key={f}>{f}</Chip>
+          ))}
         </span>
       </div>
       {status.progress &&

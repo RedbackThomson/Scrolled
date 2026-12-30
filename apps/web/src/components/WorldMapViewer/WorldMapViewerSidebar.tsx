@@ -39,11 +39,14 @@ export function WorldMapViewerSidebar({
   const mapNameById = useEntitySummaryNames('map', allMapIds);
   const nameFor = (id: number) => mapNameById.get(id) ?? `Map ${id}`;
 
-  // A marker is a "region" only when it groups several maps. A single-map
-  // marker is just that map — label it by the map's name, not "Region (1)".
+  // A marker is a "region" only when it groups several maps. An untitled one is
+  // named after its first map, since its count already shows beside it.
   const isRegion = (m: WorldMapMarkerWithMaps) => m.mapIds.length > 1;
   const labelFor = (m: WorldMapMarkerWithMaps) =>
-    m.title ?? (isRegion(m) ? `Region (${m.mapIds.length})` : nameFor(m.mapIds[0]!));
+    m.title ??
+    (isRegion(m)
+      ? `${nameFor(m.mapIds[0]!)} and ${m.mapIds.length - 1} more`
+      : nameFor(m.mapIds[0]!));
   const matchesMap = (id: number) =>
     nameFor(id).toLowerCase().includes(q) || String(id).includes(q);
 

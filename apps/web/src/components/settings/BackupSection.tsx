@@ -165,7 +165,7 @@ export function BackupSection() {
           )}
           {importM.isSuccess && !importM.isPending && (
             <span className="text-xs text-green-600 dark:text-green-400">
-              Restored {importM.data.imported.join(' + ') || 'nothing'}
+              Restored {importM.data.imported.join(' and ') || 'nothing'}
               {importM.data.legacy ? ' (legacy file)' : ''}
             </span>
           )}
