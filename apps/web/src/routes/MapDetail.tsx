@@ -490,7 +490,11 @@ export default function MapDetail() {
                         mobsLayout.pins && <RowActionSpacer />
                       )}
                       {mobsLayout.scores && (
-                        <GrindScoreCell score={mob.grind} spawnUnknown={mob.count === null} />
+                        <GrindScoreCell
+                          score={mob.grind}
+                          mobName={mob.name ?? `Mob ${mob.mobId}`}
+                          spawnUnknown={mob.count === null}
+                        />
                       )}
                     </>
                   }

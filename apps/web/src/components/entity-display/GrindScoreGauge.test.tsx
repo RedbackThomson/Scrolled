@@ -26,13 +26,15 @@ function score(over: Partial<GrindScore> = {}): GrindScore {
 }
 
 describe('GrindScoreGauge', () => {
-  it('names the score plainly', () => {
-    render(<GrindScoreGauge score={score()} />);
-    expect(screen.getByRole('button', { name: '81% grind score' })).toBeTruthy();
+  it("says the score is relative to the mob's top map", () => {
+    render(<GrindScoreGauge score={score()} mobName="Wild Boar" />);
+    expect(
+      screen.getByRole('button', { name: "This map is 81% as good as Wild Boar's top map" }),
+    ).toBeTruthy();
   });
 
-  it('marks the best map briefly', () => {
-    render(<GrindScoreGauge score={score({ rating: 100, best: true })} />);
-    expect(screen.getByRole('button', { name: '100% grind score · Best map' })).toBeTruthy();
+  it('names the top map plainly', () => {
+    render(<GrindScoreGauge score={score({ rating: 100, best: true })} mobName="Wild Boar" />);
+    expect(screen.getByRole('button', { name: "This is Wild Boar's top map" })).toBeTruthy();
   });
 });

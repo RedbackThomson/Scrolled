@@ -2,10 +2,10 @@ import { ScoreBreakdown, ScoreGauge, type ScoreBreakdownRow } from '@scrolled/de
 import type { GrindScore } from '@scrolled/game-db/db/types';
 
 /** A mob's grind score on one map, as a percentage of its best map, with the main facts on hover. */
-export function GrindScoreGauge({ score }: { score: GrindScore }) {
+export function GrindScoreGauge({ score, mobName }: { score: GrindScore; mobName: string }) {
   const headline = score.best
-    ? `${score.rating}% grind score · Best map`
-    : `${score.rating}% grind score`;
+    ? `This is ${mobName}'s top map`
+    : `This map is ${score.rating}% as good as ${mobName}'s top map`;
   const rows: ScoreBreakdownRow[] = [
     { label: 'Kills per minute', value: Math.round(score.killsPerMin).toLocaleString() },
     { label: 'Spawns that are this mob', value: `${Math.round(score.share * 100)}%` },

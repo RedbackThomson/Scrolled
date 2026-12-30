@@ -8,14 +8,20 @@ import { SpawnPointUnknown } from './SpawnPointUnknown';
  */
 export function GrindScoreCell({
   score,
+  mobName,
   spawnUnknown,
 }: {
   score: GrindScore | undefined;
+  mobName: string;
   spawnUnknown: boolean;
 }) {
   return (
     <span className="inline-flex w-[30px] shrink-0 justify-center">
-      {score ? <GrindScoreGauge score={score} /> : spawnUnknown && <SpawnPointUnknown />}
+      {score ? (
+        <GrindScoreGauge score={score} mobName={mobName} />
+      ) : (
+        spawnUnknown && <SpawnPointUnknown />
+      )}
     </span>
   );
 }

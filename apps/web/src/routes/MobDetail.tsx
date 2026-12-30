@@ -347,7 +347,11 @@ export default function MobDetail() {
                     mapsLayout.pins && <RowActionSpacer />
                   )}
                   {mapsLayout.scores && (
-                    <GrindScoreCell score={mp.grind} spawnUnknown={mp.spawnCount === null} />
+                    <GrindScoreCell
+                      score={mp.grind}
+                      mobName={m.name}
+                      spawnUnknown={mp.spawnCount === null}
+                    />
                   )}
                 </>
               }
