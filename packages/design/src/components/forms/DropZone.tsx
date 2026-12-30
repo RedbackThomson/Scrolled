@@ -67,6 +67,7 @@ export function DropZone({
   const sm = size === 'sm';
 
   const take = (files: File[], folders: number) => {
+    if (busy) return;
     const check = checkDroppedFiles(files, folders, { extensions, multiple, kind });
     if (!check.ok) {
       setRejected(check.reason);
