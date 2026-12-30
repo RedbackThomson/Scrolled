@@ -1,13 +1,5 @@
-import {
-  Map as MapIcon,
-  Package,
-  ScrollText,
-  Shield,
-  Skull,
-  Swords,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { ENTITY_ICONS } from '@scrolled/design';
 import type { ColumnFilter, FacetDef, FilterableCol } from '@scrolled/list-filters';
 import { LETTERS, filterColumns, type ContentType } from '@scrolled/game-db/db/content';
 
@@ -16,15 +8,7 @@ export const STATUS = 'status';
 const STATUS_VALUES = ['visible', 'hidden'] as const;
 const STATUS_LABELS: Record<string, string> = { visible: 'Visible', hidden: 'Hidden' };
 
-export const TYPE_ICONS: Record<ContentType, LucideIcon> = {
-  quest: ScrollText,
-  mob: Skull,
-  item: Package,
-  equip: Shield,
-  weapon: Swords,
-  map: MapIcon,
-  npc: Users,
-};
+export const TYPE_ICONS: Readonly<Record<ContentType, LucideIcon>> = ENTITY_ICONS;
 
 /** Every filter column for a type: the shared field list, then status. */
 export function browseColumns(

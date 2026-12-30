@@ -1,5 +1,6 @@
 export { cn } from './lib/cn';
 export { ENTITY_HUES, type EntityHueKey } from './lib/entityHues';
+export { ENTITY_ICONS, type EntityIconKind } from './lib/entityIcons';
 export { useHoverPress, SPRING, type SlotTint } from './lib/interaction';
 export { syncThemeColorMeta } from './lib/themeColorMeta';
 export { resolveMotion, usePrefersMotion } from './lib/motion';

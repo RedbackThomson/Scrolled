@@ -1,15 +1,5 @@
-import {
-  GitBranch,
-  Map as MapIcon,
-  Package,
-  ScrollText,
-  Shield,
-  Skull,
-  Sparkles,
-  Sword,
-  Users,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { ENTITY_ICONS } from '@scrolled/design';
+import { Sword, type LucideIcon } from 'lucide-react';
 import type { EntityKind } from '@/db';
 import type { SavedSearchScope } from '@/db/user';
 
@@ -56,24 +46,7 @@ export function listingRouteForEntity(entity: EntityKind): string {
 }
 
 export function iconForEntity(entity: EntityKind): LucideIcon {
-  switch (entity) {
-    case 'item':
-      return Package;
-    case 'equip':
-      return Shield;
-    case 'mob':
-      return Skull;
-    case 'npc':
-      return Users;
-    case 'map':
-      return MapIcon;
-    case 'quest':
-      return ScrollText;
-    case 'questChain':
-      return GitBranch;
-    case 'skill':
-      return Sparkles;
-  }
+  return ENTITY_ICONS[entity];
 }
 
 export function labelForEntityKind(entity: EntityKind, plural = false): string {
