@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { FileCheck2, Loader2, Trash2, Upload } from 'lucide-react';
-import { Button, Switch } from '@scrolled/design';
+import { Button, Chip, Switch } from '@scrolled/design';
 import type { ApplyReport } from '@scrolled/game-db/db/content';
 import { useSettingsSection } from '@/components/settings/useSettingsSection';
 import { SettingsCard, SettingsSection } from '@/components/settings/SettingsSection';
@@ -11,17 +11,32 @@ function count(n: number, one: string, many = `${one}s`): string {
   return `${n.toLocaleString()} ${n === 1 ? one : many}`;
 }
 
-function summary(report: ApplyReport): string {
+/** What loading the file did, one fact per chip so none of them run together. */
+function Summary({ report }: { report: ApplyReport }) {
   const hidden = Object.values(report.hidden).reduce((a, b) => a + b, 0);
-  const flagged = report.corrections.filter(
+  const drifted = report.corrections.filter(
     (c) => c.status === 'changed' || c.status === 'missing',
   ).length;
-  const parts = [
-    `${hidden.toLocaleString()} hidden`,
-    count(report.corrections.length, 'correction'),
-  ];
-  if (flagged) parts.push(`${flagged} no longer match the game files`);
-  return parts.join(' · ');
+  const skipped = report.corrections.filter((c) => c.status === 'invalid');
+  return (
+    <div className="flex w-full flex-col gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
+        <Chip size="sm">{hidden.toLocaleString()} hidden</Chip>
+        <Chip size="sm">{count(report.corrections.length, 'correction')}</Chip>
+        {drifted > 0 && (
+          <Chip size="sm" tone="gold">
+            {drifted.toLocaleString()} no longer match the game files
+          </Chip>
+        )}
+      </div>
+      {skipped.length > 0 && (
+        <p className="text-muted-foreground text-xs">
+          Skipped {count(skipped.length, 'correction')} whose value doesn’t fit, such as:{' '}
+          {skipped[0]!.reason}.
+        </p>
+      )}
+    </div>
+  );
 }
 
 export function ContentRulesSection() {
@@ -53,11 +68,11 @@ export function ContentRulesSection() {
         {file && (
           <div className="mt-3 text-sm">
             <div className="font-semibold">{file.name}</div>
-            <div className="text-muted-foreground text-xs">
-              {file.owner ? `${file.owner} · ` : ''}
-              {count(file.rules.filter((r) => r.enabled).length, 'rule')} on ·{' '}
-              {count(file.choices.length, 'single choice', 'single choices')} ·{' '}
-              {count(file.corrections.length, 'correction')}
+            {file.owner && <div className="text-muted-foreground text-xs">By {file.owner}</div>}
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <Chip size="sm">{count(file.rules.filter((r) => r.enabled).length, 'rule')} on</Chip>
+              <Chip size="sm">{count(file.choices.length, 'single choice', 'single choices')}</Chip>
+              <Chip size="sm">{count(file.corrections.length, 'correction')}</Chip>
             </div>
             {file.notes && <p className="text-muted-foreground mt-1 text-xs">{file.notes}</p>}
           </div>
@@ -100,9 +115,7 @@ export function ContentRulesSection() {
               if (f) void onPicked(f);
             }}
           />
-          {report && !load.isPending && (
-            <span className="text-muted-foreground text-xs">{summary(report)}</span>
-          )}
+          {report && !load.isPending && <Summary report={report} />}
           {error && <span className="text-destructive text-xs">{error}</span>}
         </div>
       </SettingsCard>
