@@ -56,7 +56,9 @@ export function App() {
   const status = useQuery({ queryKey: ['status'], queryFn: () => getAdmin().status() });
   const filled = (status.data?.counts.quests ?? 0) + (status.data?.counts.mobs ?? 0) > 0;
   const outdated =
-    filled && evaluateDataState(status.data?.dataRevision ?? 0) === 'reinitialize-required';
+    filled &&
+    (evaluateDataState(status.data?.dataRevision ?? 0) === 'reinitialize-required' ||
+      !!status.data?.mismatched);
   const hasData = filled && !outdated;
   const tab = useUi((s) => s.tab);
   const toast = useUi((s) => s.toast);
@@ -79,7 +81,12 @@ export function App() {
     );
   }
   if (!hasData)
-    return <StartView outdated={outdated} onOpened={() => void qc.invalidateQueries()} />;
+    return (
+      <StartView
+        reason={status.data?.mismatched ? 'reopen' : outdated ? 'outdated' : undefined}
+        onOpened={() => void qc.invalidateQueries()}
+      />
+    );
 
   return (
     <div className="flex h-full min-w-[1060px] flex-col overflow-hidden">

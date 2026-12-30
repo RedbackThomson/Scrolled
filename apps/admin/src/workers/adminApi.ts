@@ -3,6 +3,7 @@ import { evaluateDatasetImport } from '@scrolled/game-db/db';
 import type { ColumnFilter } from '@scrolled/list-filters';
 import type { Sqlite } from '@scrolled/game-db/db/sqlite';
 import { DbApi } from '@scrolled/game-db/db/queries';
+import { MIGRATIONS } from '@scrolled/game-db/db/migrations';
 import {
   CONTENT_FIELDS,
   CONTENT_TYPES,
@@ -29,7 +30,14 @@ export function createAdminApi(sql: Sqlite) {
     async status() {
       await ensureOpen();
       const s = await db.status();
+      const expected = new Map(MIGRATIONS.map((m) => [m.version, m.name]));
+      // A preview build may have numbered its migrations differently; such a
+      // database is missing changes and has to be opened again from its file.
+      const mismatched = sql
+        .selectObjects<{ version: number; name: string }>('SELECT version, name FROM _migrations')
+        .some((r) => expected.has(Number(r.version)) && expected.get(Number(r.version)) !== r.name);
       return {
+        mismatched,
         counts: s.counts,
         dataRevision: s.dataRevision,
         schemaVersion: s.schemaVersion,
@@ -87,6 +95,11 @@ export function createAdminApi(sql: Sqlite) {
           .filter((f) => f.choices)
           .map((f) => [f.id, wb.choiceValues(type, f.id)]),
       );
+    },
+
+    async editChoices(type: ContentType, fieldId: string) {
+      await ensureOpen();
+      return wb.editChoices(type, fieldId);
     },
 
     async browseIds(q: BrowseQuery) {

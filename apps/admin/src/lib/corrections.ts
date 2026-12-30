@@ -1,6 +1,15 @@
-import { CONTENT_TYPE_DEFS, findField, type Correction } from '@scrolled/game-db/db/content';
+import { CONTENT_TYPE_DEFS, findEditField, type Correction } from '@scrolled/game-db/db/content';
+import { cap, showValue } from '@/lib/fieldDisplay';
 
-const LINK_VERB = { mobDrop: 'drops', mobMap: 'appears on', npcMap: 'appears on' } as const;
+const LINK_VERB = {
+  mobDrop: 'drops',
+  mobMap: 'appears on',
+  npcMap: 'appears on',
+  questReward: 'gives',
+  questItem: 'asks for',
+  questMob: 'asks you to defeat',
+  questPre: 'needs',
+} as const;
 
 function fmt(v: string | number | null): string {
   if (v == null || v === '') return '—';
@@ -9,10 +18,14 @@ function fmt(v: string | number | null): string {
 
 export function correctionText(c: Correction): string {
   if (c.kind === 'value') {
-    const label = findField(c.type, c.field)?.label ?? c.field;
-    return `${c.entity.name || `${CONTENT_TYPE_DEFS[c.type].one} ${c.entity.id}`}: ${label} ${fmt(c.from)} → ${fmt(c.to)}`;
+    const f = findEditField(c.type, c.field);
+    const show = (v: string | number | null) => (f ? showValue(f, v) : fmt(v));
+    return `${c.entity.name || `${CONTENT_TYPE_DEFS[c.type].one} ${c.entity.id}`}: ${f ? cap(f.label) : c.field} ${show(c.from)} → ${show(c.to)}`;
   }
-  return `${c.from.name} ${LINK_VERB[c.link]} ${c.to.name} · ${c.op === 'add' ? 'added' : 'removed'}`;
+  const count = c.amount !== undefined ? ` (${c.amount.toLocaleString()})` : '';
+  return c.op === 'add'
+    ? `Added: ${c.from.name} ${LINK_VERB[c.link]} ${c.to.name}${count}`
+    : `Removed: ${c.from.name} ${LINK_VERB[c.link]} ${c.to.name}`;
 }
 
 /** Identity of what a correction changes, ignoring its id and note. */

@@ -13,6 +13,10 @@ export interface PickRequest {
   fixed: Entry[];
   /** Whether the fixed entries sit on the link's `from` side */
   fixedSide: 'from' | 'to';
+  /** Ask how many, for quest rewards and requirements */
+  amounts?: boolean;
+  /** Replaces adding a link, e.g. pointing a quest's start NPC here */
+  onPick?: (picked: Entry, note?: string) => void | Promise<void>;
 }
 
 export interface LinkPickerState {

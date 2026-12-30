@@ -7,6 +7,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  NumberField,
   TextField,
 } from '@scrolled/design';
 import { CONTENT_TYPE_DEFS } from '@scrolled/game-db/db/content';
@@ -20,6 +21,7 @@ export function LinkPicker({ state }: { state: LinkPickerState }) {
   const r = state.request;
   const [q, setQ] = useState('');
   const [note, setNote] = useState('');
+  const [amount, setAmount] = useState<number | null | undefined>(1);
   const change = useDraft((s) => s.change);
   const notify = useUi((s) => s.notify);
   const results = useQuery({
@@ -34,16 +36,23 @@ export function LinkPicker({ state }: { state: LinkPickerState }) {
   const close = () => {
     setQ('');
     setNote('');
+    setAmount(1);
     state.close();
   };
   const pick = (e: { id: number; name: string }) => {
     if (!r) return;
+    if (r.onPick) {
+      void r.onPick(e, note.trim() || undefined);
+      close();
+      return;
+    }
+    const n = r.amounts ? (amount ?? undefined) : undefined;
     change((f) =>
       r.fixed.reduce(
         (acc, x) =>
           r.fixedSide === 'from'
-            ? addLink(acc, r.link, x, e, note.trim() || undefined)
-            : addLink(acc, r.link, e, x, note.trim() || undefined),
+            ? addLink(acc, r.link, x, e, note.trim() || undefined, n)
+            : addLink(acc, r.link, e, x, note.trim() || undefined, n),
         f,
       ),
     );
@@ -74,8 +83,21 @@ export function LinkPicker({ state }: { state: LinkPickerState }) {
             </CommandItem>
           ))}
       </CommandList>
-      <div className="border-muted border-t-2 px-4 py-3">
+      <div className="border-muted flex gap-2 border-t-2 px-4 py-3">
+        {r?.amounts && (
+          <NumberField
+            size="sm"
+            className="w-[120px] flex-none"
+            aria-label="How many"
+            leading={<span className="text-muted-foreground text-xs font-semibold">How many</span>}
+            value={1}
+            min={1}
+            max={1_000_000_000}
+            onChange={setAmount}
+          />
+        )}
         <TextField
+          className="flex-1"
           size="sm"
           placeholder="How do you know? (optional)"
           value={note}

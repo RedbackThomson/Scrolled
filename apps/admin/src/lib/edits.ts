@@ -47,6 +47,7 @@ export function addLink(
   from: { id: number; name: string },
   to: { id: number; name: string },
   note?: string,
+  amount?: number,
 ): RulesFile {
   // Re-adding a link the author removed just undoes the removal.
   const removed = file.corrections.find(
@@ -65,9 +66,40 @@ export function addLink(
     op: 'add',
     from,
     to,
+    ...(amount !== undefined ? { amount } : {}),
     ...(note ? { note } : {}),
   };
   return { ...file, corrections: [...file.corrections, c] };
+}
+
+/** Sets how many a link asks for, replacing an earlier amount the author set. */
+export function setLinkAmount(
+  file: RulesFile,
+  link: LinkCorrection['link'],
+  from: { id: number; name: string },
+  to: { id: number; name: string },
+  amount: number,
+): RulesFile {
+  const prev = file.corrections.find(
+    (c): c is LinkCorrection =>
+      c.kind === 'link' &&
+      c.link === link &&
+      c.op === 'add' &&
+      c.from.id === from.id &&
+      c.to.id === to.id,
+  );
+  const others = file.corrections.filter((c) => c !== prev);
+  const c: Correction = {
+    id: newId('c'),
+    kind: 'link',
+    link,
+    op: 'add',
+    from,
+    to,
+    amount,
+    ...(prev?.note ? { note: prev.note } : {}),
+  };
+  return { ...file, corrections: [...others, c] };
 }
 
 export function removeLink(
@@ -97,6 +129,8 @@ export function setValue(
   from: string | number | null,
   to: string | number | null,
   note?: string,
+  /** Keep the correction even when it matches the game files, to overrule a shared rule. */
+  force = false,
 ): RulesFile {
   const same = (c: Correction) =>
     c.kind === 'value' && c.type === type && c.entity.id === entity.id && c.field === field;
@@ -104,7 +138,7 @@ export function setValue(
   // A second edit to the same value still records what the game files said.
   if (prev?.kind === 'value') from = prev.from;
   const others = file.corrections.filter((c) => !same(c));
-  if (to === from) return { ...file, corrections: others };
+  if (to === from && !force) return { ...file, corrections: others };
   const c: Correction = {
     id: newId('c'),
     kind: 'value',
