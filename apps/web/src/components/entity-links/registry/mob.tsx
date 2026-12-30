@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Crown, Skull } from 'lucide-react';
 import { EntityIcon } from '@/components/entity-display/EntityIcon';
-import { getDbClient, type MobRecord } from '@/db';
+import { getDbClient, type MobView } from '@/db';
 import { routeForEntity } from '@/lib/entityRoutes';
 import { elementsByStatus } from '@scrolled/game-db/domain/mobElements';
 import { ElementAffinities } from './ElementAffinities';
@@ -10,10 +10,10 @@ import { Num } from './shared';
 import { flagField } from './flags';
 import type { TooltipEntityConfig, TooltipField } from './types';
 
-type MobField = TooltipField<MobRecord, Record<string, never>>;
+type MobField = TooltipField<MobView, Record<string, never>>;
 
 const fields: MobField[] = [
-  flagField<MobRecord>('isBoss', {
+  flagField<MobView>('actsAsBoss', {
     label: 'Boss',
     whenTrue: 'Boss',
     whenFalse: 'Normal',
@@ -97,7 +97,7 @@ const fields: MobField[] = [
   },
 ];
 
-export const mobConfig: TooltipEntityConfig<MobRecord> = {
+export const mobConfig: TooltipEntityConfig<MobView> = {
   entity: 'mob',
   idPrefix: 'Mob',
   fetch: (id) => getDbClient().getMob(id),

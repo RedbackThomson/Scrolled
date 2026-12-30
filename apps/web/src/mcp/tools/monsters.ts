@@ -7,7 +7,10 @@ import { idSchema, listOptsBaseSchema } from './schemas';
 export const monstersSearch: ToolDefinition<typeof listOptsBaseSchema, unknown> = {
   name: 'monsters.search',
   category: 'Monsters',
-  description: 'Search and page through mobs.',
+  description:
+    'Search and page through mobs. `actsAsBoss` says whether a mob plays like a boss; ' +
+    "`isBoss` is the game data's raw flag, which is also set on some field mobs. " +
+    'The `boss` filter uses `actsAsBoss`.',
   inputSchema: listOptsBaseSchema,
   annotations: READ,
   execute: (input, ctx) => ctx.db.listMobs(input),
@@ -17,7 +20,8 @@ const monstersGetSchema = z.object({ id: idSchema });
 export const monstersGet: ToolDefinition<typeof monstersGetSchema, unknown> = {
   name: 'monsters.get',
   category: 'Monsters',
-  description: 'Fetch one mob by id.',
+  description:
+    'Fetch one mob by id. `actsAsBoss` says whether it plays like a boss; `isBoss` is the raw flag.',
   inputSchema: monstersGetSchema,
   annotations: READ,
   execute: async (input, ctx) => {

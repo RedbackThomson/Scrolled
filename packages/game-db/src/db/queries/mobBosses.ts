@@ -1,33 +1,28 @@
 import type { Sqlite } from '../sqlite';
-import { actsAsBoss } from '../../domain/mobBoss';
-import { isEventMap } from '../../domain/mobComparison';
+import { FIELD_GROUP_MIN, FIELD_RESPAWN_MAX_SECONDS } from '../../domain/mobBoss';
+import { EVENT_MAP_BLOCKS, EVENT_MAP_RANGE } from '../../domain/mobComparison';
 
 /**
- * Each mob's shortest respawn timer over refilling spawn points on maps a
- * player can walk to (quest instances refill quickly too, so they don't count).
- * Mobs with no such spawn point, or rows from before timers were stored, are absent.
+ * SQL that is 1 when the mob row `alias` acts as a boss (see `domain/mobBoss`).
+ * The one definition of the rule, so lists, filters, pages and rankings agree.
  */
-export function respawnSecondsByMob(sql: Sqlite): Map<number, number> {
-  const out = new Map<number, number>();
-  const rows = sql.selectObjects<{ mob_id: number; map_id: number; respawn_seconds: number }>(
-    `SELECT mob_id, map_id, respawn_seconds FROM map_mob_grind
-     WHERE respawn_seconds >= 0 AND reachable = 1`,
-  );
-  for (const r of rows) {
-    if (isEventMap(r.map_id)) continue;
-    const t = Number(r.respawn_seconds);
-    const cur = out.get(r.mob_id);
-    if (cur === undefined || t < cur) out.set(r.mob_id, t);
-  }
-  return out;
+export function actsAsBossSql(alias: string): string {
+  const notEvent =
+    `(g.map_id / 1000000) NOT IN (${[...EVENT_MAP_BLOCKS].join(', ')})` +
+    ` AND NOT (g.map_id >= ${EVENT_MAP_RANGE[0]} AND g.map_id < ${EVENT_MAP_RANGE[1]})`;
+  return `(${alias}.is_boss = 1 AND NOT EXISTS (
+    SELECT 1 FROM map_mob_grind g
+    WHERE g.mob_id = ${alias}.id AND g.reachable = 1
+      AND g.respawn_seconds BETWEEN 0 AND ${FIELD_RESPAWN_MAX_SECONDS}
+      AND g.spawns >= ${FIELD_GROUP_MIN}
+      AND ${notEvent}))`;
 }
 
-/** Ids of the mobs that act as bosses under the shared rule (see `domain/mobBoss`). */
+/** Ids of the mobs that act as bosses. */
 export function bossLikeMobIds(sql: Sqlite): Set<number> {
-  const respawn = respawnSecondsByMob(sql);
-  const out = new Set<number>();
-  for (const r of sql.selectObjects<{ id: number }>('SELECT id FROM mobs WHERE is_boss = 1')) {
-    if (actsAsBoss({ flagged: true, respawnSeconds: respawn.get(r.id) ?? null })) out.add(r.id);
-  }
-  return out;
+  return new Set(
+    sql
+      .selectObjects<{ id: number }>(`SELECT m.id FROM mobs m WHERE ${actsAsBossSql('m')}`)
+      .map((r) => Number(r.id)),
+  );
 }

@@ -5,7 +5,7 @@ import type {
   ItemRecord,
   JobRecord,
   MapRecord,
-  MobRecord,
+  MobView,
   NpcRecord,
   QuestRecord,
   SkillLevelRecord,
@@ -109,6 +109,7 @@ export interface MobRow extends Row {
   mp: number | null;
   exp: number | null;
   is_boss: number;
+  acts_as_boss: number;
   element_attack: string | null;
   element_defenses_json: string | null;
   magic_defense: number | null;
@@ -210,7 +211,7 @@ export function rowToItemListRow(r: ItemListRowSql): ItemListRow {
   };
 }
 
-export function rowToMob(r: MobRow): MobRecord {
+export function rowToMob(r: MobRow): MobView {
   return {
     id: r.id,
     name: r.name,
@@ -219,6 +220,7 @@ export function rowToMob(r: MobRow): MobRecord {
     mp: r.mp,
     exp: r.exp,
     isBoss: r.is_boss === 1,
+    actsAsBoss: r.acts_as_boss === 1,
     elementAttack: r.element_attack,
     elementDefensesJson: r.element_defenses_json,
     magicDefense: r.magic_defense,

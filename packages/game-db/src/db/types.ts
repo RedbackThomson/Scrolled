@@ -293,6 +293,7 @@ export interface MobRecord {
   hp: number | null;
   mp: number | null;
   exp: number | null;
+  /** The game data's raw `boss` flag. Shown only to developers; read `MobView.actsAsBoss`. */
   isBoss: boolean;
   elementAttack: string | null;
   elementDefensesJson: string | null;
@@ -309,6 +310,12 @@ export interface MobRecord {
   /** Decoded PNG bytes for the stand sprite. */
   iconData: Uint8Array | null;
   sourcePath: string;
+}
+
+/** A mob as the library reads it back, with what the shared rules derive. */
+export interface MobView extends MobRecord {
+  /** Whether the mob plays like a boss, by the shared rule in `domain/mobBoss`. */
+  actsAsBoss: boolean;
 }
 
 export interface NpcRecord {
@@ -1265,8 +1272,8 @@ export interface GameDatabase {
   getEquipIcon(id: number): Promise<Uint8Array | null>;
 
   upsertMobs(mobs: MobRecord[]): Promise<number>;
-  getMob(id: number): Promise<MobRecord | null>;
-  listMobs(opts?: ListOptsBase): Promise<PageResult<MobRecord>>;
+  getMob(id: number): Promise<MobView | null>;
+  listMobs(opts?: ListOptsBase): Promise<PageResult<MobView>>;
   /** Decoded PNG bytes for the mob's stand sprite, or null. */
   getMobIcon(id: number): Promise<Uint8Array | null>;
   /** Items this mob can drop (from MonsterBook.img), joined to the target's name. */

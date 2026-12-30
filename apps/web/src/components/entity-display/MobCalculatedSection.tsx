@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { HelpCircle } from 'lucide-react';
 import { minMagicToOneShot } from '@scrolled/game-db/domain/magicDamage';
-import type { MobRecord } from '@/db';
+import type { MobView } from '@/db';
 import { InfoSection } from '@/components/layout/DetailPageLayout';
 import { useMagicLoadout } from '@/components/settings/useMagicLoadout';
 
@@ -12,11 +12,11 @@ const MAGIC_HELP =
 
 const RATIO_HELP = 'Experience per point of HP (EXP ÷ HP) — a rough training-efficiency measure.';
 
-export function MobCalculatedSection({ mob }: { mob: MobRecord }) {
+export function MobCalculatedSection({ mob }: { mob: MobView }) {
   const { loadout, loading, configured, missingBasePower } = useMagicLoadout();
 
   // Bosses aren't one-shot targets, so the magic calc isn't meaningful for them.
-  const showMagic = configured && !mob.isBoss;
+  const showMagic = configured && !mob.actsAsBoss;
   const ratio = mob.exp !== null && mob.hp !== null && mob.hp > 0 ? mob.exp / mob.hp : null;
 
   if (!showMagic && ratio === null) return null;

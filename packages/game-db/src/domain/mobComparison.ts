@@ -68,12 +68,14 @@ export interface MobComparison {
 }
 
 /** Map id blocks (id / 1,000,000) that hold event, party and minigame maps. */
-const EVENT_MAP_BLOCKS = new Set([109, 749, 889, 960, 970, 980]);
+export const EVENT_MAP_BLOCKS: ReadonlySet<number> = new Set([109, 749, 889, 960, 970, 980]);
+/** A further event range, as [first, end). */
+export const EVENT_MAP_RANGE = [925_020_000, 925_040_000] as const;
 
 export function isEventMap(mapId: number): boolean {
   return (
     EVENT_MAP_BLOCKS.has(Math.floor(mapId / 1_000_000)) ||
-    (mapId >= 925_020_000 && mapId < 925_040_000)
+    (mapId >= EVENT_MAP_RANGE[0] && mapId < EVENT_MAP_RANGE[1])
   );
 }
 

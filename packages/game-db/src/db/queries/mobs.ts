@@ -8,6 +8,7 @@ import type {
   MobComparison,
   MobComparisonMetric,
   MobRecord,
+  MobView,
   MobSpawnSource,
   MobSpawnTarget,
   MobSummonRecord,
@@ -19,7 +20,7 @@ import {
   selectComparablePopulation,
   type ComparableMob,
 } from '../../domain/mobComparison';
-import { bossLikeMobIds } from './mobBosses';
+import { actsAsBossSql, bossLikeMobIds } from './mobBosses';
 import {
   MOB_ORDER,
   MOB_ORDER_DEFAULT,
@@ -90,12 +91,15 @@ export function getMobIcon(sql: Sqlite, id: number): Uint8Array | null {
   return row?.icon_data ?? null;
 }
 
-export function getMob(sql: Sqlite, id: number): MobRecord | null {
-  const row = sql.selectObject<MobRow>('SELECT * FROM mobs WHERE id = ?', [id]);
+export function getMob(sql: Sqlite, id: number): MobView | null {
+  const row = sql.selectObject<MobRow>(
+    `SELECT mobs.*, ${actsAsBossSql('mobs')} AS acts_as_boss FROM mobs WHERE id = ?`,
+    [id],
+  );
   return row ? rowToMob(row) : null;
 }
 
-export function listMobs(sql: Sqlite, opts: ListOptsBase = {}): PageResult<MobRecord> {
+export function listMobs(sql: Sqlite, opts: ListOptsBase = {}): PageResult<MobView> {
   const limit = clampLimit(opts.limit);
   const offset = clampOffset(opts.offset);
   const order = resolveOrder(MOB_ORDER, MOB_ORDER_DEFAULT, opts.orderBy, opts.dir);
@@ -118,7 +122,8 @@ export function listMobs(sql: Sqlite, opts: ListOptsBase = {}): PageResult<MobRe
     );
     const rows = sql
       .selectObjects<MobRow>(
-        `SELECT id, name, level, hp, mp, exp, is_boss, element_attack,
+        `SELECT id, name, level, hp, mp, exp, is_boss, ${actsAsBossSql('mobs')} AS acts_as_boss,
+                element_attack,
                 element_defenses_json, magic_defense, physical_defense,
                 avoidability, accuracy, icon_path, NULL AS icon_data, source_path
          FROM mobs ${clause}

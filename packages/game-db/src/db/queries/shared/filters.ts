@@ -11,6 +11,7 @@ import {
 } from '../../../domain/mobElements';
 import type { ColumnFilter, FilterContext } from '../../types';
 import { MAP_AREA_EXPR } from './mapArea';
+import { actsAsBossSql } from '../mobBosses';
 
 export { ANY_CLASS };
 
@@ -111,9 +112,9 @@ export const MOB_FILTER: Record<string, FilterSpec> = {
   weakAgainst: { col: 'element_attack', type: 'elementStatus', elementStatus: 'weak' },
   strongAgainst: { col: 'element_attack', type: 'elementStatus', elementStatus: 'resistant' },
   immuneTo: { col: 'element_attack', type: 'elementStatus', elementStatus: 'immune' },
-  // is_boss is INTEGER 0/1; same trick as equips.cash — a boolean column
-  // filter ({min:1,max:1}) maps cleanly through the number filter path.
-  boss: { col: 'is_boss', type: 'number' },
+  // The shared boss rule, 0 or 1, so a boolean filter ({min:1,max:1}) maps
+  // through the number filter path and saved `boss` filters keep working.
+  boss: { col: actsAsBossSql('mobs'), type: 'number' },
   id: { col: 'id', type: 'string' },
 };
 

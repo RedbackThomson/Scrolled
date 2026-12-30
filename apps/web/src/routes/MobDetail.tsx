@@ -226,7 +226,7 @@ export default function MobDetail() {
           id={m.id}
           title={m.name}
           badges={
-            m.isBoss && (
+            m.actsAsBoss && (
               <Chip tone="gold" icon={Crown}>
                 Boss
               </Chip>
@@ -236,10 +236,14 @@ export default function MobDetail() {
       }
       aside={
         <>
-          {(showIds || m.isBoss) && (
+          {(showIds || m.actsAsBoss) && (
             <InfoSection title="Info">
               {showIds && <InfoRow label="ID" value={String(m.id)} mono />}
-              {m.isBoss && <InfoRow label="Boss" value="Yes" />}
+              {m.actsAsBoss && <InfoRow label="Boss" value="Yes" />}
+              {/* Developers see the game data's own flag where the shared rule overrides it. */}
+              {showIds && m.isBoss !== m.actsAsBoss && (
+                <InfoRow label="Boss flag in game data" value={m.isBoss ? 'Yes' : 'No'} />
+              )}
             </InfoSection>
           )}
           {/* On mobile the same tiles sit in the strip under the header. */}

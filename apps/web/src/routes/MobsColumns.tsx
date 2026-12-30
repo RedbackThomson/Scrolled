@@ -2,7 +2,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { Crown, Divide, Flame, Gauge, Hash, Heart, Sparkles, TrendingUp } from 'lucide-react';
 import { ExpValue } from '@/components/entity-display/ExpValue';
 import { MobLink } from '@/components/entity-links';
-import type { MobRecord } from '@/db';
+import type { MobView } from '@/db';
 import { elementsByStatus, type ElementStatus } from '@scrolled/game-db/domain/mobElements';
 import {
   ELEMENT_GROUP_LABELS,
@@ -22,13 +22,13 @@ const COLUMN_STATUSES: readonly { id: string; status: ElementStatus }[] = [
   { id: 'immuneTo', status: 'immune' },
 ];
 
-function formatExpHp(m: MobRecord): string {
+function formatExpHp(m: MobView): string {
   return m.exp !== null && m.hp
     ? (m.exp / m.hp).toLocaleString(undefined, { maximumFractionDigits: 3 })
     : '—';
 }
 
-const elementColumns: ColumnDef<MobRecord>[] = COLUMN_STATUSES.map(({ id, status }) => ({
+const elementColumns: ColumnDef<MobView>[] = COLUMN_STATUSES.map(({ id, status }) => ({
   id,
   header: ELEMENT_GROUP_LABELS[status],
   enableSorting: false,
@@ -37,7 +37,7 @@ const elementColumns: ColumnDef<MobRecord>[] = COLUMN_STATUSES.map(({ id, status
     icon: Flame,
     card: {
       label: ELEMENT_GROUP_LABELS[status],
-      render: (row: MobRecord) => {
+      render: (row: MobView) => {
         const values = elementsByStatus(row.elementAttack, status);
         return values.length === 0 ? '—' : values.join(', ');
       },
@@ -50,7 +50,7 @@ const elementColumns: ColumnDef<MobRecord>[] = COLUMN_STATUSES.map(({ id, status
   },
 }));
 
-export const columns: ColumnDef<MobRecord>[] = [
+export const columns: ColumnDef<MobView>[] = [
   {
     id: 'icon',
     header: '',
@@ -68,7 +68,7 @@ export const columns: ColumnDef<MobRecord>[] = [
     cell: ({ row }) => (
       <MobLink id={row.original.id} className="inline-flex items-center gap-2">
         <span className="font-semibold">{row.original.name}</span>
-        {row.original.isBoss && (
+        {row.original.actsAsBoss && (
           <Chip tone="gold" icon={Crown}>
             Boss
           </Chip>
@@ -121,7 +121,7 @@ export const columns: ColumnDef<MobRecord>[] = [
   ...elementColumns,
   {
     id: 'boss',
-    accessorFn: (m) => m.isBoss,
+    accessorFn: (m) => m.actsAsBoss,
     header: 'Boss',
     meta: {
       filter: 'boolean',
@@ -129,7 +129,7 @@ export const columns: ColumnDef<MobRecord>[] = [
       icon: Crown,
     },
     cell: ({ row }) =>
-      row.original.isBoss ? (
+      row.original.actsAsBoss ? (
         <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
           <Crown className="h-3 w-3" />
           Boss
@@ -161,7 +161,7 @@ export const defaultSort = { id: 'level', dir: 'asc' } as const satisfies {
   dir: 'asc' | 'desc';
 };
 
-export function mobileCard(row: MobRecord) {
+export function mobileCard(row: MobView) {
   const stats: ListCardStat[] = [];
   if (row.level !== null) stats.push({ label: 'Lvl', value: row.level });
   if (row.hp !== null) stats.push({ label: 'HP', value: row.hp.toLocaleString() });
@@ -173,7 +173,7 @@ export function mobileCard(row: MobRecord) {
       id={row.id}
       name={row.name}
       badge={
-        row.isBoss ? (
+        row.actsAsBoss ? (
           <Chip tone="gold" icon={Crown}>
             Boss
           </Chip>

@@ -14,11 +14,25 @@ Without grind data, mobs are placed on the map where they spawn most and nothing
 
 ## Mobs that act as bosses
 
-The game data's `boss` flag is set on some mobs that fill a field and respawn like any other, such as the Lion King's Castle mobs, which players train on. `domain/mobBoss.ts` decides by behaviour instead. A flagged mob is ordinary when one of its spawn points refills within 60 seconds, on a non-event map a player can walk to. A flagged mob with no such spawn point keeps the flag. That includes scripted bosses, spawn points that never refill, and libraries built before respawn timers were stored. The raw flag is stored and shown unchanged.
+The game data's `boss` flag is set on some mobs that fill a field and respawn like any other, such as the Lion King's Castle mobs, which players train on. The site decides by behaviour instead: a flagged mob is ordinary when, on a non-event map a player can walk to, at least 3 of it spawn and they refill within 60 seconds. Every other flagged mob stays a boss, including scripted bosses, spawn points that never refill, and libraries built before respawn timers were stored. The rule is one SQL expression (`actsAsBossSql` in `db/queries/mobBosses.ts`) built from the constants in `domain/mobBoss.ts`. Mob records carry the result as `actsAsBoss`.
 
-The cut-off comes from the spread of `mobTime` per spawn row. Unflagged rows are almost all 0–60 s; a few field mobs use 120 s to 3 hours. Flagged rows are 0, 1, 10, 30 or 60 s for field-like mobs, and 300 s or more, or never, for the rest. Requiring a map reachable on foot keeps quest-instance bosses, which also refill at 0 s, as bosses. The game files carry no trace of daily limits.
+The numbers come from the data:
 
-The rule is used by training suggestions, the mob comparison and the grind score's shared-map bonus. It treats these flagged mobs as ordinary: the six Lion King's Castle mobs (Crocky the Gatekeeper, Reindeer, Blood Reindeer, Grey Vulture, Bearwolf, Castle Golem), the Showa Street Male Boss, and five Zoo mobs. The Zoo mobs pay 10 EXP, so they are oddities on EXP per HP.
+- **60 seconds:** unflagged spawn rows refill in 0–60 s, apart from a few field mobs that take 120 s to 3 hours. Flagged rows refill in 0, 1, 10, 30 or 60 s for the field-like ones, and in 300 s or more, or never, for the rest.
+- **3 together:** the Lion King's Castle mobs have at least 4 spawn points on a map. The only other flagged mobs that refill quickly on a reachable map are a level 95 Male Boss with 2 on Showa Street 3, and Zoo mobs with 1 or 2. Three is the smallest number between them.
+- **Reachable on foot:** quest-instance bosses also refill at 0 s, so this requirement keeps them as bosses.
+- **Daily limits:** the game files carry no trace of them.
+
+On a full library the rule treats six flagged mobs as ordinary: Crocky the Gatekeeper, Reindeer, Blood Reindeer, Grey Vulture, Bearwolf and Castle Golem. An author can correct any mob in the admin app.
+
+The rule drives everything visitors see:
+
+- the Mobs list's Boss column, chip and filter, including saved searches and links that use it
+- the mob page's chip and info row, and whether it shows the magic damage section
+- hover cards and the palette's `boss` filter
+- the mob comparison, the grind score's shared-map bonus and these suggestions
+
+The raw flag stays stored as `isBoss`. Developers see it on a mob page when the two differ, and MCP results include both.
 
 ## Calibration against the 2025 leveling guide
 

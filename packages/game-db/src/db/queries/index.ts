@@ -54,6 +54,7 @@ import type {
   MobComparison,
   MobComparisonMetric,
   MobRecord,
+  MobView,
   MobSpawnSource,
   MobSpawnTarget,
   MobSummonRecord,
@@ -285,11 +286,11 @@ export class DbApi implements GameDatabase {
     return mobs.getMobIcon(this.sql, id);
   }
 
-  async getMob(id: number): Promise<MobRecord | null> {
+  async getMob(id: number): Promise<MobView | null> {
     return mobs.getMob(this.sql, id);
   }
 
-  async listMobs(opts: ListOptsBase = {}): Promise<PageResult<MobRecord>> {
+  async listMobs(opts: ListOptsBase = {}): Promise<PageResult<MobView>> {
     return mobs.listMobs(this.sql, opts);
   }
 
