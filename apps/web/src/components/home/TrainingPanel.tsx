@@ -47,7 +47,7 @@ export function TrainingPanel({ character }: { character: CharacterRecord }) {
       gap={8}
       icon={Crosshair}
       title="Where to train"
-      subtitle={data ? `Mobs at Lvl ${data.minLevel}–${data.maxLevel}` : undefined}
+      subtitle={data ? `Lvl ${data.minLevel}–${data.maxLevel}` : undefined}
     >
       {data && data.spots.length === 0 && (
         <p className="text-muted-foreground px-1.5 py-2 text-sm">

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, ScrollText } from 'lucide-react';
+import { ArrowRight, ScrollText, UserRound } from 'lucide-react';
 import { Chip, Panel, SlotTile, TickButton, ValueRow } from '@scrolled/design';
 import { getDbClient } from '@/db';
 import type { CharacterRecord } from '@/db/user';
@@ -53,7 +53,7 @@ export function QuestSuggestionsPanel({ character }: { character: CharacterRecor
       gap={8}
       icon={ScrollText}
       title="Quests to start"
-      subtitle={`Lvl ${window.min}–${window.max} · ready to start · most EXP first`}
+      subtitle={`Lvl ${window.min}–${window.max}`}
     >
       {data && data.quests.length === 0 && (
         <p className="text-muted-foreground px-1.5 py-2 text-sm">
@@ -77,7 +77,19 @@ export function QuestSuggestionsPanel({ character }: { character: CharacterRecor
                 {s.nextInChain && <Chip tone="accent">Next in chain</Chip>}
               </>
             }
-            subtitle={`${s.requiredLevel != null ? `Lvl ${s.requiredLevel}` : 'Any level'}${s.startNpcName ? ` · ${s.startNpcName}` : ''}`}
+            subtitle={
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="shrink-0">
+                  {s.requiredLevel != null ? `Lvl ${s.requiredLevel}` : 'Any level'}
+                </span>
+                {s.startNpcName && (
+                  <span className="inline-flex min-w-0 items-center gap-1">
+                    <UserRound aria-label="Start NPC" className="h-3 w-3 shrink-0" />
+                    <span className="truncate">{s.startNpcName}</span>
+                  </span>
+                )}
+              </span>
+            }
             value={s.rewardExp ? <ExpValue exp={s.rewardExp} /> : undefined}
             valueLabel="EXP"
             trailing={

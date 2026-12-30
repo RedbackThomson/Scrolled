@@ -62,7 +62,7 @@ describe('character switcher', () => {
   it('names the level once per character and offers no level control', async () => {
     renderSwitcher();
     await userEvent.click(await screen.findByRole('button', { name: /Switch character/ }));
-    expect(await screen.findByText('Night Lord · Level 110')).toBeTruthy();
+    expect(await screen.findByText('Level 110 Night Lord')).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: /level/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /increase/i })).toBeNull();
   });

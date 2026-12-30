@@ -198,7 +198,7 @@ export function CharacterEditorDialog({
             onClick={() => setStatsOpen((v) => !v)}
           >
             {statsOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-            Stats <span className="text-muted-foreground font-semibold">· optional</span>
+            Stats <span className="text-muted-foreground ml-1 font-semibold">optional</span>
           </button>
           {statsOpen && (
             <div className="grid grid-cols-4 gap-2">
