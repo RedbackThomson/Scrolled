@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Sqlite } from '../sqlite';
 import { DbApi } from './index';
 import type { MapMobGrindRecord } from '../types';
+import { emptyRulesFile } from '../content';
 
 function row(
   mapId: number,
@@ -131,5 +132,45 @@ describe('grind score queries', () => {
   it('replaces every row on re-extraction', async () => {
     await db.replaceMapMobGrind([row(100, 2)]);
     expect(await db.getMobGrindScores(1)).toEqual([]);
+  });
+
+  it('leaves hidden maps and mobs out of grind scores', async () => {
+    await db.applyContentRules(
+      JSON.stringify({
+        ...emptyRulesFile(),
+        choices: [
+          { type: 'map', id: 200, name: 'Map 200', decision: 'hide' },
+          { type: 'mob', id: 2, name: 'Mob 2', decision: 'hide' },
+        ],
+      }),
+    );
+    expect((await db.getMobGrindScores(1)).map((s) => s.mapId)).toEqual([100]);
+    expect(await db.getMapGrindScores(300)).toEqual(
+      expect.not.arrayContaining([expect.objectContaining({ mobId: 2 })]),
+    );
+    await db.setShowHiddenContent(true);
+    expect((await db.getMobGrindScores(1)).map((s) => s.mapId).sort()).toEqual([100, 200]);
+  });
+
+  it('keeps scoring when an author adds a mob to a map with no spawn points', async () => {
+    const before = await db.getMobGrindScores(1);
+    const report = await db.applyContentRules(
+      JSON.stringify({
+        ...emptyRulesFile(),
+        corrections: [
+          {
+            id: 'c1',
+            kind: 'link',
+            link: 'mobMap',
+            op: 'add',
+            from: { id: 1, name: 'Mob 1' },
+            to: { id: 300, name: 'Map 300' },
+          },
+        ],
+      }),
+    );
+    expect(report.corrections).toEqual([{ id: 'c1', status: 'applied' }]);
+    expect(await db.getMobGrindScores(1)).toEqual(before);
+    expect((await db.getMobMaps(1)).map((m) => m.id)).toContain(300);
   });
 });

@@ -17,8 +17,53 @@ const SHADOWED: readonly [table: string, kind: HiddenKind][] = [
   ['quests', 'quest'],
 ];
 
+/**
+ * Link tables read with LEFT JOINs would keep a hidden end as a row with no
+ * name, so they drop rows that point at a hidden entry too.
+ */
+const LINKS: readonly [
+  table: string,
+  ends: readonly [column: string, kinds: readonly HiddenKind[]][],
+][] = [
+  [
+    'map_mobs',
+    [
+      ['map_id', ['map']],
+      ['mob_id', ['mob']],
+    ],
+  ],
+  [
+    'map_npcs',
+    [
+      ['map_id', ['map']],
+      ['npc_id', ['npc']],
+    ],
+  ],
+  [
+    'map_mob_grind',
+    [
+      ['map_id', ['map']],
+      ['mob_id', ['mob']],
+    ],
+  ],
+  [
+    'mob_summons',
+    [
+      ['parent_id', ['mob']],
+      ['child_id', ['mob']],
+    ],
+  ],
+  [
+    'mob_drops',
+    [
+      ['mob_id', ['mob']],
+      ['item_id', ['item', 'equip']],
+    ],
+  ],
+];
+
 export function setHiddenViews(sql: Sqlite, on: boolean): boolean {
-  for (const [table] of SHADOWED) sql.exec(`DROP VIEW IF EXISTS temp.${table}`);
+  for (const [table] of [...SHADOWED, ...LINKS]) sql.exec(`DROP VIEW IF EXISTS temp.${table}`);
   const any = on && sql.selectValue('SELECT 1 FROM main.content_hidden LIMIT 1') != null;
   if (!any) return false;
   for (const [table, kind] of SHADOWED) {
@@ -26,6 +71,15 @@ export function setHiddenViews(sql: Sqlite, on: boolean): boolean {
       `CREATE TEMP VIEW ${table} AS SELECT * FROM main.${table}
        WHERE id NOT IN (SELECT id FROM main.content_hidden WHERE kind = '${kind}')`,
     );
+  }
+  for (const [table, ends] of LINKS) {
+    const where = ends
+      .map(
+        ([col, kinds]) =>
+          `${col} NOT IN (SELECT id FROM main.content_hidden WHERE kind IN (${kinds.map((k) => `'${k}'`).join(', ')}))`,
+      )
+      .join(' AND ');
+    sql.exec(`CREATE TEMP VIEW ${table} AS SELECT * FROM main.${table} WHERE ${where}`);
   }
   return true;
 }
