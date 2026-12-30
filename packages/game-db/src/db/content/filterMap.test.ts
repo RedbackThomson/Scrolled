@@ -7,7 +7,10 @@ import {
   LETTERS,
   conditionToFilter,
   filterColumns,
+  filterToRuleItems,
   filtersToConditions,
+  replaceChip,
+  ruleChips,
   ruleMatches,
   type ContentType,
 } from './index';
@@ -181,5 +184,62 @@ describe('filters and rules share one mapping', () => {
         bins: [2],
       },
     );
+  });
+
+  it('reads conditions back as one chip per filter', () => {
+    const range = filterToRuleItems(
+      'mob',
+      'all',
+      'level',
+      { kind: 'range', min: 5, max: 9 },
+      false,
+    )!;
+    expect(range).toEqual([
+      { field: 'level', op: 'gte', value: 5 },
+      { field: 'level', op: 'lte', value: 9 },
+    ]);
+    const items = [{ field: 'boss', op: 'yes' as const }, ...range];
+    expect(ruleChips('mob', 'all', items)).toEqual([
+      { indexes: [0], columnId: 'boss', filter: { kind: 'range', min: 1, max: 1 } },
+      { indexes: [1, 2], columnId: 'level', filter: { kind: 'range', min: 5, max: 9 } },
+    ]);
+
+    const anyRange = filterToRuleItems(
+      'mob',
+      'any',
+      'level',
+      { kind: 'range', min: 5, max: 9 },
+      false,
+    )!;
+    expect(ruleChips('mob', 'any', anyRange)).toEqual([
+      { indexes: [0], columnId: 'level', filter: { kind: 'range', min: 5, max: 9 } },
+    ]);
+    expect(
+      filterToRuleItems('mob', 'any', 'level', { kind: 'range', min: 5, max: 9 }, true),
+    ).toBeNull();
+    expect(
+      filterToRuleItems('mob', 'any', 'level', { kind: 'range', min: 5, max: 5 }, true),
+    ).toEqual([{ field: 'level', op: 'eq', value: 5 }]);
+
+    const slots: ColumnFilter = { kind: 'enum', values: ['Cap', 'Shoes'] };
+    const inAny = filterToRuleItems('equip', 'any', 'slot', slots, true)!;
+    expect(inAny).toHaveLength(2);
+    expect(ruleChips('equip', 'any', inAny)).toEqual([
+      { indexes: [0, 1], columnId: 'slot', filter: slots },
+    ]);
+    expect(filterToRuleItems('equip', 'all', 'slot', slots, true)).toBeNull();
+
+    const odd = { field: 'level', op: 'gt' as const, value: 3 };
+    expect(ruleChips('mob', 'all', [odd])).toEqual([{ indexes: [0], item: odd }]);
+  });
+
+  it('replaces a chip in place', () => {
+    const a = { field: 'a', op: 'yes' as const };
+    const b = { field: 'b', op: 'yes' as const };
+    const c = { field: 'c', op: 'yes' as const };
+    const n = { field: 'n', op: 'no' as const };
+    expect(replaceChip([a, b, c, b], [1, 3], [n])).toEqual([a, n, c]);
+    expect(replaceChip([a], [], [n])).toEqual([a, n]);
+    expect(replaceChip([a, b], [0], [])).toEqual([b]);
   });
 });

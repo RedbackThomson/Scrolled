@@ -122,6 +122,30 @@ describe('admin app', () => {
     expect(await screen.findByText(/It hides 1 mob\./)).toBeInTheDocument();
   });
 
+  it('builds rule conditions with the filter panels', async () => {
+    renderApp();
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Filter by name' }), {
+      target: { value: 'dummy' },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /Always hide mobs like this/ }));
+    await screen.findByDisplayValue('Hide mobs like this');
+    fireEvent.click(screen.getByRole('button', { name: 'Add a condition' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Boss' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add a condition' });
+    fireEvent.click(within(dialog).getByRole('radio', { name: /^Is not a boss/ }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }));
+    await waitFor(() =>
+      expect(useDraft.getState().file.rules[0]!.conditions).toEqual([
+        { field: 'name', op: 'contains', value: 'dummy' },
+        { field: 'boss', op: 'no' },
+      ]),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Name' }));
+    await waitFor(() =>
+      expect(useDraft.getState().file.rules[0]!.conditions).toEqual([{ field: 'boss', op: 'no' }]),
+    );
+  });
+
   it('adds a correction and reverts it', async () => {
     renderApp();
     const panel = await openMob('Snail');

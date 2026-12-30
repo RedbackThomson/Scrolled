@@ -49,3 +49,6 @@ export const Row: Story = {
     );
   },
 };
+export const Editable: Story = {
+  args: { label: 'Level', value: '30 – 50', hue: 148, onEdit: () => {}, onRemove: () => {} },
+};

@@ -116,6 +116,8 @@ export function filterToConditions(
   }
   if (field.kind === 'number') {
     if (filter.kind !== 'range') return [];
+    if (filter.min !== undefined && filter.min === filter.max)
+      return [{ field: field.id, op: 'eq', value: filter.min }];
     const out: Condition[] = [];
     if (filter.min !== undefined) out.push({ field: field.id, op: 'gte', value: filter.min });
     if (filter.max !== undefined) out.push({ field: field.id, op: 'lte', value: filter.max });
@@ -165,7 +167,8 @@ export function conditionToFilter(
   item: Item,
 ): { columnId: string; filter: ColumnFilter } | null {
   if ('group' in item) {
-    if (item.group !== 'any' || item.conditions.length === 0) return null;
+    if (item.group === 'all') return rangeOf(type, item.conditions);
+    if (item.conditions.length === 0) return null;
     const parts = item.conditions.map((c) => conditionToFilter(type, c));
     const first = parts[0];
     if (!first || first.filter.kind !== 'enum') return null;
@@ -221,4 +224,99 @@ export function conditionToFilter(
       // gt and lt have no inclusive range that matches the same rows for every value.
       return null;
   }
+}
+
+function rangeOf(type: ContentType, conditions: Condition[]) {
+  const [a, b] = conditions;
+  if (!a || !b || conditions.length !== 2 || a.field !== b.field) return null;
+  const lo = [a, b].find((c) => c.op === 'gte');
+  const hi = [a, b].find((c) => c.op === 'lte');
+  if (!lo || !hi || findField(type, a.field)?.kind !== 'number') return null;
+  return {
+    columnId: a.field,
+    filter: { kind: 'range', min: Number(lo.value), max: Number(hi.value) } as ColumnFilter,
+  };
+}
+
+/**
+ * A filter as items for a list joined by `join`. Null when the list can't say
+ * it, such as a range inside an "any" group, since groups don't nest.
+ */
+export function filterToRuleItems(
+  type: ContentType,
+  join: 'all' | 'any',
+  columnId: string,
+  filter: ColumnFilter,
+  nested: boolean,
+): Item[] | null {
+  const items = filterToConditions(type, columnId, filter);
+  const first = items[0];
+  if (!first) return items;
+  const group: ConditionGroup =
+    'group' in first ? first : { group: 'all', conditions: items as Condition[] };
+  if (items.length === 1 && !('group' in first)) return items;
+  if (group.group === join) return group.conditions;
+  return nested ? null : [group];
+}
+
+/** One chip of a rule: the conditions one filter stands for, or a condition no filter shows. */
+export type RuleChip =
+  | { indexes: number[]; columnId: string; filter: ColumnFilter }
+  | { indexes: number[]; item: Item };
+
+/**
+ * A list of conditions as chips. Conditions that one filter wrote as several
+ * (a range under "all", several choices under "any") read back as one chip.
+ */
+export function ruleChips(type: ContentType, join: 'all' | 'any', items: Item[]): RuleChip[] {
+  const out: RuleChip[] = [];
+  items.forEach((item, i) => {
+    const f = conditionToFilter(type, item);
+    if (!f) return void out.push({ indexes: [i], item });
+    const merged = !('group' in item) && mergeInto(out, join, item, f.columnId, f.filter, i);
+    if (!merged) out.push({ indexes: [i], ...f });
+  });
+  return out;
+}
+
+function mergeInto(
+  chips: RuleChip[],
+  join: 'all' | 'any',
+  item: Condition,
+  columnId: string,
+  filter: ColumnFilter,
+  index: number,
+): boolean {
+  for (const chip of chips) {
+    if (!('columnId' in chip) || chip.columnId !== columnId) continue;
+    const prev = chip.filter;
+    if (join === 'all' && prev.kind === 'range' && filter.kind === 'range') {
+      if (item.op === 'gte' && prev.min === undefined && prev.max !== undefined) {
+        chip.filter = { ...prev, min: filter.min };
+      } else if (item.op === 'lte' && prev.max === undefined && prev.min !== undefined) {
+        chip.filter = { ...prev, max: filter.max };
+      } else continue;
+      chip.indexes.push(index);
+      return true;
+    }
+    if (join === 'any' && prev.kind === 'enum' && filter.kind === 'enum') {
+      chip.filter = { kind: 'enum', values: [...prev.values, ...filter.values] };
+      chip.indexes.push(index);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Swaps a chip's conditions for new ones, in the chip's place. */
+export function replaceChip(items: Item[], indexes: number[], next: Item[]): Item[] {
+  const at = Math.min(...indexes);
+  const drop = new Set(indexes);
+  const out: Item[] = [];
+  items.forEach((item, i) => {
+    if (i === at) out.push(...next);
+    if (!drop.has(i)) out.push(item);
+  });
+  if (at >= items.length) out.push(...next);
+  return out;
 }

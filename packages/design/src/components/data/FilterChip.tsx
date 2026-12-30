@@ -13,6 +13,10 @@ export interface FilterChipProps {
   onClick?: () => void;
   /** Small mark before the label saying where the value came from, e.g. a monogram */
   marker?: ReactNode;
+  /** Makes the label and value a button that opens an editor anchored to it */
+  onEdit?: (anchor: HTMLElement) => void;
+  /** The editor is showing */
+  editing?: boolean;
 }
 
 export function FilterChip({
@@ -23,6 +27,8 @@ export function FilterChip({
   add,
   onClick,
   marker,
+  onEdit,
+  editing,
 }: FilterChipProps) {
   if (add)
     return (
@@ -60,8 +66,35 @@ export function FilterChip({
       }}
     >
       {marker}
-      <span style={{ color: 'var(--text-2)', fontWeight: 600 }}>{label}</span>
-      <b>{value}</b>
+      {onEdit ? (
+        <button
+          type="button"
+          className="sc-focus-ring"
+          aria-haspopup="dialog"
+          aria-expanded={editing}
+          onClick={(e) => onEdit(e.currentTarget)}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            border: 'none',
+            padding: 0,
+            background: 'transparent',
+            color: 'inherit',
+            font: 'inherit',
+            cursor: 'pointer',
+            borderRadius: 6,
+          }}
+        >
+          <span style={{ color: 'var(--text-2)', fontWeight: 600 }}>{label}</span>
+          <b>{value}</b>
+        </button>
+      ) : (
+        <>
+          <span style={{ color: 'var(--text-2)', fontWeight: 600 }}>{label}</span>
+          <b>{value}</b>
+        </>
+      )}
       <button
         type="button"
         aria-label={`Remove ${label}`}

@@ -39,7 +39,7 @@ import { useApplied } from '@/lib/useApplied';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { useDraft } from '@/stores/draft';
 import { useUi } from '@/stores/ui';
-import { ConditionList } from '@/components/conditions/ConditionList';
+import { ConditionBuilder } from '@/components/conditions/ConditionBuilder';
 import { unseenCount } from '@/components/rules/useRules';
 
 /** Matches per rule as of the edit before last, for "since your last edit". Lives for the session. */
@@ -207,14 +207,10 @@ export function RuleEditor({ rule }: { rule: ContentRule }) {
             </Select>
             of these are true:
           </div>
-          {rule.conditions.length === 0 && (
-            <div className="text-muted-foreground ml-[50px] text-xs">Add a condition to start.</div>
-          )}
-          <ConditionList
+          <ConditionBuilder
             type={rule.type}
             match={rule.match}
             items={rule.conditions}
-            allowGroup
             onChange={(conditions) => save({ ...rule, conditions }, `rule-conds:${rule.id}`)}
           />
           {v?.absence && (
