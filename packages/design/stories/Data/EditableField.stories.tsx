@@ -35,6 +35,12 @@ export const WithUnit: Story = { args: { label: 'Sell price', value: '1,200', su
 export const Changed: Story = {
   args: { label: 'HP', value: '9,000', changed: { was: '8,500', onRevert: () => {} } },
 };
+export const LongText: Story = {
+  args: {
+    label: 'Description',
+    value: 'A potion made out of red herbs. Recovers 50 HP, and tastes better than it looks.',
+  },
+};
 export const ReadOnly: Story = {
   args: { label: 'Maps it appears on', value: '3', readOnly: true },
 };

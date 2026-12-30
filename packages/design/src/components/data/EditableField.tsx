@@ -101,10 +101,10 @@ export function EditableField({
 
   return (
     <div className="group flex min-h-8 items-center gap-2 py-0.5">
-      <div className="text-muted-foreground min-w-0 flex-1 text-[12.5px] font-semibold">
+      <div className="text-muted-foreground max-w-[45%] shrink-0 text-[12.5px] font-semibold">
         {label}
       </div>
-      <div className="flex min-w-0 items-center justify-end gap-1 text-right text-[13px] font-semibold">
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-1 text-right text-[13px] font-semibold">
         {readOnly ? (
           shown
         ) : (
