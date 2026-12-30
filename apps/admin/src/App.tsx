@@ -60,7 +60,7 @@ export function App() {
   const hasData = filled && !outdated;
   const tab = useUi((s) => s.tab);
   const toast = useUi((s) => s.toast);
-  const docked = useUi((s) => s.selected.size > 0 && s.tab === 'browse');
+  const docked = useUi((s) => s.selectedCount > 0 && s.tab === 'browse');
   const setUi = useUi((s) => s.set);
   const hydrate = useDraft((s) => s.hydrate);
 

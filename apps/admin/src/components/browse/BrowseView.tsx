@@ -1,28 +1,50 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { Eye, EyeOff, Lightbulb, Map as MapIcon, Search, Sparkles } from 'lucide-react';
+import {
+  getCoreRowModel,
+  useReactTable,
+  type ColumnDef,
+  type VisibilityState,
+} from '@tanstack/react-table';
+import {
+  CircleHelp,
+  Eye,
+  EyeOff,
+  Map as MapIcon,
+  Sparkles,
+  UserX,
+  type LucideIcon,
+} from 'lucide-react';
 import {
   Button,
-  Checkbox,
   Chip,
-  EmptyState,
+  DisplayOptionsMenu,
+  ENTITY_HUES,
+  FilterMenu,
+  ListFilterBar,
+  ListMetaRow,
+  ListTable,
   Pagination,
+  PresetTile,
   Segmented,
-  Select,
   SelectionDock,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TextField,
+  SlotTile,
+  useDebouncedValue,
+  useRowSelection,
 } from '@scrolled/design';
+import {
+  buildParsers,
+  isFilterActive,
+  suggest,
+  withSuggestion,
+  type ColumnFilter,
+  type FilterableCol,
+} from '@scrolled/list-filters';
 import {
   BROWSE_COLUMNS,
   CONTENT_TYPE_DEFS,
   CONTENT_TYPES,
-  type BrowseQuery,
+  filtersToConditions,
   type BrowseRow,
   type ContentRule,
   type ContentType,
@@ -31,29 +53,58 @@ import { getAdmin } from '@/lib/client';
 import { setChoices, updateRule } from '@/lib/edits';
 import { newId, plural } from '@/lib/text';
 import { useApplied } from '@/lib/useApplied';
+import { BROWSE_FACETS, STATUS, TYPE_ICONS, browseColumns, splitStatus } from '@/lib/browseFilters';
 import { useDraft } from '@/stores/draft';
 import { useUi } from '@/stores/ui';
-import { AddConditionSelect, ConditionList } from '@/components/conditions/ConditionList';
+import { BrowseFilterPanel } from '@/components/browse/BrowseFilterPanel';
+import { useBrowseCounts } from '@/lib/useBrowseCounts';
 import { EntryPanel } from '@/components/browse/EntryPanel';
 import { LinkPicker } from '@/components/browse/LinkPicker';
 import { useLinkPicker } from '@/components/browse/useLinkPicker';
 
 const PAGE = 50;
+const SLOT = 'icon';
 
 /** Starting points for finding gaps worth filling. */
-const GAPS: { label: string; type: ContentType; filters: BrowseQuery['conditions'] }[] = [
+const GAPS: {
+  label: string;
+  type: ContentType;
+  icon: LucideIcon;
+  hue: number;
+  filters: Record<string, ColumnFilter>;
+}[] = [
   {
     label: 'Quest items nothing drops',
     type: 'item',
-    filters: [
-      { field: 'questItem', op: 'yes' },
-      { field: 'neededBy', op: 'gte', value: 1 },
-      { field: 'knownSource', op: 'no' },
-    ],
+    icon: CircleHelp,
+    hue: 70,
+    filters: {
+      questItem: { kind: 'range', min: 1, max: 1 },
+      neededBy: { kind: 'range', min: 1 },
+      knownSource: { kind: 'range', min: 0, max: 0 },
+    },
   },
-  { label: 'Mobs on no map', type: 'mob', filters: [{ field: 'maps', op: 'eq', value: 0 }] },
-  { label: 'NPCs with no name', type: 'npc', filters: [{ field: 'placeholder', op: 'yes' }] },
+  {
+    label: 'Mobs on no map',
+    type: 'mob',
+    icon: MapIcon,
+    hue: 20,
+    filters: { maps: { kind: 'range', min: 0, max: 0 } },
+  },
+  {
+    label: 'NPCs with no name',
+    type: 'npc',
+    icon: UserX,
+    hue: 150,
+    filters: { placeholder: { kind: 'range', min: 1, max: 1 } },
+  },
 ];
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+function hueFor(type: ContentType): number {
+  return ENTITY_HUES[type === 'weapon' ? 'equip' : type];
+}
 
 function StatusChip({ row }: { row: BrowseRow }) {
   const d = row.decision;
@@ -84,11 +135,24 @@ export function BrowseView() {
   const ui = useUi();
   const change = useDraft((s) => s.change);
   const picker = useLinkPicker();
-  const query: BrowseQuery = {
+  const def = CONTENT_TYPE_DEFS[ui.type];
+  const { status, content } = splitStatus(ui.filters);
+
+  const choices = useQuery({
+    queryKey: ['choices', applied, ui.type],
+    queryFn: () => getAdmin().choiceValues(ui.type),
+    enabled: applied >= 0,
+  });
+  const filterable = useMemo(
+    () => browseColumns(ui.type, choices.data ?? {}, today()),
+    [ui.type, choices.data],
+  );
+  const facets = BROWSE_FACETS[ui.type];
+
+  const query = {
     type: ui.type,
-    search: ui.search,
-    conditions: ui.filters,
-    status: ui.status,
+    filters: content,
+    status,
     sort: ui.sort ?? undefined,
     offset: ui.page * PAGE,
     limit: PAGE,
@@ -99,7 +163,8 @@ export function BrowseView() {
     enabled: applied >= 0,
     placeholderData: (prev) => prev,
   });
-  const counts = useQueries({
+  const unfiltered = useBrowseCounts(ui.type, [{}]).data?.[0];
+  const typeCounts = useQueries({
     queries: CONTENT_TYPES.map((type) => ({
       queryKey: ['type-count', type],
       queryFn: () =>
@@ -111,22 +176,28 @@ export function BrowseView() {
   });
   const rows = list.data?.rows ?? [];
   const total = list.data?.total ?? 0;
-  const def = CONTENT_TYPE_DEFS[ui.type];
-  const filtering = !!ui.search.trim() || ui.filters.length > 0;
-  const allOnPage = rows.length > 0 && rows.every((r) => ui.selected.has(r.id));
-  const cols = BROWSE_COLUMNS[ui.type];
-  // The entry panel takes the room the extra columns would need on small screens.
-  const narrow = ui.entry ? ' max-[1280px]:hidden' : '';
+  const filtering = Object.values(ui.filters).some(isFilterActive);
 
-  const selectedEntries = async (): Promise<{ id: number; name: string }[]> =>
-    getAdmin().names(ui.type, [...ui.selected]);
+  const resolveAll = async () =>
+    (await getAdmin().browseIds({ ...query, offset: 0, limit: undefined })).map(String);
+  const selection = useRowSelection(`${ui.type}:${JSON.stringify(ui.filters)}`, resolveAll);
+  const selectedCount = selection.allMatching ? total : selection.ids.size;
+  const setUi = ui.set;
+  useEffect(() => setUi({ selectedCount }), [selectedCount, setUi]);
 
-  const decide = async (
-    decision: 'hide' | 'keep' | null,
-    entries: { id: number; name: string }[],
-  ) => {
+  const selectedEntries = async () => {
+    const ids = selection.allMatching ? await resolveAll() : [...selection.ids];
+    return getAdmin().names(ui.type, ids.map(Number));
+  };
+
+  const setFilter = (id: string, value: ColumnFilter | null) => {
+    const { [id]: _old, ...rest } = ui.filters;
+    ui.set({ filters: value ? { ...rest, [id]: value } : rest, page: 0 });
+  };
+
+  const decide = (decision: 'hide' | 'keep' | null, entries: { id: number; name: string }[]) => {
     change((f) => setChoices(f, ui.type, entries, decision));
-    ui.set({ selected: new Set() });
+    selection.clear();
     const n = plural(entries.length, def.one, def.many);
     ui.notify(
       decision === 'hide'
@@ -138,15 +209,10 @@ export function BrowseView() {
     );
   };
 
-  const hideMatching = async () => {
-    const ids = await getAdmin().browseIds({ ...query, offset: 0, limit: undefined });
-    await decide('hide', await getAdmin().names(ui.type, ids));
-  };
+  const hideMatching = async () =>
+    decide('hide', await getAdmin().names(ui.type, (await resolveAll()).map(Number)));
 
   const toRule = async () => {
-    const conditions = [...ui.filters];
-    if (ui.search.trim())
-      conditions.unshift({ field: 'name', op: 'contains', value: ui.search.trim() });
     const rule: ContentRule = {
       id: newId('r'),
       name: `Hide ${def.many} like this`,
@@ -154,43 +220,121 @@ export function BrowseView() {
       action: 'hide',
       type: ui.type,
       match: 'all',
-      conditions,
+      conditions: filtersToConditions(ui.type, content),
     };
     change((f) => updateRule(f, rule));
     ui.set({ tab: 'rules', ruleId: rule.id });
     const view = await getAdmin().ruleView(rule, { limit: 1 });
+    const statusNote =
+      status === 'all'
+        ? ''
+        : ' A rule matches entries whatever their status, so the status filter isn’t part of it.';
     ui.notify(
-      `Made a rule from your filters. It hides ${plural(view.count, def.one, def.many)}.`,
+      `Made a rule from your filters. It hides ${plural(view.count, def.one, def.many)}.${statusNote}`,
       true,
     );
   };
 
-  const sortBy = (field: string) => {
-    const cur = ui.sort;
-    ui.set({
-      sort:
-        cur?.field === field
-          ? cur.dir === 'asc'
-            ? { field, dir: 'desc' }
-            : null
-          : { field, dir: 'asc' },
-      page: 0,
-    });
+  const parsers = useMemo(() => buildParsers(filterable, facets), [filterable, facets]);
+  const type = ui.type;
+  const useSuggestionCounts = (q: string, filters: Record<string, ColumnFilter>) => {
+    const settled = useDebouncedValue(q, 150);
+    const items = useMemo(() => suggest(settled, parsers), [settled]);
+    const sets = useMemo(() => items.map((s) => withSuggestion(filters, s)), [items, filters]);
+    const counts = useBrowseCounts(type, sets);
+    return useMemo(() => {
+      const out = new Map<string, number>();
+      if (counts.isPlaceholderData) return out;
+      counts.data?.forEach((n, i) => {
+        const s = items[i];
+        if (s) out.set(s.id, n);
+      });
+      return out;
+    }, [counts.data, counts.isPlaceholderData, items]);
   };
 
-  const typeOptions = useMemo(
-    () =>
-      CONTENT_TYPES.map((t, i) => ({
-        value: t,
-        label: `${CONTENT_TYPE_DEFS[t].label}${counts[i]?.data != null ? ` ${counts[i]!.data!.toLocaleString()}` : ''}`,
-      })),
-    [counts],
+  const panel = (col: FilterableCol, close: () => void, leading?: ReactNode) => (
+    <BrowseFilterPanel
+      key={col.id}
+      type={ui.type}
+      col={col}
+      filters={ui.filters}
+      onChange={setFilter}
+      onClose={close}
+      facet={facets.find((f) => f.columnId === col.id)}
+      leading={leading}
+      entityPlural={def.many}
+    />
   );
+
+  const [visibility, setVisibility] = useState<VisibilityState>({});
+  const columns = useMemo<ColumnDef<BrowseRow>[]>(
+    () => [
+      {
+        id: SLOT,
+        header: '',
+        enableHiding: false,
+        cell: () => <SlotTile icon={TYPE_ICONS[type]} hue={hueFor(type)} size={36} />,
+      },
+      {
+        id: 'name',
+        header: 'Name',
+        enableHiding: false,
+        cell: ({ row }) => (
+          <span
+            className={`font-semibold ${row.original.decision.hidden ? 'text-muted-foreground line-through' : ''}`}
+          >
+            {row.original.name}
+            <span className="text-muted-foreground ml-2 font-mono text-[11px] font-normal">
+              {row.original.id}
+            </span>
+          </span>
+        ),
+      },
+      ...BROWSE_COLUMNS[type].map(
+        (c): ColumnDef<BrowseRow> => ({
+          id: c.id,
+          header: c.label,
+          cell: ({ row }) => {
+            const v = row.original.cols[c.id];
+            return (
+              <span className={c.numeric ? 'tabular-nums' : undefined}>
+                {v == null ? '—' : typeof v === 'number' ? v.toLocaleString() : String(v)}
+              </span>
+            );
+          },
+        }),
+      ),
+      {
+        id: STATUS,
+        header: 'Status',
+        enableHiding: false,
+        cell: ({ row }) => <StatusChip row={row.original} />,
+      },
+    ],
+    [type],
+  );
+  const table = useReactTable({
+    data: rows,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    getRowId: (r) => String(r.id),
+    state: { columnVisibility: visibility },
+    onColumnVisibilityChange: setVisibility,
+    manualSorting: true,
+  });
+  const pageIds = rows.map((r) => String(r.id));
+
+  const typeOptions = CONTENT_TYPES.map((t, i) => ({
+    value: t,
+    label: CONTENT_TYPE_DEFS[t].label,
+    badge: typeCounts[i]?.data?.toLocaleString(),
+  }));
 
   return (
     <>
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="flex flex-col gap-2 px-5 pb-2 pt-4">
+        <div className="flex flex-col gap-3 px-5 pb-2 pt-4">
           <div>
             <Segmented
               value={ui.type}
@@ -199,202 +343,115 @@ export function BrowseView() {
               size="sm"
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <TextField
-              className="min-w-[260px] flex-1"
-              icon={Search}
-              placeholder={`Search ${def.many} by name or ID`}
-              value={ui.search}
-              onChange={(e) => ui.set({ search: e.target.value, page: 0 })}
-            />
-            <AddConditionSelect
-              type={ui.type}
-              label="Filter"
-              onAdd={(c) => ui.set({ filters: [...ui.filters, c], page: 0 })}
-            />
-            <Select
-              size="sm"
-              className="w-[190px]"
-              value=""
-              aria-label="Missing information"
-              onChange={(e) => {
-                const g = GAPS[Number(e.target.value)];
-                if (!g) return;
-                ui.setType(g.type);
-                ui.set({ filters: g.filters ?? [] });
-              }}
-            >
-              <option value="">Missing information…</option>
-              {GAPS.map((g, i) => (
-                <option key={g.label} value={i}>
-                  {g.label}
-                </option>
-              ))}
-            </Select>
-            <Segmented
-              size="sm"
-              value={ui.status}
-              onChange={(v) => ui.set({ status: v as typeof ui.status, page: 0 })}
-              options={[
-                { value: 'all', label: 'All' },
-                { value: 'visible', label: 'Visible' },
-                { value: 'hidden', label: 'Hidden' },
-              ]}
-            />
+          <div className="flex flex-wrap gap-2">
+            {GAPS.map((g) => (
+              <PresetTile
+                key={g.label}
+                compact
+                icon={g.icon}
+                hue={g.hue}
+                label={g.label}
+                active={
+                  g.type === ui.type && JSON.stringify(g.filters) === JSON.stringify(ui.filters)
+                }
+                onClick={() => {
+                  ui.setType(g.type);
+                  ui.set({ filters: g.filters });
+                }}
+              />
+            ))}
           </div>
-          {ui.filters.length > 0 && (
-            <ConditionList
-              type={ui.type}
-              match="all"
-              items={ui.filters}
-              onChange={(filters) => ui.set({ filters, page: 0 })}
+          <ListFilterBar
+            filterable={filterable}
+            facets={facets}
+            filters={ui.filters}
+            onChange={setFilter}
+            entityPlural={def.many}
+            useSuggestionCounts={useSuggestionCounts}
+            onClearAll={() => ui.set({ filters: {}, page: 0 })}
+            renderPanel={(col, close) => panel(col, close)}
+            renderMore={(close) => (
+              <FilterMenu
+                filterable={filterable}
+                filters={ui.filters}
+                onChange={setFilter}
+                onClose={close}
+                renderPanel={(col, back) => panel(col, close, back)}
+              />
+            )}
+          />
+          <ListMetaRow
+            total={total}
+            unfilteredTotal={unfiltered}
+            entityPlural={def.many}
+            filtered={filtering}
+            onClear={() => ui.set({ filters: {}, page: 0 })}
+          >
+            {filtering && total > 0 && (
+              <>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon={EyeOff}
+                  onClick={() => void hideMatching()}
+                >
+                  Hide these {total.toLocaleString()}
+                </Button>
+                <Button size="sm" icon={Sparkles} onClick={() => void toRule()}>
+                  Always hide {def.many} like this
+                </Button>
+              </>
+            )}
+            <DisplayOptionsMenu
+              sortColumns={[
+                { id: 'name', label: 'Name' },
+                ...BROWSE_COLUMNS[ui.type].map((c) => ({ id: c.id, label: c.label })),
+              ]}
+              sort={ui.sort?.field ?? 'name'}
+              dir={ui.sort?.dir ?? 'asc'}
+              onSortChange={(field, dir) => ui.set({ sort: { field, dir }, page: 0 })}
+              columns={BROWSE_COLUMNS[ui.type].map((c) => ({
+                id: c.id,
+                label: c.label,
+                visible: visibility[c.id] !== false,
+              }))}
+              onToggleColumn={(id, visible) => setVisibility((v) => ({ ...v, [id]: visible }))}
             />
-          )}
-          {ui.selected.size === 0 && filtering && total > 0 && (
-            <div className="border-primary/30 bg-primary/5 flex items-center gap-2 rounded-xl border-2 px-3 py-2">
-              <span className="text-sm">
-                <b>{total.toLocaleString()}</b> {total === 1 ? def.one : def.many} match.
-              </span>
-              <span className="flex-1" />
-              <Button
-                size="sm"
-                variant="secondary"
-                icon={EyeOff}
-                onClick={() => void hideMatching()}
-              >
-                Hide these {total.toLocaleString()}
-              </Button>
-              <Button size="sm" variant="primary" icon={Sparkles} onClick={() => void toRule()}>
-                Always hide {def.many} like this
-              </Button>
-            </div>
-          )}
+          </ListMetaRow>
         </div>
         <div className="min-h-0 flex-1 overflow-auto px-5 pb-4">
-          {rows.length === 0 && !list.isFetching ? (
-            <EmptyState icon={Lightbulb} title={`No ${def.many} match.`} />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[40px]">
-                    <Checkbox
-                      size="sm"
-                      checked={allOnPage}
-                      title="Select this page"
-                      onChange={() => {
-                        const next = new Set(ui.selected);
-                        for (const r of rows) {
-                          if (allOnPage) next.delete(r.id);
-                          else next.add(r.id);
-                        }
-                        ui.set({ selected: next });
-                      }}
-                    />
-                  </TableHead>
-                  <TableHead className="cursor-pointer" onClick={() => sortBy('name')}>
-                    Name{ui.sort?.field === 'name' ? (ui.sort.dir === 'asc' ? ' ▲' : ' ▼') : ''}
-                  </TableHead>
-                  {cols.map((c) => (
-                    <TableHead
-                      key={c.id}
-                      className={`cursor-pointer ${c.numeric ? 'text-right' : ''}${narrow}`}
-                      onClick={() => sortBy(c.id)}
-                    >
-                      {c.label}
-                      {ui.sort?.field === c.id ? (ui.sort.dir === 'asc' ? ' ▲' : ' ▼') : ''}
-                    </TableHead>
-                  ))}
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((r) => {
-                  const current = ui.entry?.type === ui.type && ui.entry.id === r.id;
-                  return (
-                    <TableRow
-                      key={r.id}
-                      selected={current}
-                      className="cursor-pointer"
-                      onClick={() => ui.openEntry(ui.type, r.id)}
-                    >
-                      <TableCell onClick={(e) => e.stopPropagation()}>
-                        <Checkbox
-                          size="sm"
-                          checked={ui.selected.has(r.id)}
-                          title="Select"
-                          onChange={(on) => {
-                            const next = new Set(ui.selected);
-                            if (on) next.add(r.id);
-                            else next.delete(r.id);
-                            ui.set({ selected: next });
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell
-                        className={`font-semibold ${r.decision.hidden ? 'text-muted-foreground line-through' : ''}`}
-                      >
-                        {r.name}
-                        <span className="text-muted-foreground ml-2 font-mono text-[11px] font-normal no-underline">
-                          {r.id}
-                        </span>
-                      </TableCell>
-                      {cols.map((c) => (
-                        <TableCell
-                          key={c.id}
-                          className={`${c.numeric ? 'text-right tabular-nums' : ''}${narrow}`}
-                        >
-                          {r.cols[c.id] == null
-                            ? '—'
-                            : typeof r.cols[c.id] === 'number'
-                              ? Number(r.cols[c.id]).toLocaleString()
-                              : String(r.cols[c.id])}
-                        </TableCell>
-                      ))}
-                      <TableCell>
-                        <StatusChip row={r} />
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
-          <div className="mt-3 flex items-center gap-3">
-            <span className="text-muted-foreground text-xs">
-              {total.toLocaleString()} {total === 1 ? def.one : def.many}
-            </span>
-            <span className="flex-1" />
-            {total > rows.length && ui.selected.size === 0 && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={async () => {
-                  const ids = await getAdmin().browseIds({ ...query, offset: 0, limit: undefined });
-                  ui.set({ selected: new Set(ids) });
-                }}
-              >
-                Select all {total.toLocaleString()}
-              </Button>
-            )}
-            {total > PAGE && (
+          <ListTable
+            table={table}
+            loading={list.isLoading}
+            fetching={list.isFetching && !list.isLoading}
+            emptyMessage="Try fewer filters."
+            onRowOpen={(row) => ui.openEntry(ui.type, row.original.id)}
+            openRowId={ui.entry?.type === ui.type ? String(ui.entry.id) : null}
+            rowLabel={(row) => `Open ${row.original.name}`}
+            selection={{
+              columnId: SLOT,
+              isSelected: selection.isSelected,
+              toggle: (id, range) => selection.toggle(id, range, pageIds),
+              label: (row) => row.original.name,
+            }}
+          />
+          {total > PAGE && (
+            <div className="mt-3">
               <Pagination
                 page={ui.page + 1}
                 pageSize={PAGE}
                 total={total}
                 onPage={(p) => ui.set({ page: p - 1 })}
               />
-            )}
-          </div>
+            </div>
+          )}
         </div>
         <SelectionDock
-          count={ui.selected.size}
+          count={selectedCount}
           total={total}
-          onSelectAll={async () => {
-            const ids = await getAdmin().browseIds({ ...query, offset: 0, limit: undefined });
-            ui.set({ selected: new Set(ids) });
-          }}
-          onClear={() => ui.set({ selected: new Set() })}
+          allMatching={selection.allMatching}
+          onSelectAll={selection.selectAllMatching}
+          onClear={selection.clear}
           actions={
             <>
               <Button

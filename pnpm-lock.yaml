@@ -56,12 +56,18 @@ importers:
       '@scrolled/game-db':
         specifier: workspace:*
         version: link:../../packages/game-db
+      '@scrolled/list-filters':
+        specifier: workspace:*
+        version: link:../../packages/list-filters
       '@sqlite.org/sqlite-wasm':
         specifier: 3.53.0-build1
         version: 3.53.0-build1
       '@tanstack/react-query':
         specifier: ^5.59.0
         version: 5.100.14(react@18.3.1)
+      '@tanstack/react-table':
+        specifier: ^8.21.3
+        version: 8.21.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       comlink:
         specifier: ^4.4.2
         version: 4.4.2

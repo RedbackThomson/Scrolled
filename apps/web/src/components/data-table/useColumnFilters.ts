@@ -27,7 +27,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import type { ColumnFilter, StringFilterMode } from '@/db';
 import type { FilterType } from './types';
 
-const STRING_MODES = ['contains', 'prefix', 'suffix', 'equals'] as const;
+const STRING_MODES = ['contains', 'prefix', 'suffix', 'equals', 'excludes'] as const;
 const DEFAULT_STRING_MODE: StringFilterMode = 'contains';
 
 export interface ColumnFilterableSpec {

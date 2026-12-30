@@ -1,8 +1,10 @@
 import { readDataset } from '@scrolled/dataset-core';
 import { evaluateDatasetImport } from '@scrolled/game-db/db';
+import type { ColumnFilter } from '@scrolled/list-filters';
 import type { Sqlite } from '@scrolled/game-db/db/sqlite';
 import { DbApi } from '@scrolled/game-db/db/queries';
 import {
+  CONTENT_FIELDS,
   CONTENT_TYPES,
   ContentWorkbench,
   parseRulesFile,
@@ -57,6 +59,34 @@ export function createAdminApi(sql: Sqlite) {
     async browse(q: BrowseQuery) {
       await ensureOpen();
       return wb.browse(q);
+    },
+
+    async countMany(
+      type: ContentType,
+      sets: Record<string, ColumnFilter>[],
+      status?: BrowseQuery['status'],
+    ) {
+      await ensureOpen();
+      return wb.countMany(type, sets, status);
+    },
+
+    async histogram(
+      type: ContentType,
+      fieldId: string,
+      filters: Record<string, ColumnFilter>,
+      status?: BrowseQuery['status'],
+    ) {
+      await ensureOpen();
+      return wb.histogram(type, fieldId, filters, 14, status);
+    },
+
+    async choiceValues(type: ContentType) {
+      await ensureOpen();
+      return Object.fromEntries(
+        CONTENT_FIELDS[type]
+          .filter((f) => f.choices)
+          .map((f) => [f.id, wb.choiceValues(type, f.id)]),
+      );
     },
 
     async browseIds(q: BrowseQuery) {

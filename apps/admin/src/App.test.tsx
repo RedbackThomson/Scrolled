@@ -10,13 +10,11 @@ import { useUi } from '@/stores/ui';
 import { App } from '@/App';
 
 // Browser storage isn't in jsdom; the draft only needs to live for the test.
-vi.mock('idb-keyval', () => {
-  const store = new Map<string, unknown>();
-  return {
-    get: async (k: string) => store.get(k),
-    set: async (k: string, v: unknown) => void store.set(k, v),
-  };
-});
+const idb = vi.hoisted(() => new Map<string, unknown>());
+vi.mock('idb-keyval', () => ({
+  get: async (k: string) => idb.get(k),
+  set: async (k: string, v: unknown) => void idb.set(k, v),
+}));
 
 let api: AdminApi;
 vi.mock('@/lib/client', () => ({ getAdmin: () => api }));
@@ -52,7 +50,7 @@ function renderApp() {
 }
 
 async function openMob(name: string) {
-  fireEvent.click(await screen.findByText(name));
+  fireEvent.click(await screen.findByRole('button', { name: `Open ${name}` }));
   const heading = await screen.findByRole('heading', { name });
   return heading.closest('aside')!;
 }
@@ -73,6 +71,7 @@ describe('admin app', () => {
   });
 
   beforeEach(async () => {
+    idb.clear();
     api = await makeApi();
     useDraft.setState({
       file: emptyRulesFile(),
@@ -85,8 +84,7 @@ describe('admin app', () => {
     useUi.setState({
       tab: 'browse',
       type: 'mob',
-      search: '',
-      filters: [],
+      filters: {},
       entry: null,
       applied: -1,
     });
@@ -109,7 +107,7 @@ describe('admin app', () => {
 
   it('turns the current filters into a rule', async () => {
     renderApp();
-    fireEvent.change(await screen.findByPlaceholderText('Search mobs by name or ID'), {
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Filter by name' }), {
       target: { value: 'dummy' },
     });
     fireEvent.click(await screen.findByRole('button', { name: /Always hide mobs like this/ }));

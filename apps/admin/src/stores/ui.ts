@@ -1,10 +1,6 @@
 import { create } from 'zustand';
-import type {
-  Condition,
-  ConditionGroup,
-  ContentType,
-  CorrectionResult,
-} from '@scrolled/game-db/db/content';
+import type { ColumnFilter } from '@scrolled/list-filters';
+import type { ContentType, CorrectionResult } from '@scrolled/game-db/db/content';
 
 export type Tab = 'browse' | 'rules' | 'save';
 
@@ -21,12 +17,12 @@ interface UiState {
   corrections: CorrectionResult[];
   applyMs: number;
   type: ContentType;
-  search: string;
-  filters: (Condition | ConditionGroup)[];
-  status: 'all' | 'visible' | 'hidden';
+  /** List filters by column id, the status column included */
+  filters: Record<string, ColumnFilter>;
   sort: { field: string; dir: 'asc' | 'desc' } | null;
   page: number;
-  selected: Set<number>;
+  /** Rows picked in Browse, so the toast can sit above the selection dock */
+  selectedCount: number;
   entry: { type: ContentType; id: number } | null;
   ruleId: string | null;
   toast: Toast | null;
@@ -44,18 +40,15 @@ export const useUi = create<UiState>((set) => ({
   corrections: [],
   applyMs: 0,
   type: 'mob',
-  search: '',
-  filters: [],
-  status: 'all',
+  filters: {},
   sort: null,
   page: 0,
-  selected: new Set(),
+  selectedCount: 0,
   entry: null,
   ruleId: null,
   toast: null,
   set: (patch) => set(patch),
-  setType: (type) =>
-    set({ type, search: '', filters: [], page: 0, selected: new Set(), sort: null, entry: null }),
+  setType: (type) => set({ type, filters: {}, page: 0, sort: null, entry: null }),
   openEntry: (type, id) => set({ tab: 'browse', type, entry: { type, id } }),
   notify: (message, undo = false) => set({ toast: { id: ++toastId, message, undo } }),
 }));

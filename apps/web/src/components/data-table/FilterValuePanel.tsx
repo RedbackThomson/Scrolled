@@ -4,7 +4,7 @@ import {
   useDebouncedValue,
   type FilterValueCounts,
 } from '@scrolled/design';
-import { JOB_LEVEL_BRACKETS } from '@scrolled/game-db/domain/jobs';
+import { JOB_LEVEL_QUICK_RANGES } from '@scrolled/game-db/domain/jobs';
 import {
   isFilterActive,
   withoutColumn,
@@ -13,11 +13,6 @@ import {
 } from '@scrolled/list-filters';
 import type { ColumnFilter, FacetSource } from '@/db';
 import { useColumnHistogram, useEnumValueCounts, useMatchCounts } from './useFacetQueries';
-
-const LEVEL_QUICK_RANGES = JOB_LEVEL_BRACKETS.map((b) => ({
-  label: b.max == null ? `${b.name} (${b.min}+)` : `${b.name} (${b.min}–${b.max})`,
-  value: [b.min, b.max ?? Infinity] as [number, number],
-}));
 
 export interface FilterValuePanelProps {
   col: FilterableCol;
@@ -91,7 +86,7 @@ export function FilterValuePanel({
       counts={counts}
       onDraftChange={setDraft}
       facet={facet}
-      levelQuickRanges={LEVEL_QUICK_RANGES}
+      levelQuickRanges={JOB_LEVEL_QUICK_RANGES}
       leading={leading}
       entityPlural={entityPlural}
     />

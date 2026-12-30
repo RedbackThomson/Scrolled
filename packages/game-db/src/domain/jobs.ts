@@ -150,3 +150,10 @@ export const BRANCH_WEAPON_TYPES_FALLBACK: Readonly<Record<number, readonly stri
   120: ['one-handed-sword', 'two-handed-sword', 'one-handed-mace', 'two-handed-mace'],
   130: ['spear', 'polearm'],
 };
+
+/** The job brackets as level ranges a range filter offers as shortcuts. */
+export const JOB_LEVEL_QUICK_RANGES: readonly { label: string; value: [number, number] }[] =
+  JOB_LEVEL_BRACKETS.map((b) => ({
+    label: b.max == null ? `${b.name} (${b.min}+)` : `${b.name} (${b.min}–${b.max})`,
+    value: [b.min, b.max ?? Infinity],
+  }));

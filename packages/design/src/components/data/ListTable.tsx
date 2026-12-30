@@ -15,6 +15,12 @@ export interface ListTableProps<TData> {
   emptyMessage?: ReactNode;
   /** Covers each row's first cell, e.g. a link to the entry; the row stays readable above it */
   rowOverlay?: (row: Row<TData>) => ReactNode;
+  /** Opens a row in place, e.g. in a side panel; covers the row like `rowOverlay` */
+  onRowOpen?: (row: Row<TData>) => void;
+  /** The row whose details are open */
+  openRowId?: string | null;
+  /** Accessible name for a row's open button */
+  rowLabel?: (row: Row<TData>) => string;
   /** Rows can be picked by their sprite cell */
   selection?: {
     /** The column whose cell becomes the pick target */
@@ -32,6 +38,9 @@ export function ListTable<TData>({
   fetching,
   emptyMessage,
   rowOverlay,
+  onRowOpen,
+  openRowId,
+  rowLabel,
   selection,
 }: ListTableProps<TData>) {
   const rows = table.getRowModel().rows;
@@ -72,6 +81,7 @@ export function ListTable<TData>({
             return (
               <TableRow
                 key={row.id}
+                selected={openRowId === row.id}
                 className={
                   selected
                     ? 'relative bg-[var(--accent-glow)] hover:bg-[var(--accent-glow)]'
@@ -81,6 +91,15 @@ export function ListTable<TData>({
                 {row.getVisibleCells().map((cell, idx) => (
                   <TableCell key={cell.id}>
                     {idx === 0 && rowOverlay?.(row)}
+                    {idx === 0 && onRowOpen && (
+                      <button
+                        type="button"
+                        aria-label={rowLabel?.(row) ?? 'Open'}
+                        aria-current={openRowId === row.id || undefined}
+                        onClick={() => onRowOpen(row)}
+                        className="sc-focus-ring absolute inset-0 w-full cursor-pointer rounded"
+                      />
+                    )}
                     <span className="relative">
                       {selection && cell.column.id === selection.columnId ? (
                         <SelectableSlot

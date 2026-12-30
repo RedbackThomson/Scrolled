@@ -15,6 +15,7 @@ export const OP_LABELS: Record<ConditionOp, string> = {
   contains: 'contains',
   notContains: 'doesn’t contain',
   startsWith: 'starts with',
+  endsWith: 'ends with',
   equals: 'is',
   nonLatin: 'has letters not in the Latin alphabet',
   latinOnly: 'uses Latin letters only',

@@ -24,7 +24,8 @@ const COLUMNS: ColumnDef<Mob>[] = [
   { id: 'hp', accessorKey: 'hp', header: 'HP', cell: (c) => c.getValue<number>().toLocaleString() },
 ];
 
-function Demo({ data = ROWS, loading = false, selectable = false }) {
+function Demo({ data = ROWS, loading = false, selectable = false, openable = false }) {
+  const [open, setOpen] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set(['100101']));
   const table = useReactTable({
     data,
@@ -37,6 +38,9 @@ function Demo({ data = ROWS, loading = false, selectable = false }) {
       table={table}
       loading={loading}
       emptyMessage="Try fewer filters."
+      onRowOpen={openable ? (row) => setOpen(row.id) : undefined}
+      openRowId={open}
+      rowLabel={(row) => `Open ${row.original.name}`}
       selection={
         selectable
           ? {
@@ -70,3 +74,4 @@ export const Rows: Story = { args, render: () => <Demo /> };
 export const Selectable: Story = { args, render: () => <Demo selectable /> };
 export const Loading: Story = { args, render: () => <Demo data={[]} loading /> };
 export const Empty: Story = { args, render: () => <Demo data={[]} /> };
+export const OpensInPlace: Story = { args, render: () => <Demo openable selectable /> };
