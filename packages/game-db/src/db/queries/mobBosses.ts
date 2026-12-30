@@ -10,12 +10,17 @@ export function actsAsBossSql(alias: string): string {
   const notEvent =
     `(g.map_id / 1000000) NOT IN (${[...EVENT_MAP_BLOCKS].join(', ')})` +
     ` AND NOT (g.map_id >= ${EVENT_MAP_RANGE[0]} AND g.map_id < ${EVENT_MAP_RANGE[1]})`;
-  return `(${alias}.is_boss = 1 AND NOT EXISTS (
+  const byRule = `(${alias}.is_boss = 1 AND NOT EXISTS (
     SELECT 1 FROM map_mob_grind g
     WHERE g.mob_id = ${alias}.id AND g.reachable = 1
       AND g.respawn_seconds BETWEEN 0 AND ${FIELD_RESPAWN_MAX_SECONDS}
       AND g.spawns >= ${FIELD_GROUP_MIN}
       AND ${notEvent}))`;
+  // A dataset author who corrected the flag knows better than the rule.
+  return `(CASE WHEN EXISTS (
+    SELECT 1 FROM main.content_edits e
+    WHERE e.kind = 'mob' AND e.id = ${alias}.id AND e.field = 'boss'
+  ) THEN ${alias}.is_boss = 1 ELSE ${byRule} END)`;
 }
 
 /** Ids of the mobs that act as bosses. */

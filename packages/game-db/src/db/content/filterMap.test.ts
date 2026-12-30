@@ -53,10 +53,6 @@ describe('filters and rules share one mapping', () => {
     const listed = wb.browseIds({ type, filters }).sort((a, b) => a - b);
     const conditions = filtersToConditions(type, filters);
     const ruled = ruleMatches(sql, {
-      id: 'r',
-      name: 'r',
-      enabled: true,
-      action: 'hide',
       type,
       match: 'all',
       conditions,

@@ -79,7 +79,15 @@ export type EntryChoice = z.infer<typeof choiceSchema>;
 
 const entityRef = z.object({ id: entityId, name: z.string().max(500) }).strict();
 
-export const LINK_KINDS = ['mobDrop', 'mobMap', 'npcMap'] as const;
+export const LINK_KINDS = [
+  'mobDrop',
+  'mobMap',
+  'npcMap',
+  'questReward',
+  'questItem',
+  'questMob',
+  'questPre',
+] as const;
 export type LinkKind = (typeof LINK_KINDS)[number];
 
 export const valueCorrectionSchema = z
@@ -101,10 +109,12 @@ export const linkCorrectionSchema = z
     kind: z.literal('link'),
     link: z.enum(LINK_KINDS),
     op: z.enum(['add', 'remove']),
-    /** Mob for drops and mob maps, NPC for NPC maps. */
+    /** The mob, NPC or quest the link belongs to. */
     from: entityRef,
-    /** Item or equip for drops, map otherwise. */
+    /** The item, map, mob or quest it points at. */
     to: entityRef,
+    /** How many, for quest rewards, items to bring and mobs to kill. */
+    amount: z.number().int().min(1).max(1_000_000_000).optional(),
     note,
   })
   .strict();
@@ -187,4 +197,8 @@ export const LINK_LABELS: Record<LinkKind, string> = {
   mobDrop: 'drop list',
   mobMap: 'map list',
   npcMap: 'map list',
+  questReward: 'rewards',
+  questItem: 'items to bring',
+  questMob: 'mobs to defeat',
+  questPre: 'quests it needs',
 };

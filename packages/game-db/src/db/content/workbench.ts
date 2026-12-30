@@ -1,7 +1,9 @@
 import type { ColumnFilter, ColumnHistogram } from '@scrolled/list-filters';
 import type { Sqlite } from '../sqlite';
+import { actsAsBossSql } from '../queries/mobBosses';
 import { escapeLikeLiteral } from '../queries/shared/filters';
 import {
+  LINK_TABLES,
   applyCorrections,
   computeVisibility,
   revertCorrections,
@@ -18,7 +20,8 @@ import {
   type ContentType,
   type HiddenKind,
 } from './fields';
-import type { Condition, ConditionGroup, ContentRule, RulesFile } from './rulesFile';
+import { EDIT_FIELDS, type EditField } from './editFields';
+import type { Condition, ConditionGroup, ContentRule, LinkKind, RulesFile } from './rulesFile';
 
 /**
  * The admin app's view of a dataset under a draft rules file. It uses the same
@@ -127,26 +130,44 @@ export interface LinkRow {
   name: string;
   type: ContentType;
   spawnUnknown?: boolean;
+  amount?: number | null;
+  /** Set when the draft's corrections added this row or changed its amount. */
+  origin?: 'added' | 'changed';
+}
+
+export interface EntryField extends EditField {
+  /** What the table holds; a correction records this as its starting point. */
+  value: string | number | null;
+  /** The name of what a reference points at. */
+  display?: string;
+  /** What the site shows when a shared rule reads the value differently. */
+  shown?: string | number | null;
+  /** Why the site shows `shown`. */
+  why?: string;
+}
+
+export interface EntryLinks {
+  key: string;
+  label: string;
+  /** Set when the author can add and remove rows. */
+  link?: LinkKind;
+  side?: 'from' | 'to';
+  /** Rows are quests whose `refField` points here, edited as values on the quest. */
+  refField?: string;
+  /** Each row carries an amount the author can set. */
+  amounts?: boolean;
+  rows: LinkRow[];
 }
 
 export interface EntryDetail {
   type: ContentType;
   id: number;
   name: string;
-  values: {
-    field: string;
-    label: string;
-    kind: string;
-    value: string | number | null;
-    correctable: boolean;
-  }[];
-  links: {
-    key: string;
-    label: string;
-    link?: 'mobDrop' | 'mobMap' | 'npcMap';
-    side?: 'from' | 'to';
-    rows: LinkRow[];
-  }[];
+  /** Stored values, each correctable. */
+  fields: EntryField[];
+  /** Values worked out from other data, shown apart because they can't be edited. */
+  facts: { field: string; label: string; kind: string; value: string | number | null }[];
+  links: EntryLinks[];
   suggestions: { questId: number; questName: string; mobId: number; mobName: string }[];
   decision: EntryDecision;
   hiddenNeeds: LinkRow[];
@@ -466,6 +487,20 @@ export class ContentWorkbench {
       .map((r) => String(r.v));
   }
 
+  /** Values already used in an editable choice field, most used first. */
+  editChoices(type: ContentType, fieldId: string): string[] {
+    const field = EDIT_FIELDS[type].find((f) => f.id === fieldId);
+    if (field?.kind !== 'choice') return [];
+    const def = CONTENT_TYPE_DEFS[type];
+    return this.sql
+      .selectObjects<{ v: string }>(
+        `SELECT t.${field.column} AS v, COUNT(*) AS n FROM main.${def.table} t
+         ${def.base ? `WHERE ${def.base}` : ''}
+         GROUP BY v HAVING v IS NOT NULL AND v <> '' ORDER BY n DESC, v LIMIT 500`,
+      )
+      .map((r) => String(r.v));
+  }
+
   ruleMatches(rule: Pick<ContentRule, 'type' | 'match' | 'conditions'>): number[] {
     const key = JSON.stringify([rule.type, rule.match, rule.conditions]);
     const cached = this.matchCache.get(key);
@@ -514,7 +549,7 @@ export class ContentWorkbench {
     let bosses: { id: number; name: string }[] = [];
     if (rule.type === 'mob' && absence && ids.length) {
       bosses = this.sql.selectObjects<{ id: number; name: string }>(
-        `SELECT id, name FROM main.mobs WHERE is_boss = 1 AND id IN (${ids.map(() => '?').join(',')}) ORDER BY level DESC`,
+        `SELECT id, name FROM main.mobs t WHERE ${actsAsBossSql('t')} AND id IN (${ids.map(() => '?').join(',')}) ORDER BY level DESC`,
         ids,
       );
     }
@@ -547,159 +582,52 @@ export class ContentWorkbench {
 
   private linkRows(sql: string, params: number[], type: ContentType): LinkRow[] {
     return this.sql
-      .selectObjects<{ id: number; name: string; unknown?: number }>(sql, params)
-      .map((r) => ({ id: r.id, name: r.name, type, ...(r.unknown ? { spawnUnknown: true } : {}) }));
+      .selectObjects<{
+        id: number;
+        name: string;
+        unknown?: number;
+        amount?: number | null;
+      }>(sql, params)
+      .map((r) => ({
+        id: r.id,
+        name: r.name,
+        type,
+        ...(r.unknown ? { spawnUnknown: true } : {}),
+        ...(r.amount !== undefined ? { amount: r.amount } : {}),
+      }));
   }
 
   entry(type: ContentType, id: number): EntryDetail | null {
     const def = CONTENT_TYPE_DEFS[type];
-    const fields = CONTENT_FIELDS[type];
+    const edits = EDIT_FIELDS[type];
+    const editIds = new Set(edits.map((f) => f.id));
+    const facts = CONTENT_FIELDS[type].filter((f) => !editIds.has(f.id));
     const row = this.sql.selectObject<Record<string, string | number | null>>(
-      `SELECT ${nameSql(type)} AS __name, ${fields.map((f) => `${f.sql} AS "${f.id}"`).join(', ')}
+      `SELECT ${nameSql(type)} AS __name,
+         ${[
+           ...edits.map((f) => `t.${f.column} AS "e:${f.id}"`),
+           ...facts.map((f) => `${f.sql} AS "f:${f.id}"`),
+         ].join(', ')}
        FROM main.${def.table} t WHERE t.id = ?${def.base ? ` AND ${def.base}` : ''}`,
       [id],
     );
     if (!row) return null;
-    const links: EntryDetail['links'] = [];
-    const suggestions: EntryDetail['suggestions'] = [];
-    if (type === 'item' || type === 'equip' || type === 'weapon') {
-      const droppers = this.linkRows(
-        'SELECT m.id, m.name FROM main.mob_drops d JOIN main.mobs m ON m.id = d.mob_id WHERE d.item_id = ? ORDER BY m.name',
-        [id],
-        'mob',
-      );
-      links.push({
-        key: 'droppedBy',
-        label: 'Dropped by',
-        link: 'mobDrop',
-        side: 'to',
-        rows: droppers,
-      });
-      const needed = this.linkRows(
-        `SELECT DISTINCT q.id, q.name FROM main.quest_requirements r JOIN main.quests q ON q.id = r.quest_id
-         WHERE r.kind = 'item' AND r.target_id = ? AND COALESCE(r.amount, 1) > 0 ORDER BY q.name`,
-        [id],
-        'quest',
-      );
-      links.push({ key: 'neededBy', label: 'Needed by', rows: needed });
-      links.push({
-        key: 'rewardedBy',
-        label: 'Given by',
-        rows: this.linkRows(
-          `SELECT DISTINCT q.id, q.name FROM main.quest_rewards w JOIN main.quests q ON q.id = w.quest_id
-           WHERE w.kind = 'item' AND w.target_id = ? AND COALESCE(w.amount, 1) > 0 ORDER BY q.name`,
-          [id],
-          'quest',
-        ),
-      });
-      const dropperIds = new Set(droppers.map((d) => d.id));
-      for (const s of this.sql.selectObjects<{
-        qid: number;
-        qname: string;
-        mid: number;
-        mname: string;
-      }>(
-        `SELECT DISTINCT q.id AS qid, q.name AS qname, m.id AS mid, m.name AS mname
-         FROM main.quest_requirements ri
-         JOIN main.quest_requirements rm ON rm.quest_id = ri.quest_id AND rm.kind = 'mob'
-         JOIN main.quests q ON q.id = ri.quest_id JOIN main.mobs m ON m.id = rm.target_id
-         WHERE ri.kind = 'item' AND ri.target_id = ? LIMIT 6`,
-        [id],
-      )) {
-        if (!dropperIds.has(s.mid)) {
-          suggestions.push({ questId: s.qid, questName: s.qname, mobId: s.mid, mobName: s.mname });
-        }
-      }
-    }
+    const fields: EntryField[] = edits.map((f) => {
+      const value = row[`e:${f.id}`] ?? null;
+      const display =
+        f.ref && value != null ? this.names(f.ref, [Number(value)])[0]?.name : undefined;
+      return { ...f, value, ...(display !== undefined ? { display } : {}) };
+    });
     if (type === 'mob') {
-      links.push({
-        key: 'maps',
-        label: 'Appears on',
-        link: 'mobMap',
-        side: 'from',
-        rows: this.linkRows(
-          `SELECT p.id, COALESCE(NULLIF(p.name, ''), 'Unnamed map ' || p.id) AS name, (mm.count IS NULL) AS unknown
-           FROM main.map_mobs mm JOIN main.maps p ON p.id = mm.map_id WHERE mm.mob_id = ? ORDER BY p.name`,
-          [id],
-          'map',
-        ),
-      });
-      links.push({
-        key: 'drops',
-        label: 'Drops',
-        link: 'mobDrop',
-        side: 'from',
-        rows: [
-          ...this.linkRows(
-            'SELECT i.id, i.name FROM main.mob_drops d JOIN main.items i ON i.id = d.item_id WHERE d.mob_id = ? ORDER BY i.name',
-            [id],
-            'item',
-          ),
-          ...this.linkRows(
-            `SELECT e.id, e.name FROM main.mob_drops d JOIN main.equips e ON e.id = d.item_id WHERE d.mob_id = ? ORDER BY e.name`,
-            [id],
-            'equip',
-          ),
-        ],
-      });
-    }
-    if (type === 'map') {
-      links.push({
-        key: 'mobs',
-        label: 'Mobs',
-        link: 'mobMap',
-        side: 'to',
-        rows: this.linkRows(
-          `SELECT DISTINCT m.id, m.name, (mm.count IS NULL) AS unknown FROM main.map_mobs mm
-           JOIN main.mobs m ON m.id = mm.mob_id WHERE mm.map_id = ? ORDER BY m.name`,
-          [id],
-          'mob',
-        ),
-      });
-      links.push({
-        key: 'npcs',
-        label: 'NPCs',
-        link: 'npcMap',
-        side: 'to',
-        rows: this.linkRows(
-          'SELECT DISTINCT n.id, n.name FROM main.map_npcs mn JOIN main.npcs n ON n.id = mn.npc_id WHERE mn.map_id = ? ORDER BY n.name',
-          [id],
-          'npc',
-        ),
-      });
-    }
-    if (type === 'npc') {
-      links.push({
-        key: 'maps',
-        label: 'Appears on',
-        link: 'npcMap',
-        side: 'from',
-        rows: this.linkRows(
-          `SELECT DISTINCT p.id, COALESCE(NULLIF(p.name, ''), 'Unnamed map ' || p.id) AS name
-           FROM main.map_npcs mn JOIN main.maps p ON p.id = mn.map_id WHERE mn.npc_id = ? ORDER BY p.name`,
-          [id],
-          'map',
-        ),
-      });
-    }
-    if (type === 'quest') {
-      const pre = (sql: string) => this.linkRows(sql, [id], 'quest');
-      links.push({
-        key: 'needs',
-        label: 'Needs',
-        rows: pre(
-          `SELECT q.id, q.name FROM main.quest_requirements r JOIN main.quests q ON q.id = r.target_id
-           WHERE r.kind = 'questPre' AND r.quest_id = ?`,
-        ),
-      });
-      links.push({
-        key: 'neededBy',
-        label: 'Needed by',
-        rows: pre(
-          `SELECT q.id, q.name FROM main.quest_requirements r JOIN main.quests q ON q.id = r.quest_id
-           WHERE r.kind = 'questPre' AND r.target_id = ?`,
-        ),
-      });
+      const boss = fields.find((f) => f.id === 'boss')!;
+      const acts = Number(
+        this.sql.selectValue(`SELECT ${actsAsBossSql('t')} FROM main.mobs t WHERE t.id = ?`, [id]),
+      );
+      if (acts !== Number(boss.value)) {
+        boss.shown = acts;
+        boss.why =
+          'The game files flag it as a boss, but groups of it respawn quickly like field mobs, so the site treats it as ordinary. Correct it to settle it.';
+      }
     }
     const hiddenNeeds =
       type === 'quest'
@@ -709,18 +637,265 @@ export class ContentWorkbench {
       type,
       id,
       name: String(row.__name ?? ''),
-      values: fields.map((f) => ({
+      fields,
+      facts: facts.map((f) => ({
         field: f.id,
         label: f.label,
         kind: f.kind,
-        value: row[f.id] ?? null,
-        correctable: !!f.column,
+        value: row[`f:${f.id}`] ?? null,
       })),
-      links,
-      suggestions,
+      links: this.markOrigins(this.entryLinks(type, id), id),
+      suggestions:
+        type === 'item' || type === 'equip' || type === 'weapon' ? this.dropHints(id) : [],
       decision: this.decision(type, id),
       hiddenNeeds,
     };
+  }
+
+  private itemRows(sql: string, id: number): LinkRow[] {
+    return [
+      ...this.linkRows(sql.replaceAll('{t}', 'items'), [id], 'item'),
+      ...this.linkRows(sql.replaceAll('{t}', 'equips'), [id], 'equip'),
+    ];
+  }
+
+  private entryLinks(type: ContentType, id: number): EntryLinks[] {
+    const mapName = "COALESCE(NULLIF(p.name, ''), 'Unnamed map ' || p.id)";
+    const quests = (where: string, amount = 'NULL') =>
+      this.linkRows(
+        `SELECT q.id, q.name, ${amount} AS amount FROM main.quest_requirements r
+         JOIN main.quests q ON q.id = r.quest_id WHERE ${where} ORDER BY q.name`,
+        [id],
+        'quest',
+      );
+    switch (type) {
+      case 'item':
+      case 'equip':
+      case 'weapon':
+        return [
+          {
+            key: 'droppedBy',
+            label: 'Dropped by',
+            link: 'mobDrop',
+            side: 'to',
+            rows: this.linkRows(
+              'SELECT m.id, m.name FROM main.mob_drops d JOIN main.mobs m ON m.id = d.mob_id WHERE d.item_id = ? ORDER BY m.name',
+              [id],
+              'mob',
+            ),
+          },
+          {
+            key: 'rewardedBy',
+            label: 'Given by',
+            link: 'questReward',
+            side: 'to',
+            amounts: true,
+            rows: this.linkRows(
+              `SELECT q.id, q.name, w.amount FROM main.quest_rewards w JOIN main.quests q ON q.id = w.quest_id
+               WHERE w.kind = 'item' AND w.target_id = ? AND COALESCE(w.amount, 1) > 0 ORDER BY q.name`,
+              [id],
+              'quest',
+            ),
+          },
+          {
+            key: 'neededBy',
+            label: 'Needed by',
+            link: 'questItem',
+            side: 'to',
+            amounts: true,
+            rows: quests(
+              "r.kind = 'item' AND r.target_id = ? AND COALESCE(r.amount, 1) > 0",
+              'r.amount',
+            ),
+          },
+        ];
+      case 'mob':
+        return [
+          {
+            key: 'maps',
+            label: 'Appears on',
+            link: 'mobMap',
+            side: 'from',
+            rows: this.linkRows(
+              `SELECT p.id, ${mapName} AS name, (mm.count IS NULL) AS unknown
+               FROM main.map_mobs mm JOIN main.maps p ON p.id = mm.map_id WHERE mm.mob_id = ? ORDER BY p.name`,
+              [id],
+              'map',
+            ),
+          },
+          {
+            key: 'drops',
+            label: 'Drops',
+            link: 'mobDrop',
+            side: 'from',
+            rows: this.itemRows(
+              'SELECT i.id, i.name FROM main.mob_drops d JOIN main.{t} i ON i.id = d.item_id WHERE d.mob_id = ? ORDER BY i.name',
+              id,
+            ),
+          },
+          {
+            key: 'questKills',
+            label: 'Quests that ask you to defeat it',
+            link: 'questMob',
+            side: 'to',
+            amounts: true,
+            rows: quests("r.kind = 'mob' AND r.target_id = ?", 'r.amount'),
+          },
+        ];
+      case 'map':
+        return [
+          {
+            key: 'mobs',
+            label: 'Mobs',
+            link: 'mobMap',
+            side: 'to',
+            rows: this.linkRows(
+              `SELECT DISTINCT m.id, m.name, (mm.count IS NULL) AS unknown FROM main.map_mobs mm
+               JOIN main.mobs m ON m.id = mm.mob_id WHERE mm.map_id = ? ORDER BY m.name`,
+              [id],
+              'mob',
+            ),
+          },
+          {
+            key: 'npcs',
+            label: 'NPCs',
+            link: 'npcMap',
+            side: 'to',
+            rows: this.linkRows(
+              'SELECT DISTINCT n.id, n.name FROM main.map_npcs mn JOIN main.npcs n ON n.id = mn.npc_id WHERE mn.map_id = ? ORDER BY n.name',
+              [id],
+              'npc',
+            ),
+          },
+        ];
+      case 'npc':
+        return [
+          {
+            key: 'maps',
+            label: 'Appears on',
+            link: 'npcMap',
+            side: 'from',
+            rows: this.linkRows(
+              `SELECT DISTINCT p.id, ${mapName} AS name
+               FROM main.map_npcs mn JOIN main.maps p ON p.id = mn.map_id WHERE mn.npc_id = ? ORDER BY p.name`,
+              [id],
+              'map',
+            ),
+          },
+          {
+            key: 'starts',
+            label: 'Starts quests',
+            refField: 'startNpc',
+            rows: this.linkRows(
+              'SELECT q.id, q.name FROM main.quests q WHERE q.start_npc_id = ? ORDER BY q.name',
+              [id],
+              'quest',
+            ),
+          },
+          {
+            key: 'ends',
+            label: 'Ends quests',
+            refField: 'endNpc',
+            rows: this.linkRows(
+              'SELECT q.id, q.name FROM main.quests q WHERE q.end_npc_id = ? ORDER BY q.name',
+              [id],
+              'quest',
+            ),
+          },
+        ];
+      case 'quest': {
+        const req = (kind: string) =>
+          `SELECT t.id, t.name, r.amount FROM main.quest_requirements r JOIN main.{t} t ON t.id = r.target_id
+           WHERE r.quest_id = ? AND r.kind = '${kind}' ORDER BY t.name`;
+        return [
+          {
+            key: 'rewards',
+            label: 'Rewards',
+            link: 'questReward',
+            side: 'from',
+            amounts: true,
+            rows: this.itemRows(
+              `SELECT t.id, t.name, w.amount FROM main.quest_rewards w JOIN main.{t} t ON t.id = w.target_id
+               WHERE w.quest_id = ? AND w.kind = 'item' ORDER BY w.idx`,
+              id,
+            ),
+          },
+          {
+            key: 'bring',
+            label: 'Items to bring',
+            link: 'questItem',
+            side: 'from',
+            amounts: true,
+            rows: this.itemRows(req('item'), id),
+          },
+          {
+            key: 'defeat',
+            label: 'Mobs to defeat',
+            link: 'questMob',
+            side: 'from',
+            amounts: true,
+            rows: this.linkRows(req('mob').replaceAll('{t}', 'mobs'), [id], 'mob'),
+          },
+          {
+            key: 'needs',
+            label: 'Needs',
+            link: 'questPre',
+            side: 'from',
+            rows: this.linkRows(req('questPre').replaceAll('{t}', 'quests'), [id], 'quest'),
+          },
+          {
+            key: 'neededBy',
+            label: 'Needed by',
+            link: 'questPre',
+            side: 'to',
+            rows: quests("r.kind = 'questPre' AND r.target_id = ?"),
+          },
+        ];
+      }
+    }
+  }
+
+  private markOrigins(links: EntryLinks[], id: number): EntryLinks[] {
+    for (const sec of links) {
+      if (!sec.link || !sec.side) continue;
+      const lt = LINK_TABLES[sec.link];
+      for (const row of sec.rows) {
+        const [from, to] = sec.side === 'from' ? [id, row.id] : [row.id, id];
+        const ops = new Set(
+          this.sql
+            .selectObjects<{ op: string }>(
+              `SELECT op FROM main.content_link_edits WHERE table_name = ?
+               AND json_extract(row_json, '$.${lt.fromCol}') = ? AND json_extract(row_json, '$.${lt.toCol}') = ?
+               AND COALESCE(json_extract(row_json, '$.kind'), '') = ?`,
+              [lt.table, from, to, lt.fixed?.kind ?? ''],
+            )
+            .map((r) => r.op),
+        );
+        if (ops.has('add')) row.origin = ops.has('remove') ? 'changed' : 'added';
+      }
+    }
+    return links;
+  }
+
+  private dropHints(id: number): EntryDetail['suggestions'] {
+    const droppers = new Set(
+      this.sql
+        .selectObjects<{
+          id: number;
+        }>('SELECT mob_id AS id FROM main.mob_drops WHERE item_id = ?', [id])
+        .map((r) => r.id),
+    );
+    return this.sql
+      .selectObjects<{ qid: number; qname: string; mid: number; mname: string }>(
+        `SELECT DISTINCT q.id AS qid, q.name AS qname, m.id AS mid, m.name AS mname
+         FROM main.quest_requirements ri
+         JOIN main.quest_requirements rm ON rm.quest_id = ri.quest_id AND rm.kind = 'mob'
+         JOIN main.quests q ON q.id = ri.quest_id JOIN main.mobs m ON m.id = rm.target_id
+         WHERE ri.kind = 'item' AND ri.target_id = ? LIMIT 6`,
+        [id],
+      )
+      .filter((s) => !droppers.has(s.mid))
+      .map((s) => ({ questId: s.qid, questName: s.qname, mobId: s.mid, mobName: s.mname }));
   }
 
   /** Read a pasted table of mob and item pairs and check each row. */

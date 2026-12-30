@@ -1,4 +1,5 @@
 export * from './fields';
+export * from './editFields';
 export * from './rulesFile';
 export * from './compile';
 export * from './nonLatin';

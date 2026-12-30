@@ -1,3 +1,5 @@
+import { actsAsBossSql } from '../queries/mobBosses';
+
 /**
  * The fields a content rule (or an admin filter) can test, per entry type.
  * Each field is a vetted SQL expression over the row alias `t`; rules only
@@ -62,8 +64,6 @@ export interface ContentField {
    */
   absence?: 'no' | 'zero';
   help?: string;
-  /** Column an author may correct directly, when the field maps to one. */
-  column?: string;
   /** A text field with a short set of values, offered as a list to pick from. */
   choices?: true;
 }
@@ -128,9 +128,9 @@ function itemLike(prefix: 'item' | 'equip'): ContentField[] {
 
 function equipFields(): ContentField[] {
   return [
-    text('name', 'name', 't.name', { column: 'name' }),
+    text('name', 'name', 't.name'),
     text('slot', 'slot', 't.slot', { choices: true }),
-    num('level', 'required level', 't.required_level', { column: 'required_level' }),
+    num('level', 'required level', 't.required_level'),
     num('requiredJob', 'job requirement code', 't.required_job'),
     num('attack', 'attack', 't.attack'),
     num('magicAttack', 'magic attack', 't.magic_attack'),
@@ -141,11 +141,11 @@ function equipFields(): ContentField[] {
 
 export const CONTENT_FIELDS: Record<ContentType, ContentField[]> = {
   quest: [
-    text('name', 'name', 't.name', { column: 'name' }),
+    text('name', 'name', 't.name'),
     text('area', 'area', 't.parent', { choices: true }),
-    num('level', 'required level', 't.required_level', { column: 'required_level' }),
-    num('exp', 'EXP reward', 't.reward_exp', { column: 'reward_exp' }),
-    num('meso', 'meso reward', 't.reward_meso', { column: 'reward_meso' }),
+    num('level', 'required level', 't.required_level'),
+    num('exp', 'EXP reward', 't.reward_exp'),
+    num('meso', 'meso reward', 't.reward_meso'),
     num('maxLevel', 'maximum level', 't.max_level'),
     {
       id: 'ends',
@@ -201,11 +201,13 @@ export const CONTENT_FIELDS: Record<ContentType, ContentField[]> = {
     ),
   ],
   mob: [
-    text('name', 'name', 't.name', { column: 'name' }),
-    num('level', 'level', 't.level', { column: 'level' }),
-    num('hp', 'HP', 't.hp', { column: 'hp' }),
-    num('exp', 'EXP', 't.exp', { column: 'exp' }),
-    bool('boss', 'boss', 't.is_boss = 1', 'is a boss', 'is not a boss'),
+    text('name', 'name', 't.name'),
+    num('level', 'level', 't.level'),
+    num('hp', 'HP', 't.hp'),
+    num('exp', 'EXP', 't.exp'),
+    bool('boss', 'boss', actsAsBossSql('t'), 'is a boss', 'is not a boss', {
+      help: 'Flagged bosses that respawn in groups like field mobs count as ordinary, unless you corrected the flag.',
+    }),
     num('maps', 'maps it appears on', MOB_MAPS, { group: 'Links', absence: 'zero' }),
     num('drops', 'items it drops', MOB_DROPS, { group: 'Links', absence: 'zero' }),
     num('questKills', 'quests that ask you to kill it', MOB_QUEST_KILLS, { group: 'Links' }),
@@ -229,15 +231,15 @@ export const CONTENT_FIELDS: Record<ContentType, ContentField[]> = {
     ),
   ],
   item: [
-    text('name', 'name', 't.name', { column: 'name' }),
+    text('name', 'name', 't.name'),
     text('category', 'category', 't.category', { choices: true }),
     ...itemLike('item'),
   ],
   equip: equipFields(),
   weapon: [text('weaponType', 'weapon type', 't.equip_type', { choices: true }), ...equipFields()],
   map: [
-    text('name', 'name', "COALESCE(t.name, '')", { column: 'name' }),
-    text('area', 'area', 't.street_name', { column: 'street_name', choices: true }),
+    text('name', 'name', "COALESCE(t.name, '')"),
+    text('area', 'area', 't.street_name', { choices: true }),
     bool('named', 'has a name', "COALESCE(t.name, '') <> ''", 'has a name', 'has no name'),
     num(
       'mobs',
@@ -268,7 +270,7 @@ export const CONTENT_FIELDS: Record<ContentType, ContentField[]> = {
     ),
   ],
   npc: [
-    text('name', 'name', 't.name', { column: 'name' }),
+    text('name', 'name', 't.name'),
     bool(
       'placeholder',
       'placeholder',

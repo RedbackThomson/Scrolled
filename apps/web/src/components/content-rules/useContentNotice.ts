@@ -1,7 +1,12 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { EntityKind } from '@scrolled/game-db/db/types';
-import { CONTENT_FIELDS, LINK_LABELS, type HiddenKind } from '@scrolled/game-db/db/content';
+import {
+  CONTENT_FIELDS,
+  EDIT_FIELDS,
+  LINK_LABELS,
+  type HiddenKind,
+} from '@scrolled/game-db/db/content';
 import { getDbClient } from '@/db';
 
 const HIDDEN_KINDS: Partial<Record<EntityKind, HiddenKind>> = {
@@ -15,7 +20,7 @@ const HIDDEN_KINDS: Partial<Record<EntityKind, HiddenKind>> = {
 
 function fieldLabel(field: string): string {
   if (field in LINK_LABELS) return LINK_LABELS[field as keyof typeof LINK_LABELS];
-  for (const list of Object.values(CONTENT_FIELDS)) {
+  for (const list of [...Object.values(EDIT_FIELDS), ...Object.values(CONTENT_FIELDS)]) {
     const f = list.find((x) => x.id === field);
     if (f) return f.label;
   }

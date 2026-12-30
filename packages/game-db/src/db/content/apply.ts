@@ -1,12 +1,7 @@
 import type { Sqlite } from '../sqlite';
 import { compileMatchQuery } from './compile';
-import {
-  CONTENT_FIELDS,
-  CONTENT_TYPE_DEFS,
-  CONTENT_TYPES,
-  type ContentType,
-  type HiddenKind,
-} from './fields';
+import { EDITABLE_COLUMNS, findEditField, invalidReason } from './editFields';
+import { CONTENT_TYPE_DEFS, CONTENT_TYPES, type ContentType, type HiddenKind } from './fields';
 import {
   serializeRulesFile,
   type ContentRule,
@@ -24,13 +19,15 @@ import {
  * so a mob given a map stops matching "appears on no map".
  */
 
-export type CorrectionStatus = 'applied' | 'changed' | 'missing' | 'unchanged';
+export type CorrectionStatus = 'applied' | 'changed' | 'missing' | 'unchanged' | 'invalid';
 
 export interface CorrectionResult {
   id: string;
   status: CorrectionStatus;
   /** What the game files hold now, when it differs from what the author saw. */
   current?: string | number | null;
+  /** Why an invalid correction was skipped. */
+  reason?: string;
 }
 
 export interface ApplyReport {
@@ -43,8 +40,27 @@ interface LinkTable {
   fromCol: string;
   toCol: string;
   fromType: ContentType;
-  toTable: string[];
+  toTables: string[];
+  /** Columns that tell this link apart from others in the same table. */
+  fixed?: Record<string, string>;
+  amountCol?: string;
+  /** Position column a new row needs, numbered after the last one. */
+  idxCol?: string;
+  /** Every column, so a removed row comes back whole. */
+  columns: string[];
 }
+
+const QUEST_REQ_COLUMNS = ['quest_id', 'kind', 'target_id', 'amount'];
+const questReq = (kind: string, toTables: string[]): LinkTable => ({
+  table: 'quest_requirements',
+  fromCol: 'quest_id',
+  toCol: 'target_id',
+  fromType: 'quest',
+  toTables,
+  fixed: { kind },
+  amountCol: 'amount',
+  columns: QUEST_REQ_COLUMNS,
+});
 
 export const LINK_TABLES: Record<LinkKind, LinkTable> = {
   mobDrop: {
@@ -52,48 +68,51 @@ export const LINK_TABLES: Record<LinkKind, LinkTable> = {
     fromCol: 'mob_id',
     toCol: 'item_id',
     fromType: 'mob',
-    toTable: ['items', 'equips'],
+    toTables: ['items', 'equips'],
+    columns: ['mob_id', 'item_id'],
   },
   mobMap: {
     table: 'map_mobs',
     fromCol: 'mob_id',
     toCol: 'map_id',
     fromType: 'mob',
-    toTable: ['maps'],
+    toTables: ['maps'],
+    columns: ['map_id', 'mob_id', 'count'],
   },
   npcMap: {
     table: 'map_npcs',
     fromCol: 'npc_id',
     toCol: 'map_id',
     fromType: 'npc',
-    toTable: ['maps'],
+    toTables: ['maps'],
+    columns: ['map_id', 'npc_id', 'x', 'y'],
   },
+  questReward: {
+    table: 'quest_rewards',
+    fromCol: 'quest_id',
+    toCol: 'target_id',
+    fromType: 'quest',
+    toTables: ['items', 'equips'],
+    fixed: { kind: 'item' },
+    amountCol: 'amount',
+    idxCol: 'idx',
+    columns: ['quest_id', 'kind', 'idx', 'target_id', 'amount', 'prop', 'job', 'gender', 'period'],
+  },
+  questItem: questReq('item', ['items', 'equips']),
+  questMob: questReq('mob', ['mobs']),
+  questPre: questReq('questPre', ['quests']),
 };
 
-const LINK_TABLE_NAMES = new Set(Object.values(LINK_TABLES).map((l) => l.table));
-const LINK_COLUMNS: Record<string, string[]> = {
-  mob_drops: ['mob_id', 'item_id'],
-  map_mobs: ['map_id', 'mob_id', 'count'],
-  map_npcs: ['map_id', 'npc_id', 'x', 'y'],
+const LINK_BY_TABLE = new Map(Object.values(LINK_TABLES).map((l) => [l.table, l]));
+
+const TABLE_KIND: Record<string, HiddenKind> = {
+  items: 'item',
+  equips: 'equip',
+  maps: 'map',
+  mobs: 'mob',
+  quests: 'quest',
+  npcs: 'npc',
 };
-
-/** Every (table, column) a correction may write. Nothing else is touched. */
-function correctableColumn(
-  type: ContentType,
-  field: string,
-): { table: string; column: string } | null {
-  const f = CONTENT_FIELDS[type].find((x) => x.id === field);
-  if (!f?.column) return null;
-  return { table: CONTENT_TYPE_DEFS[type].table, column: f.column };
-}
-
-const ALLOWED_VALUE_COLUMNS = new Set(
-  CONTENT_TYPES.flatMap((t) =>
-    CONTENT_FIELDS[t]
-      .filter((f) => f.column)
-      .map((f) => `${CONTENT_TYPE_DEFS[t].table}.${f.column}`),
-  ),
-);
 
 export function revertCorrections(sql: Sqlite): void {
   for (const r of sql.selectObjects<{
@@ -102,25 +121,26 @@ export function revertCorrections(sql: Sqlite): void {
     column_name: string;
     value: string | number | null;
   }>('SELECT table_name, id, column_name, value FROM main.content_value_originals')) {
-    if (!ALLOWED_VALUE_COLUMNS.has(`${r.table_name}.${r.column_name}`)) continue;
+    if (!EDITABLE_COLUMNS.has(`${r.table_name}.${r.column_name}`)) continue;
     sql.exec(`UPDATE main.${r.table_name} SET ${r.column_name} = ? WHERE id = ?`, [r.value, r.id]);
   }
   for (const r of sql.selectObjects<{ table_name: string; op: string; row_json: string }>(
     'SELECT table_name, op, row_json FROM main.content_link_edits ORDER BY seq DESC',
   )) {
-    if (!LINK_TABLE_NAMES.has(r.table_name)) continue;
-    const cols = LINK_COLUMNS[r.table_name]!;
-    const row = JSON.parse(r.row_json) as Record<string, number | null>;
+    const lt = LINK_BY_TABLE.get(r.table_name);
+    if (!lt) continue;
+    const row = JSON.parse(r.row_json) as Record<string, string | number | null>;
     if (r.op === 'add') {
-      const keys = cols.filter((c) => c !== 'count' && c !== 'x' && c !== 'y');
+      const keys = [lt.fromCol, lt.toCol, ...Object.keys(lt.fixed ?? {})];
+      if (lt.idxCol) keys.push(lt.idxCol);
       sql.exec(
-        `DELETE FROM main.${r.table_name} WHERE ${keys.map((c) => `${c} = ?`).join(' AND ')}`,
+        `DELETE FROM main.${lt.table} WHERE ${keys.map((c) => `${c} = ?`).join(' AND ')}`,
         keys.map((c) => row[c] ?? null),
       );
     } else {
       sql.exec(
-        `INSERT OR IGNORE INTO main.${r.table_name} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
-        cols.map((c) => row[c] ?? null),
+        `INSERT OR IGNORE INTO main.${lt.table} (${lt.columns.join(', ')}) VALUES (${lt.columns.map(() => '?').join(', ')})`,
+        lt.columns.map((c) => row[c] ?? null),
       );
     }
   }
@@ -133,92 +153,117 @@ function exists(sql: Sqlite, table: string, id: number): boolean {
   return sql.selectValue(`SELECT 1 FROM main.${table} WHERE id = ?`, [id]) != null;
 }
 
+function markEdited(sql: Sqlite, kind: HiddenKind, id: number, field: string, note?: string) {
+  sql.exec(
+    `INSERT OR REPLACE INTO main.content_edits (kind, id, field, note) VALUES (?, ?, ?, ?)`,
+    [kind, id, field, note ?? null],
+  );
+}
+
 function applyValue(sql: Sqlite, c: ValueCorrection): CorrectionResult {
-  const target = correctableColumn(c.type, c.field);
-  if (!target) return { id: c.id, status: 'missing' };
-  const { table, column } = target;
+  const f = findEditField(c.type, c.field);
+  if (!f) return { id: c.id, status: 'missing' };
+  const reason = invalidReason(f, c.to);
+  if (reason) return { id: c.id, status: 'invalid', reason };
+  if (f.ref && c.to !== null && !exists(sql, CONTENT_TYPE_DEFS[f.ref].table, c.to as number)) {
+    return {
+      id: c.id,
+      status: 'invalid',
+      reason: `${f.label} points at something not in the dataset`,
+    };
+  }
   const def = CONTENT_TYPE_DEFS[c.type];
+  const { table } = def;
   const row = sql.selectObject<{ v: string | number | null }>(
-    `SELECT ${column} AS v FROM main.${table} t WHERE t.id = ?${def.base ? ` AND ${def.base}` : ''}`,
+    `SELECT ${f.column} AS v FROM main.${table} t WHERE t.id = ?${def.base ? ` AND ${def.base}` : ''}`,
     [c.entity.id],
   );
   if (!row) return { id: c.id, status: 'missing' };
   const current = row.v;
   sql.exec(
     `INSERT OR IGNORE INTO main.content_value_originals (table_name, id, column_name, value) VALUES (?, ?, ?, ?)`,
-    [table, c.entity.id, column, current],
+    [table, c.entity.id, f.column, current],
   );
-  sql.exec(`UPDATE main.${table} SET ${column} = ? WHERE id = ?`, [c.to, c.entity.id]);
-  sql.exec(
-    `INSERT OR REPLACE INTO main.content_edits (kind, id, field, note) VALUES (?, ?, ?, ?)`,
-    [def.hiddenKind, c.entity.id, c.field, c.note ?? null],
-  );
+  sql.exec(`UPDATE main.${table} SET ${f.column} = ? WHERE id = ?`, [c.to, c.entity.id]);
+  markEdited(sql, def.hiddenKind, c.entity.id, c.field, c.note);
   // Loose on purpose: the file may store 5 where SQLite holds '5'.
   const same = current == c.from;
   return same ? { id: c.id, status: 'applied' } : { id: c.id, status: 'changed', current };
 }
 
-function linkExists(sql: Sqlite, lt: LinkTable, from: number, to: number): boolean {
-  return (
-    sql.selectValue(`SELECT 1 FROM main.${lt.table} WHERE ${lt.fromCol} = ? AND ${lt.toCol} = ?`, [
-      from,
-      to,
-    ]) != null
+function linkWhere(lt: LinkTable, from: number, to: number) {
+  const fixed = Object.entries(lt.fixed ?? {});
+  return {
+    clause: [`${lt.fromCol} = ?`, `${lt.toCol} = ?`, ...fixed.map(([k]) => `${k} = ?`)].join(
+      ' AND ',
+    ),
+    params: [from, to, ...fixed.map(([, v]) => v)],
+  };
+}
+
+function removeRows(sql: Sqlite, lt: LinkTable, from: number, to: number) {
+  const w = linkWhere(lt, from, to);
+  for (const row of sql.selectObjects<Record<string, string | number | null>>(
+    `SELECT ${lt.columns.join(', ')} FROM main.${lt.table} WHERE ${w.clause}`,
+    w.params,
+  )) {
+    sql.exec('INSERT INTO main.content_link_edits (table_name, op, row_json) VALUES (?, ?, ?)', [
+      lt.table,
+      'remove',
+      JSON.stringify(row),
+    ]);
+  }
+  sql.exec(`DELETE FROM main.${lt.table} WHERE ${w.clause}`, w.params);
+}
+
+function addRow(sql: Sqlite, lt: LinkTable, from: number, to: number, amount?: number) {
+  const row: Record<string, string | number | null> = {
+    [lt.fromCol]: from,
+    [lt.toCol]: to,
+    ...lt.fixed,
+  };
+  if (lt.amountCol) row[lt.amountCol] = amount ?? null;
+  if (lt.idxCol) {
+    row[lt.idxCol] =
+      (sql.selectValue<number>(
+        `SELECT MAX(${lt.idxCol}) FROM main.${lt.table} WHERE ${lt.fromCol} = ?`,
+        [from],
+      ) ?? -1) + 1;
+  }
+  const cols = Object.keys(row);
+  sql.exec(
+    `INSERT INTO main.${lt.table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
+    cols.map((k) => row[k]!),
   );
+  sql.exec('INSERT INTO main.content_link_edits (table_name, op, row_json) VALUES (?, ?, ?)', [
+    lt.table,
+    'add',
+    JSON.stringify(row),
+  ]);
 }
 
 function applyLink(sql: Sqlite, c: LinkCorrection): CorrectionResult {
   const lt = LINK_TABLES[c.link];
   const fromTable = CONTENT_TYPE_DEFS[lt.fromType].table;
-  if (!exists(sql, fromTable, c.from.id) || !lt.toTable.some((t) => exists(sql, t, c.to.id))) {
-    return { id: c.id, status: 'missing' };
-  }
-  const present = linkExists(sql, lt, c.from.id, c.to.id);
-  const kind = CONTENT_TYPE_DEFS[lt.fromType].hiddenKind;
-  const field = c.link;
+  const toTable = lt.toTables.find((t) => exists(sql, t, c.to.id));
+  if (!exists(sql, fromTable, c.from.id) || !toTable) return { id: c.id, status: 'missing' };
+  const w = linkWhere(lt, c.from.id, c.to.id);
+  const amounts = sql
+    .selectObjects<{
+      a: number | null;
+    }>(`SELECT ${lt.amountCol ?? 'NULL'} AS a FROM main.${lt.table} WHERE ${w.clause}`, w.params)
+    .map((r) => r.a);
   if (c.op === 'add') {
-    if (present) return { id: c.id, status: 'unchanged' };
-    const row: Record<string, number | null> = { [lt.fromCol]: c.from.id, [lt.toCol]: c.to.id };
-    const cols = Object.keys(row);
-    sql.exec(
-      `INSERT INTO main.${lt.table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
-      cols.map((k) => row[k]!),
-    );
-    sql.exec('INSERT INTO main.content_link_edits (table_name, op, row_json) VALUES (?, ?, ?)', [
-      lt.table,
-      'add',
-      JSON.stringify(row),
-    ]);
+    const sameAmount = c.amount === undefined || amounts.some((a) => a === c.amount);
+    if (amounts.length && sameAmount) return { id: c.id, status: 'unchanged' };
+    if (amounts.length) removeRows(sql, lt, c.from.id, c.to.id);
+    addRow(sql, lt, c.from.id, c.to.id, c.amount);
   } else {
-    if (!present) return { id: c.id, status: 'unchanged' };
-    const cols = LINK_COLUMNS[lt.table]!;
-    const rows = sql.selectObjects<Record<string, number | null>>(
-      `SELECT ${cols.join(', ')} FROM main.${lt.table} WHERE ${lt.fromCol} = ? AND ${lt.toCol} = ?`,
-      [c.from.id, c.to.id],
-    );
-    for (const row of rows) {
-      sql.exec('INSERT INTO main.content_link_edits (table_name, op, row_json) VALUES (?, ?, ?)', [
-        lt.table,
-        'remove',
-        JSON.stringify(row),
-      ]);
-    }
-    sql.exec(`DELETE FROM main.${lt.table} WHERE ${lt.fromCol} = ? AND ${lt.toCol} = ?`, [
-      c.from.id,
-      c.to.id,
-    ]);
+    if (!amounts.length) return { id: c.id, status: 'unchanged' };
+    removeRows(sql, lt, c.from.id, c.to.id);
   }
-  const toTable = lt.toTable.find((t) => exists(sql, t, c.to.id))!;
-  const toKind: HiddenKind = toTable === 'items' ? 'item' : toTable === 'equips' ? 'equip' : 'map';
-  for (const [k, id] of [
-    [kind, c.from.id],
-    [toKind, c.to.id],
-  ] as const) {
-    sql.exec(
-      `INSERT OR REPLACE INTO main.content_edits (kind, id, field, note) VALUES (?, ?, ?, ?)`,
-      [k, id, field, c.note ?? null],
-    );
-  }
+  markEdited(sql, CONTENT_TYPE_DEFS[lt.fromType].hiddenKind, c.from.id, c.link, c.note);
+  markEdited(sql, TABLE_KIND[toTable]!, c.to.id, c.link, c.note);
   return { id: c.id, status: 'applied' };
 }
 

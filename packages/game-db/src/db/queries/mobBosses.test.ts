@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Sqlite } from '../sqlite';
 import { bossLikeMobIds } from './mobBosses';
 import { getMob, listMobs } from './mobs';
+import { applyRulesFile, emptyRulesFile, type Correction } from '../content';
 
 let sql: Sqlite;
 
@@ -61,5 +62,30 @@ describe('acts as boss', () => {
       }).rows.map((m) => m.id);
     expect(ids(1)).toEqual([2]);
     expect(ids(0)).toEqual([1, 9]);
+  });
+
+  it('lets an author’s correction of the flag beat the rule, either way', () => {
+    seed([
+      [1, 1, 100000000, 3, 0, 1], // the rule calls it ordinary
+      [2, 1, 100000000, 2, 0, 1], // the rule calls it a boss
+      [9, 0, 100000000, 4, 0, 1],
+    ]);
+    const fix = (id: number, from: number, to: number): Correction => ({
+      id: `c${id}`,
+      kind: 'value',
+      type: 'mob',
+      entity: { id, name: `Mob ${id}` },
+      field: 'boss',
+      from,
+      to,
+    });
+    applyRulesFile(sql, {
+      ...emptyRulesFile(),
+      corrections: [fix(1, 1, 1), fix(2, 1, 0), fix(9, 0, 1)],
+    });
+    expect([...bossLikeMobIds(sql)].sort()).toEqual([1, 9]);
+    expect(getMob(sql, 2)).toMatchObject({ isBoss: false, actsAsBoss: false });
+    applyRulesFile(sql, null);
+    expect([...bossLikeMobIds(sql)].sort()).toEqual([2]);
   });
 });
