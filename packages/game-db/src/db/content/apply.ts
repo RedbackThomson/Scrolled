@@ -136,7 +136,7 @@ export function revertCorrections(sql: Sqlite): void {
       const keys = [lt.fromCol, lt.toCol, ...Object.keys(lt.fixed ?? {})];
       if (lt.idxCol) keys.push(lt.idxCol);
       sql.exec(
-        `DELETE FROM main.${lt.table} WHERE ${keys.map((c) => `${c} = ?`).join(' AND ')}`,
+        `DELETE FROM main.${lt.table} WHERE ${keys.map((c) => `${c} IS ?`).join(' AND ')}`,
         keys.map((c) => row[c] ?? null),
       );
     } else {
@@ -187,10 +187,53 @@ function applyValue(sql: Sqlite, c: ValueCorrection): CorrectionResult {
     [table, c.entity.id, f.column, current],
   );
   sql.exec(`UPDATE main.${table} SET ${f.column} = ? WHERE id = ?`, [c.to, c.entity.id]);
+  if (c.type === 'quest' && c.field in SCALAR_REWARDS) {
+    mirrorQuestReward(sql, c.entity.id, SCALAR_REWARDS[c.field]!, c.to as number | null);
+  }
   markEdited(sql, def.hiddenKind, c.entity.id, c.field, c.note);
   // Loose on purpose: the file may store 5 where SQLite holds '5'.
   const same = current == c.from;
   return same ? { id: c.id, status: 'applied' } : { id: c.id, status: 'changed', current };
+}
+
+/** Quest fields the quest's own reward rows also hold, keyed by field id. */
+const SCALAR_REWARDS: Record<string, string> = { exp: 'exp', meso: 'meso', fame: 'fame' };
+
+/**
+ * Quest pages read EXP, mesos and fame from the reward rows while lists read
+ * the quest's columns, so a correction rewrites the row too. Old rows are kept
+ * as link edits, so reverting puts them back.
+ */
+function mirrorQuestReward(sql: Sqlite, questId: number, kind: string, value: number | null) {
+  const lt = LINK_TABLES.questReward;
+  const rows = sql.selectObjects<Record<string, string | number | null>>(
+    `SELECT ${lt.columns.join(', ')} FROM main.quest_rewards WHERE quest_id = ? AND kind = ?`,
+    [questId, kind],
+  );
+  for (const row of rows) {
+    sql.exec('INSERT INTO main.content_link_edits (table_name, op, row_json) VALUES (?, ?, ?)', [
+      'quest_rewards',
+      'remove',
+      JSON.stringify(row),
+    ]);
+  }
+  sql.exec('DELETE FROM main.quest_rewards WHERE quest_id = ? AND kind = ?', [questId, kind]);
+  if (value == null) return;
+  const idx =
+    rows[0]?.idx ??
+    (sql.selectValue<number>('SELECT MAX(idx) FROM main.quest_rewards WHERE quest_id = ?', [
+      questId,
+    ]) ?? -1) + 1;
+  const row = { quest_id: questId, kind, idx, target_id: null, amount: value };
+  sql.exec(
+    'INSERT INTO main.quest_rewards (quest_id, kind, idx, target_id, amount) VALUES (?, ?, ?, ?, ?)',
+    [questId, kind, idx, null, value],
+  );
+  sql.exec('INSERT INTO main.content_link_edits (table_name, op, row_json) VALUES (?, ?, ?)', [
+    'quest_rewards',
+    'add',
+    JSON.stringify(row),
+  ]);
 }
 
 function linkWhere(lt: LinkTable, from: number, to: number) {

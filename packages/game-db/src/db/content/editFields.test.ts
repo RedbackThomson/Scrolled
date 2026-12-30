@@ -136,6 +136,27 @@ describe('editable fields', () => {
     });
   });
 
+  it('keeps a quest’s reward rows in step with its corrected EXP and fame', () => {
+    const rewards = () =>
+      sql.selectObjects(
+        `SELECT kind, amount FROM quest_rewards WHERE quest_id = 10 AND kind IN ('exp', 'fame') ORDER BY kind`,
+      );
+    applyRulesFile(
+      sql,
+      file([value('quest', 10, 'exp', 100, 2500), value('quest', 10, 'fame', null, 3)]),
+    );
+    expect(one('SELECT reward_exp FROM quests WHERE id = 10')).toEqual({ reward_exp: 2500 });
+    expect(rewards()).toEqual([
+      { kind: 'exp', amount: 2500 },
+      { kind: 'fame', amount: 3 },
+    ]);
+    applyRulesFile(sql, file([value('quest', 10, 'exp', 100, null)]));
+    expect(rewards()).toEqual([]);
+    applyRulesFile(sql, null);
+    expect(rewards()).toEqual([{ kind: 'exp', amount: 100 }]);
+    expect(one('SELECT reward_exp FROM quests WHERE id = 10')).toEqual({ reward_exp: 100 });
+  });
+
   it('adds, re-counts and removes quest links, and puts them back', () => {
     const count = (q: string) => Number(sql.selectValue(q));
     applyRulesFile(
