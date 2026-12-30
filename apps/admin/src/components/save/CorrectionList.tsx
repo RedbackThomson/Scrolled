@@ -5,7 +5,7 @@ import { acceptCurrent, removeCorrection } from '@/lib/edits';
 import { correctionText, formatValue } from '@/lib/corrections';
 import { useDraft } from '@/stores/draft';
 import { useUi } from '@/stores/ui';
-import { PasteDropsDialog } from '@/components/save/PasteDropsDialog';
+import { PasteRowsDialog } from '@/components/save/PasteRowsDialog';
 
 export function CorrectionList() {
   const corrections = useDraft((s) => s.file.corrections);
@@ -126,7 +126,7 @@ export function CorrectionList() {
           </ListCard>
         );
       })}
-      <PasteDropsDialog open={pasting} onClose={() => setPasting(false)} />
+      <PasteRowsDialog open={pasting} onClose={() => setPasting(false)} />
     </section>
   );
 }

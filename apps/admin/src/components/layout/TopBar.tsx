@@ -1,5 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
-import { FileText, ListFilter, Moon, Redo2, Save, Search, Sun, Undo2 } from 'lucide-react';
+import {
+  FileText,
+  ListFilter,
+  Moon,
+  Redo2,
+  Save,
+  Search,
+  Sun,
+  Undo2,
+  Sparkles,
+} from 'lucide-react';
 import { Chip, IconButton, Logo, Segmented, useTheme } from '@scrolled/design';
 import { getAdmin } from '@/lib/client';
 import { loadDatasetName } from '@/lib/datasetLabel';
@@ -29,7 +39,18 @@ export function TopBar() {
         onChange={(v) => setUi({ tab: v as Tab })}
         options={[
           { value: 'browse', label: 'Browse', icon: Search },
-          { value: 'rules', label: rulesOn ? `Rules · ${rulesOn} on` : 'Rules', icon: ListFilter },
+          {
+            value: 'rules',
+            label: 'Rules',
+            icon: ListFilter,
+            badge: rulesOn ? `${rulesOn} on` : undefined,
+          },
+          {
+            value: 'sources',
+            label: 'Sources',
+            icon: Sparkles,
+            badge: file.sources?.length || undefined,
+          },
           { value: 'save', label: 'Save', icon: Save, badge: changes || undefined },
         ]}
       />

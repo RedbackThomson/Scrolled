@@ -28,7 +28,7 @@ const ADD_LABEL: Record<ContentType, string> = {
 };
 
 /** The entry types on each end of a link. */
-export const LINK_ENDS: Record<LinkKind, { from: ContentType[]; to: ContentType[] }> = {
+const LINK_ENDS: Record<LinkKind, { from: ContentType[]; to: ContentType[] }> = {
   mobDrop: { from: ['mob'], to: ['item', 'equip'] },
   mobMap: { from: ['mob'], to: ['map'] },
   npcMap: { from: ['npc'], to: ['map'] },
@@ -52,6 +52,13 @@ export function LinkSection({
   const change = useDraft((s) => s.change);
   const ui = useUi();
   const [amountEdit, setAmountEdit] = useState<{ id: number; value: number | null | undefined }>();
+  const [showAll, setShowAll] = useState(false);
+  // Rows the author added stay in view so their revert buttons are easy to find.
+  const SHORT = 8;
+  const shown =
+    showAll || sec.rows.length <= SHORT + 2
+      ? sec.rows
+      : sec.rows.filter((r, i) => i < SHORT || r.origin);
   const self = { id: entry.id, name: entry.name };
   const { link, side, refField } = sec;
   const editable = !!(link && side) || !!refField;
@@ -144,7 +151,7 @@ export function LinkSection({
   return (
     <section className="flex flex-col gap-1">
       <SectionHeader title={sec.label} count={sec.rows.length} size="panel" level={3} />
-      {sec.rows.slice(0, editable ? undefined : 8).map((row) => {
+      {shown.map((row) => {
         const added = link ? linkFix(row.id, 'add') : refField ? refFix(row.id) : undefined;
         const editingAmount = amountEdit?.id === row.id;
         return (
@@ -226,10 +233,12 @@ export function LinkSection({
           </div>
         );
       })}
-      {!editable && sec.rows.length > 8 && (
-        <span className="text-muted-foreground text-xs">
-          and {(sec.rows.length - 8).toLocaleString()} more
-        </span>
+      {shown.length < sec.rows.length && (
+        <div>
+          <Button variant="link" size="inline" onClick={() => setShowAll(true)}>
+            Show all {sec.rows.length.toLocaleString()}
+          </Button>
+        </div>
       )}
       {removed.map((r) => (
         <div key={r.id} className="flex min-h-8 items-center gap-2 text-[13px] opacity-75">

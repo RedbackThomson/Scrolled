@@ -26,13 +26,24 @@ import { useDraft } from '@/stores/draft';
 import { useUi } from '@/stores/ui';
 import { FieldRow, type FieldEdit } from '@/components/entry/FieldRow';
 import { LinkSection } from '@/components/entry/LinkSection';
+import { ShopSection } from '@/components/entry/ShopSection';
+import { SourceMembership } from '@/components/entry/SourceMembership';
 import type { LinkPickerState } from '@/components/browse/useLinkPicker';
+
+/** Links that say where an item comes from, shown together with shops and named sources. */
+const SOURCE_KEYS = new Set(['droppedBy', 'rewardedBy']);
 
 async function loadEntry(type: ContentType, id: number): Promise<EntryDetail | null> {
   const found = await getAdmin().entry(type, id);
-  // Links name equips and weapons alike as equips.
-  if (!found && type === 'equip') return getAdmin().entry('weapon', id);
-  return found;
+  if (found) return found;
+  // Links name equips and weapons alike as equips, and shops and sources don't know the kind.
+  const others: ContentType[] =
+    type === 'equip' ? ['weapon'] : type === 'item' ? ['equip', 'weapon'] : [];
+  for (const t of others) {
+    const hit = await getAdmin().entry(t, id);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 function factValue(kind: string, v: string | number | null): string {
@@ -119,6 +130,7 @@ export function EntryPanel({
   };
   const go = (t: ContentType, oid: number) => ui.openEntry(t, oid);
 
+  const isItem = e.type === 'item' || e.type === 'equip' || e.type === 'weapon';
   const groups = EDIT_GROUP_ORDER.map((g) => ({
     group: g,
     fields: e.fields.filter((f) => f.group === g),
@@ -201,9 +213,24 @@ export function EntryPanel({
         </section>
       ))}
 
-      {e.links.map((sec) => (
-        <LinkSection key={sec.key} entry={e} sec={sec} picker={picker} />
-      ))}
+      {isItem && (
+        <div className="border-muted flex flex-col gap-3 rounded-2xl border-2 p-3">
+          <h3 className="font-display text-base font-bold">Where it comes from</h3>
+          {e.links
+            .filter((sec) => SOURCE_KEYS.has(sec.key))
+            .map((sec) => (
+              <LinkSection key={sec.key} entry={e} sec={sec} picker={picker} />
+            ))}
+          <ShopSection entry={e} picker={picker} />
+          <SourceMembership entry={e} />
+        </div>
+      )}
+      {e.links
+        .filter((sec) => !isItem || !SOURCE_KEYS.has(sec.key))
+        .map((sec) => (
+          <LinkSection key={sec.key} entry={e} sec={sec} picker={picker} />
+        ))}
+      {e.type === 'npc' && <ShopSection entry={e} picker={picker} />}
 
       {e.facts.length > 0 && (
         <section className="flex flex-col">

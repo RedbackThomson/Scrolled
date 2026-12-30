@@ -133,9 +133,32 @@ describe('content workbench', () => {
   });
 
   it('checks pasted drops before anything is added', () => {
-    const rows = wb.resolvePairs(
+    const rows = wb.resolveRows(
+      'drops',
       "Snail\tOld Fox's Tail\n502, 4031\nNobody\tOld Fox's Tail\nSnail\tNothing Like It\n\njunk",
     );
-    expect(rows.map((r) => r.status)).toEqual(['ready', 'ready', 'noMob', 'noItem', 'unreadable']);
+    expect(rows.map((r) => r.status)).toEqual([
+      'ready',
+      'ready',
+      'notFound',
+      'notFound',
+      'unreadable',
+    ]);
+    expect(rows[2]!.problem).toMatch(/No mob named “Nobody”/);
+  });
+
+  it('reads pasted shop and source rows with prices and chances', () => {
+    const shop = wb.resolveRows(
+      'shop',
+      "1\tOld Fox's Tail\t1,200 mesos\n1\tOld Fox's Tail\t3 x Old Fox's Tail\n1\tOld Fox's Tail\tcheap",
+    );
+    expect(shop.map((r) => r.status)).toEqual(['ready', 'ready', 'notFound']);
+    expect(shop[0]!.price).toEqual({ mesos: 1200 });
+    expect(shop[1]!.price).toMatchObject({ amount: 3, item: { id: 4031 } });
+    const src = wb.resolveRows('source', "Old Fox's Tail\t2.5%\nOld Fox's Tail\t300");
+    expect(src.map((r) => [r.status, r.chance])).toEqual([
+      ['ready', 2.5],
+      ['notFound', undefined],
+    ]);
   });
 });

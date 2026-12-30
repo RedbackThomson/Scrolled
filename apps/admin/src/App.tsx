@@ -7,6 +7,7 @@ import { useDraft } from '@/stores/draft';
 import { useUi } from '@/stores/ui';
 import { TopBar } from '@/components/layout/TopBar';
 import { StartView } from '@/components/start/StartView';
+import { SourcesView } from '@/components/sources/SourcesView';
 import { BrowseView } from '@/components/browse/BrowseView';
 import { RulesView } from '@/components/rules/RulesView';
 import { SaveView } from '@/components/save/SaveView';
@@ -94,6 +95,7 @@ export function App() {
       <main className="flex min-h-0 flex-1">
         {tab === 'browse' && <BrowseView />}
         {tab === 'rules' && <RulesView />}
+        {tab === 'sources' && <SourcesView />}
         {tab === 'save' && <SaveView />}
       </main>
       {toast && (

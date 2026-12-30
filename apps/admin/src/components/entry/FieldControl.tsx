@@ -19,6 +19,7 @@ import {
   type Value,
 } from '@/lib/fieldDisplay';
 import { useApplied } from '@/lib/useApplied';
+import { EntitySearch } from '@/components/entry/EntitySearch';
 
 export interface FieldControlProps {
   type: ContentType;
@@ -191,35 +192,20 @@ function ChoiceControl({ type, field, value, onChange }: Omit<FieldControlProps,
 }
 
 function RefControl({ field, value, display, onChange }: Omit<FieldControlProps, 'type'>) {
-  const [q, setQ] = useState('');
-  const [names, setNames] = useState(
-    () => new Map(value != null && display ? [[String(value), display]] : []),
-  );
-  const to = field.ref!;
-  const results = useQuery({
-    queryKey: ['refSearch', to, q],
-    queryFn: () => getAdmin().search(to, q.trim(), 12),
-    enabled: q.trim().length > 0,
-    placeholderData: (prev) => prev,
-  });
-  const options = q.trim()
-    ? (results.data ?? []).map((r) => ({ value: String(r.id), label: r.name, hint: String(r.id) }))
-    : [];
+  const [name, setName] = useState(display ?? '');
   return (
-    <ChoiceList
+    <EntitySearch
       label={cap(field.label)}
-      options={options}
-      value={value == null ? [] : [String(value)]}
+      types={[field.ref!]}
+      value={
+        value == null
+          ? null
+          : { id: Number(value), name: name || `${CONTENT_TYPE_DEFS[field.ref!].one} ${value}` }
+      }
       onChange={(next) => {
-        const id = next[0];
-        const hit = options.find((o) => o.value === id);
-        if (hit) setNames((m) => new Map(m).set(hit.value, hit.label));
-        onChange(id === undefined ? null : Number(id));
+        setName(next?.name ?? '');
+        onChange(next ? next.id : null);
       }}
-      query={q}
-      onQueryChange={setQ}
-      labelFor={(v) => names.get(v) ?? `${CONTENT_TYPE_DEFS[to].one} ${v}`}
-      placeholder={`Search ${CONTENT_TYPE_DEFS[to].many}`}
     />
   );
 }

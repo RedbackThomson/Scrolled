@@ -12,6 +12,7 @@ import {
   type BrowseQuery,
   type ContentRule,
   type ContentType,
+  type PasteKind,
   type RulesFile,
 } from '@scrolled/game-db/db/content';
 
@@ -161,9 +162,9 @@ export function createAdminApi(sql: Sqlite) {
       );
     },
 
-    async resolvePairs(text: string) {
+    async resolveRows(kind: PasteKind, text: string) {
       await ensureOpen();
-      return wb.resolvePairs(text);
+      return wb.resolveRows(kind, text);
     },
 
     /** Validate a rules file in the worker so a hostile file never touches the UI thread. */

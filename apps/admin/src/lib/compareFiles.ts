@@ -3,9 +3,13 @@ import {
   type ContentRule,
   type Correction,
   type EntryChoice,
+  type NamedSource,
   type RulesFile,
+  type ShopItem,
 } from '@scrolled/game-db/db/content';
 import { correctionKey, correctionText } from '@/lib/corrections';
+import { priceText } from '@/lib/price';
+import { plural } from '@/lib/text';
 
 export interface CompareItem {
   key: string;
@@ -118,6 +122,50 @@ export function compareFiles(mine: RulesFile, theirs: RulesFile): Comparison {
         return own
           ? { ...f, corrections: f.corrections.map((c) => (c === own ? next : c)) }
           : { ...f, corrections: [...f.corrections, next] };
+      },
+    });
+  }
+  const shopKey = (x: ShopItem) => `${x.npc.id}:${x.item.id}`;
+  const myShops = new Map((mine.shops ?? []).map((x) => [shopKey(x), x]));
+  for (const t of theirs.shops ?? []) {
+    const m = myShops.get(shopKey(t));
+    if (m && priceText(m.price) === priceText(t.price)) continue;
+    items.push({
+      key: `shop:${shopKey(t)}`,
+      label: `${t.npc.name} sells ${t.item.name}`,
+      mine: m ? priceText(m.price) : 'Not in your file',
+      theirs: priceText(t.price),
+      noteConflict: conflict(m?.note, t.note),
+      apply: (f, theirNote) => {
+        const own = (f.shops ?? []).find((x) => shopKey(x) === shopKey(t));
+        const next = { ...withNote(t, own, theirNote), id: own?.id ?? t.id };
+        const shops = f.shops ?? [];
+        return { ...f, shops: own ? shops.map((x) => (x === own ? next : x)) : [...shops, next] };
+      },
+    });
+  }
+
+  // Sources match by name: two authors naming the same event mean the same place.
+  const nameKey = (x: NamedSource) => x.name.trim().toLowerCase();
+  const mySources = new Map((mine.sources ?? []).map((x) => [nameKey(x), x]));
+  for (const t of theirs.sources ?? []) {
+    const m = mySources.get(nameKey(t));
+    const body = ({ id: _id, note: _note, ...x }: NamedSource) => JSON.stringify(x);
+    if (m && body(m) === body(t)) continue;
+    items.push({
+      key: `source:${nameKey(t)}`,
+      label: `Source “${t.name}”`,
+      mine: m ? plural(m.items.length, 'item') : 'Not in your file',
+      theirs: plural(t.items.length, 'item'),
+      noteConflict: conflict(m?.note, t.note),
+      apply: (f, theirNote) => {
+        const own = (f.sources ?? []).find((x) => nameKey(x) === nameKey(t));
+        const next = { ...withNote(t, own, theirNote), id: own?.id ?? t.id };
+        const sources = f.sources ?? [];
+        return {
+          ...f,
+          sources: own ? sources.map((x) => (x === own ? next : x)) : [...sources, next],
+        };
       },
     });
   }

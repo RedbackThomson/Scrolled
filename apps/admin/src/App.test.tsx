@@ -37,6 +37,13 @@ async function makeApi({
   sql.exec(`INSERT INTO maps (id, name, source_path) VALUES (100, 'Field', 's')`);
   sql.exec(`INSERT INTO map_mobs (map_id, mob_id, count) VALUES (100, 500, 4)`);
   sql.exec(`INSERT INTO quests (id, name, source_path) VALUES (10, 'First Steps', 's')`);
+  sql.exec(
+    `INSERT INTO npcs (id, name, source_path, placeholder_name) VALUES (1, 'Shopkeeper', 's', 0)`,
+  );
+  sql.exec(`INSERT INTO items (id, name, source_path, string_path, cash, trade_block,
+    account_sharable, only_one, quest_item, time_limited, expire_on_logout, pickup_block,
+    not_sale, drop_block, trade_available)
+    VALUES (4000000, 'Snail Shell', 's', 's', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)`);
   return next;
 }
 
@@ -49,6 +56,12 @@ function renderApp() {
       <App />
     </QueryClientProvider>,
   );
+}
+
+async function openEntry(name: string) {
+  fireEvent.click(await screen.findByRole('button', { name: `Open ${name}` }));
+  const heading = await screen.findByRole('heading', { name });
+  return heading.closest('aside')!;
 }
 
 async function openMob(name: string) {
@@ -208,6 +221,49 @@ describe('admin app', () => {
     expect(useDraft.getState().past).toHaveLength(1);
     act(() => useDraft.getState().undo());
     expect(useDraft.getState().file.corrections).toEqual([]);
+  });
+
+  it('adds an item to an NPC’s shop and prices it', async () => {
+    renderApp();
+    act(() => useUi.getState().setType('npc'));
+    const panel = await openEntry('Shopkeeper');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Add an item' }));
+    fireEvent.change(await screen.findByPlaceholderText(/Search items/), {
+      target: { value: 'Shell' },
+    });
+    fireEvent.click(await screen.findByRole('option', { name: /Snail Shell/ }));
+    fireEvent.change(await within(panel).findByRole('textbox', { name: 'Price in mesos' }), {
+      target: { value: '1,200' },
+    });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(useDraft.getState().file.shops).toMatchObject([
+        { npc: { id: 1 }, item: { id: 4000000 }, price: { mesos: 1200 } },
+      ]),
+    );
+    expect(await within(panel).findByText('1,200 mesos')).toBeInTheDocument();
+    act(() => useUi.getState().setType('mob'));
+  });
+
+  it('names a source and pastes the items it gives', async () => {
+    renderApp();
+    fireEvent.click(await screen.findByRole('button', { name: /^Sources/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'New source' }));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Source name' }), {
+      target: { value: 'Holiday box' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Paste items' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Pasted table' }), {
+      target: { value: 'Snail Shell\t2.5%\nNo Such Thing' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Check' }));
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Add 1 item' }));
+    await waitFor(() =>
+      expect(useDraft.getState().file.sources).toMatchObject([
+        { name: 'Holiday box', items: [{ item: { id: 4000000 }, chance: 2.5 }] },
+      ]),
+    );
   });
 
   it('exports a rules file and opens it again', async () => {

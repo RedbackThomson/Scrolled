@@ -1,4 +1,7 @@
 import type {
+  NamedSource,
+  Price,
+  ShopItem,
   ContentRule,
   ContentType,
   Correction,
@@ -184,4 +187,69 @@ export function acceptCurrent(
       c.id === id && c.kind === 'value' ? { ...c, from: current } : c,
     ),
   };
+}
+
+type Ref = { id: number; name: string };
+
+/** Adds or updates the shop row for an NPC and item; one row per pair. */
+export function setShop(
+  file: RulesFile,
+  npc: Ref,
+  item: Ref,
+  price: Price | undefined,
+  note?: string,
+): RulesFile {
+  const shops = file.shops ?? [];
+  const prev = shops.find((s) => s.npc.id === npc.id && s.item.id === item.id);
+  const row: ShopItem = {
+    id: prev?.id ?? newId('s'),
+    npc,
+    item,
+    ...(price ? { price } : {}),
+    ...((note ?? prev?.note) ? { note: note ?? prev?.note } : {}),
+  };
+  return {
+    ...file,
+    shops: prev ? shops.map((s) => (s === prev ? row : s)) : [...shops, row],
+  };
+}
+
+export function removeShop(file: RulesFile, id: string): RulesFile {
+  return { ...file, shops: (file.shops ?? []).filter((s) => s.id !== id) };
+}
+
+export function saveSource(file: RulesFile, source: NamedSource): RulesFile {
+  const sources = file.sources ?? [];
+  const exists = sources.some((s) => s.id === source.id);
+  return {
+    ...file,
+    sources: exists ? sources.map((s) => (s.id === source.id ? source : s)) : [...sources, source],
+  };
+}
+
+export function removeSource(file: RulesFile, id: string): RulesFile {
+  return { ...file, sources: (file.sources ?? []).filter((s) => s.id !== id) };
+}
+
+/** Puts items in a source; items already in it keep their own chance. */
+export function addSourceItems(
+  file: RulesFile,
+  sourceId: string,
+  items: { item: Ref; chance?: number }[],
+): RulesFile {
+  const src = (file.sources ?? []).find((s) => s.id === sourceId);
+  if (!src) return file;
+  const have = new Set(src.items.map((i) => i.item.id));
+  const added = items.filter((i) => !have.has(i.item.id));
+  return saveSource(file, { ...src, items: [...src.items, ...added] });
+}
+
+export function removeSourceItem(file: RulesFile, sourceId: string, itemId: number): RulesFile {
+  const src = (file.sources ?? []).find((s) => s.id === sourceId);
+  if (!src) return file;
+  return saveSource(file, { ...src, items: src.items.filter((i) => i.item.id !== itemId) });
+}
+
+export function newSource(name: string): NamedSource {
+  return { id: newId('n'), name, items: [] };
 }

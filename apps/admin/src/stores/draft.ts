@@ -134,6 +134,11 @@ export function changeCount(saved: RulesFile, file: RulesFile): number {
   const ca = new Map(saved.corrections.map((c) => [c.id, JSON.stringify(c)]));
   const cb = new Map(file.corrections.map((c) => [c.id, JSON.stringify(c)]));
   for (const k of new Set([...ca.keys(), ...cb.keys()])) if (ca.get(k) !== cb.get(k)) n++;
+  for (const list of ['shops', 'sources'] as const) {
+    const la = new Map((saved[list] ?? []).map((x) => [x.id, JSON.stringify(x)]));
+    const lb = new Map((file[list] ?? []).map((x) => [x.id, JSON.stringify(x)]));
+    for (const k of new Set([...la.keys(), ...lb.keys()])) if (la.get(k) !== lb.get(k)) n++;
+  }
   if (saved.name !== file.name || saved.owner !== file.owner || saved.notes !== file.notes) n++;
   return n;
 }

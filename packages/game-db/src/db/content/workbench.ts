@@ -23,7 +23,14 @@ import {
   type HiddenKind,
 } from './fields';
 import { EDIT_FIELDS, type EditField } from './editFields';
-import type { Condition, ConditionGroup, ContentRule, LinkKind, RulesFile } from './rulesFile';
+import type {
+  Condition,
+  ConditionGroup,
+  ContentRule,
+  LinkKind,
+  Price,
+  RulesFile,
+} from './rulesFile';
 
 /**
  * The admin app's view of a dataset under a draft rules file. It uses the same
@@ -176,15 +183,37 @@ export interface EntryDetail {
   hiddenNeeds: LinkRow[];
 }
 
+export type PasteKind = 'drops' | 'shop' | 'source';
+
 export interface PasteRow {
   line: number;
-  mobText: string;
-  itemText: string;
-  mob?: LinkRow;
-  item?: LinkRow;
-  status: 'ready' | 'already' | 'noMob' | 'noItem' | 'unreadable';
-  close?: string[];
+  /** The entries the row names, in column order: mob and item, NPC and item, or item. */
+  hits: LinkRow[];
+  price?: Price;
+  /** Percent, for a source's items. */
+  chance?: number;
+  status: 'ready' | 'already' | 'notFound' | 'unreadable';
+  /** What's wrong with a row that isn't ready, with close names when there are some. */
+  problem?: string;
 }
+
+const PASTE_COLUMNS: Record<PasteKind, { label: string; types: ContentType[] }[]> = {
+  drops: [
+    { label: 'mob', types: ['mob'] },
+    { label: 'item', types: ['item', 'equip', 'weapon'] },
+  ],
+  shop: [
+    { label: 'NPC', types: ['npc'] },
+    { label: 'item', types: ['item', 'equip', 'weapon'] },
+  ],
+  source: [{ label: 'item', types: ['item', 'equip', 'weapon'] }],
+};
+
+const NEEDS: Record<PasteKind, string> = {
+  drops: 'Needs two columns: mob, then item.',
+  shop: 'Needs an NPC and an item, then a price if there is one.',
+  source: 'Needs an item, then a chance if there is one.',
+};
 
 export class ContentWorkbench {
   private correctionsKey = '';
@@ -931,40 +960,79 @@ export class ContentWorkbench {
       .map((s) => ({ questId: s.qid, questName: s.qname, mobId: s.mid, mobName: s.mname }));
   }
 
-  /** Read a pasted table of mob and item pairs and check each row. */
-  resolvePairs(text: string): PasteRow[] {
+  /** Read a pasted table and check each row before anything is added. */
+  resolveRows(kind: PasteKind, text: string): PasteRow[] {
+    const cols = PASTE_COLUMNS[kind];
     const out: PasteRow[] = [];
     const lines = text.split(/\r?\n/);
     for (let i = 0; i < lines.length && out.length < 2000; i++) {
       const line = lines[i]!.trim();
       if (!line) continue;
+      // Spreadsheets paste tabs; only without them do commas split, so "1,200" survives.
       const parts = line
-        .split(/\t|,(?=(?:[^"]*"[^"]*")*[^"]*$)|\s{2,}/)
-        .map((p) => p.trim().replace(/^"|"$/g, ''));
-      const [mobText = '', itemText = ''] = parts.filter(Boolean);
-      const row: PasteRow = { line: i + 1, mobText, itemText, status: 'unreadable' };
+        .split(line.includes('\t') ? /\t/ : /,(?=(?:[^"]*"[^"]*")*[^"]*$)|\s{2,}/)
+        .map((p) => p.trim().replace(/^"|"$/g, ''))
+        .filter(Boolean);
+      const row: PasteRow = { line: i + 1, hits: [], status: 'unreadable', problem: NEEDS[kind] };
       out.push(row);
-      if (!mobText || !itemText) continue;
-      const mob = this.resolve(['mob'], mobText);
-      const item = this.resolve(['item', 'equip', 'weapon'], itemText);
-      row.mob = mob.hit;
-      row.item = item.hit;
-      if (!mob.hit) {
-        row.status = 'noMob';
-        row.close = mob.close;
-      } else if (!item.hit) {
-        row.status = 'noItem';
-        row.close = item.close;
-      } else {
+      if (parts.length < cols.length) continue;
+      let missing: string | undefined;
+      for (const [c, col] of cols.entries()) {
+        const found = this.resolve(col.types, parts[c]!);
+        if (found.hit) row.hits.push(found.hit);
+        else {
+          const close = found.close?.length ? ` Close: ${found.close.join(', ')}.` : '';
+          missing = `No ${col.label} named “${parts[c]}”.${close}`;
+          break;
+        }
+      }
+      if (missing) {
+        row.status = 'notFound';
+        row.problem = missing;
+        continue;
+      }
+      const extra = parts[cols.length];
+      if (extra !== undefined && kind === 'shop') {
+        const price = this.readPrice(extra);
+        if (!price) {
+          row.status = 'notFound';
+          row.problem = `Can’t read the price “${extra}”. Use mesos, or a number and an item.`;
+          continue;
+        }
+        row.price = price;
+      }
+      if (extra !== undefined && kind === 'source') {
+        const n = Number(extra.replace('%', '').trim());
+        if (!Number.isFinite(n) || n < 0 || n > 100) {
+          row.status = 'notFound';
+          row.problem = `Can’t read the chance “${extra}”. Use a percent from 0 to 100.`;
+          continue;
+        }
+        row.chance = n;
+      }
+      delete row.problem;
+      row.status = 'ready';
+      if (kind === 'drops') {
+        const [mob, item] = row.hits;
         const present =
           this.sql.selectValue('SELECT 1 FROM main.mob_drops WHERE mob_id = ? AND item_id = ?', [
-            mob.hit.id,
-            item.hit.id,
+            mob!.id,
+            item!.id,
           ]) != null;
-        row.status = present ? 'already' : 'ready';
+        if (present) row.status = 'already';
       }
     }
     return out;
+  }
+
+  private readPrice(text: string): Price | null {
+    const mesos = /^([\d,]+)\s*(mesos?)?$/i.exec(text);
+    if (mesos) return { mesos: Number(mesos[1]!.replace(/,/g, '')) };
+    const m = /^(\d+)\s*[x×]?\s+(.+)$/i.exec(text) ?? /^(.+?)\s+[x×]\s*(\d+)$/i.exec(text);
+    if (!m) return null;
+    const [amount, name] = /^\d+$/.test(m[1]!) ? [Number(m[1]), m[2]!] : [Number(m[2]), m[1]!];
+    const hit = this.resolve(['item', 'equip', 'weapon'], name.trim()).hit;
+    return hit && amount > 0 ? { item: { id: hit.id, name: hit.name }, amount } : null;
   }
 
   private resolve(types: ContentType[], text: string): { hit?: LinkRow; close?: string[] } {
