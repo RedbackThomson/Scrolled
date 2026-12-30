@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import { Pencil, TrendingUp } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { z } from 'zod';
 import { Button } from '@scrolled/design';
 import type { Features } from '@/hooks/useFeatures';
@@ -23,7 +22,6 @@ export function CharacterHomeSection({ features }: { features: Features }) {
   const dismissed = useUserSetting(PROMPT_DISMISSED_KEY, dismissedSchema, false);
   const className = useClassName();
   const openEdit = useCharacterEditor((s) => s.openEdit);
-  const leveledTo = useLevelChange(character?.id ?? null, character?.level ?? null);
 
   if (loading || dismissed.query.isPending) return null;
   if (!character) {
@@ -67,33 +65,10 @@ export function CharacterHomeSection({ features }: { features: Features }) {
             </Button>
           </div>
         </div>
-        {leveledTo != null && (
-          <p
-            role="status"
-            className="mt-3 flex items-center gap-2 rounded-[14px] bg-[var(--surface-sunken)] px-3 py-2.5 text-[13px] shadow-[var(--shadow-input)]"
-          >
-            <TrendingUp className="h-4 w-4" />
-            Level {leveledTo} saved. The suggestions below are for this level.
-          </p>
-        )}
         {panels.length > 0 && (
           <div className="mt-3.5 grid items-start gap-3.5 lg:grid-cols-[1.35fr_1fr]">{panels}</div>
         )}
       </div>
     </HomeSection>
   );
-}
-
-/** The new level after the player changes it here, until they switch character. */
-function useLevelChange(characterId: number | null, level: number | null): number | null {
-  const seen = useRef<{ id: number | null; level: number | null }>({ id: characterId, level });
-  const [changed, setChanged] = useState<number | null>(null);
-  useEffect(() => {
-    if (seen.current.id !== characterId) setChanged(null);
-    else if (level != null && seen.current.level != null && level !== seen.current.level) {
-      setChanged(level);
-    }
-    seen.current = { id: characterId, level };
-  }, [characterId, level]);
-  return changed;
 }

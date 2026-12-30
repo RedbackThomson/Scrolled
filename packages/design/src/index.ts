@@ -45,6 +45,7 @@ export { ValueRow, type ValueRowProps } from './components/data/ValueRow';
 export { CountPill, type CountPillProps } from './components/data/CountPill';
 export { TickButton, type TickButtonProps } from './components/forms/TickButton';
 export { ProgressBar, type ProgressBarProps } from './components/feedback/ProgressBar';
+export { SavedTick, type SavedTickProps } from './components/feedback/SavedTick';
 export { Switch, type SwitchProps } from './components/forms/Switch';
 export {
   TextArea,
