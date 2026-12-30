@@ -29,6 +29,12 @@ function Summary({ report }: { report: ApplyReport }) {
           </Chip>
         )}
       </div>
+      {report.sources.missing > 0 && (
+        <p className="text-muted-foreground text-xs">
+          Skipped {count(report.sources.missing, 'shop or source row')} naming something this
+          dataset doesn’t have.
+        </p>
+      )}
       {skipped.length > 0 && (
         <p className="text-muted-foreground text-xs">
           Skipped {count(skipped.length, 'correction')} whose value doesn’t fit, such as:{' '}

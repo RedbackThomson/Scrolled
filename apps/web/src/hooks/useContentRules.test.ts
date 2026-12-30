@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 
 const db = {
   setShowHiddenContent: vi.fn(async () => {}),
   getContentRulesJson: vi.fn(async (): Promise<string | null> => null),
   applyContentRules: vi.fn(async () => ({ hidden: {}, corrections: [] })),
+  status: vi.fn(async () => ({ dataRevision: 27, schemaVersion: 45 })),
 };
 const store = { file: null as string | null, show: false };
 
@@ -36,6 +37,19 @@ describe('syncContentRules', () => {
     expect(db.setShowHiddenContent).toHaveBeenCalledWith(true);
     expect(qc.invalidateQueries).toHaveBeenCalled();
     expect(db.applyContentRules).not.toHaveBeenCalled();
+  });
+
+  it('refreshes without refetching the queries the app shell waits on', async () => {
+    store.show = true;
+    const fetches = vi.fn(async () => ({ dataRevision: 26 }));
+    const stop = new QueryObserver(qc, { queryKey: ['db', 'status'], queryFn: fetches }).subscribe(
+      () => {},
+    );
+    await vi.waitFor(() => expect(fetches).toHaveBeenCalledTimes(1));
+    await syncContentRules(qc);
+    expect(fetches).toHaveBeenCalledTimes(1);
+    expect(qc.getQueryData(['db', 'status'])).toEqual({ dataRevision: 27, schemaVersion: 45 });
+    stop();
   });
 
   it('leaves lists alone when nothing changed and hidden content stays hidden', async () => {

@@ -26,9 +26,26 @@ function normalize(json: string): string {
   return serializeRulesFile(parseRulesFile(json));
 }
 
+/** The queries the app shell waits on before it shows any page. */
+const GATE_KEYS = [
+  ['db', 'status'],
+  ['db', 'loaded-files'],
+];
+const isGate = (key: readonly unknown[]) =>
+  GATE_KEYS.some((g) => g.length === key.length && g.every((part, i) => part === key[i]));
+
+/**
+ * Refetching the shell's gate queries shows the boot screen and remounts every
+ * page, which would drop Settings' load result. Their data is swapped in quietly
+ * instead; nothing a rules file changes decides whether the shell can show.
+ */
 async function refreshEverything(qc: QueryClient) {
   invalidateSearchIndex();
-  await qc.invalidateQueries();
+  const db = getDbClient();
+  await Promise.all([
+    qc.invalidateQueries({ predicate: (q) => !isGate(q.queryKey) }),
+    db.status().then((s) => qc.setQueryData(['db', 'status'], s)),
+  ]);
 }
 
 /**
