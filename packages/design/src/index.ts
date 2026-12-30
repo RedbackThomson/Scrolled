@@ -40,12 +40,15 @@ export {
   type SwatchPickerProps,
 } from './components/forms/SwatchPicker';
 export { NumberStepper, type NumberStepperProps } from './components/forms/NumberStepper';
+export { NumberField, type NumberFieldProps } from './components/forms/NumberField';
+export { ChoiceList, type ChoiceListProps, type ChoiceOption } from './components/forms/ChoiceList';
 export { Select, type SelectProps } from './components/forms/Select';
 export { DropZone, type DropZoneProps } from './components/forms/DropZone';
 export { useFileDropGuard } from './lib/useFileDropGuard';
 export { checkDroppedFiles, type DropCheck, type DropRules } from './components/forms/dropFiles';
 export { AddTile, type AddTileProps } from './components/forms/AddTile';
 export { ValueRow, type ValueRowProps } from './components/data/ValueRow';
+export { EditableField, type EditableFieldProps } from './components/data/EditableField';
 export { CountPill, type CountPillProps } from './components/data/CountPill';
 export { ToggleListItem, type ToggleListItemProps } from './components/data/ToggleListItem';
 export { TickButton, type TickButtonProps } from './components/forms/TickButton';
