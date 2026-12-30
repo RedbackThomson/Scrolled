@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  flexRender,
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
@@ -12,28 +11,21 @@ import {
   type SortingState,
   type VisibilityState,
 } from '@tanstack/react-table';
-import { LayoutGrid, SearchX, Table2 } from 'lucide-react';
+import { LayoutGrid, Table2 } from 'lucide-react';
 import {
   ChangedBar,
-  EmptyState,
   Kbd,
+  ListMetaRow,
+  ListTable,
   Pagination,
   Segmented,
   Select,
-  SelectableSlot,
-  Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   useIsMobile,
+  useRowSelection,
 } from '@scrolled/design';
 import { DisplayOptionsMenu } from './DisplayOptionsMenu';
 import { ListFilterBar } from './ListFilterBar';
 import type { CharacterListScope } from '@/components/characters/characterFilters';
-import { ListMetaRow } from './ListMetaRow';
 import { collectFilterable } from './Filterable';
 import { activeFilterChips, isFilterActive } from '@scrolled/list-filters';
 import { presetMatches, type FacetDef, type ListPreset } from '@scrolled/list-filters';
@@ -46,7 +38,6 @@ import { SaveSearchDialog } from '@/components/pinned-searches/SaveSearchDialog'
 import { ManageSavedSearchesDialog } from '@/components/pinned-searches/ManageSavedSearchesDialog';
 import { useUserSetting } from '@/hooks/useUserSetting';
 import { useListChrome } from '@/stores/listChrome';
-import { useRowSelection } from './useRowSelection';
 import { SelectionDockHost } from './SelectionDockHost';
 import { CardGrid } from './CardGrid';
 import { MobileCards } from './MobileCards';
@@ -314,8 +305,6 @@ export function DataTable<TData>({
   }, [mobileSelecting, selectionCount, total, selection.allMatching]);
   useEffect(() => () => setChromeSelection(null), [setChromeSelection]);
 
-  const columnCount = table.getVisibleLeafColumns().length;
-
   return (
     <div className="space-y-3">
       {onColumnFilterChange && (presets.length > 0 || savedSearch.saved.length > 0) && (
@@ -437,79 +426,32 @@ export function DataTable<TData>({
           toggleRow={toggleRow}
         />
       ) : (
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((group) => (
-              <TableRow key={group.id} className="hover:bg-transparent">
-                {group.headers.map((header) => {
-                  if (header.isPlaceholder) return <TableHead key={header.id} />;
-                  return (
-                    <TableHead key={header.id}>
-                      {flexRender(header.column.columnDef.header, header.getContext())}
-                    </TableHead>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody className={fetching ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-            {loading && data.length === 0 ? (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={columnCount} className="p-3" role="status">
-                  <span className="sr-only">Loading…</span>
-                  <Skeleton rows={6} />
-                </TableCell>
-              </TableRow>
-            ) : data.length === 0 ? (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={columnCount}>
-                  <EmptyState icon={SearchX} title="No results" body={emptyMessage} />
-                </TableCell>
-              </TableRow>
-            ) : (
-              table.getRowModel().rows.map((row) => {
-                const href = rowLinkTo(row.original);
-                const rowId = row.id;
-                const selected = isSelected(rowId);
-                return (
-                  <TableRow
-                    key={row.id}
-                    className={
-                      selected
-                        ? 'relative bg-[var(--accent-glow)] hover:bg-[var(--accent-glow)]'
-                        : 'relative'
-                    }
-                  >
-                    {row.getVisibleCells().map((cell, idx) => (
-                      <TableCell key={cell.id}>
-                        {idx === 0 && (
-                          <Link
-                            to={href}
-                            className="focus-visible:ring-ring absolute inset-0 rounded focus-visible:outline-none focus-visible:ring-2"
-                            aria-label={`Open ${href}`}
-                          />
-                        )}
-                        <span className="relative">
-                          {selectable && cell.column.id === SLOT_COLUMN ? (
-                            <SelectableSlot
-                              tile={flexRender(cell.column.columnDef.cell, cell.getContext())}
-                              size={36}
-                              selected={selected}
-                              label={String(row.getValue('name') ?? rowId)}
-                              onToggle={(e) => toggleRow(rowId, e.shiftKey)}
-                            />
-                          ) : (
-                            flexRender(cell.column.columnDef.cell, cell.getContext())
-                          )}
-                        </span>
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
+        <ListTable
+          table={table}
+          loading={loading}
+          fetching={fetching}
+          emptyMessage={emptyMessage}
+          rowOverlay={(row) => {
+            const href = rowLinkTo(row.original);
+            return (
+              <Link
+                to={href}
+                className="focus-visible:ring-ring absolute inset-0 rounded focus-visible:outline-none focus-visible:ring-2"
+                aria-label={`Open ${href}`}
+              />
+            );
+          }}
+          selection={
+            selectable
+              ? {
+                  columnId: SLOT_COLUMN,
+                  isSelected,
+                  toggle: toggleRow,
+                  label: (row) => String(row.getValue('name') ?? row.id),
+                }
+              : undefined
+          }
+        />
       )}
 
       {saveOpen && (

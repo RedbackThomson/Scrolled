@@ -6,7 +6,7 @@ import { showToast } from '@/stores/toasts';
 import { CollectionDestinationPicker } from '@/components/collections/CollectionDestinationPicker';
 import { CollectionFormDialog } from '@/components/collections/CollectionFormDialog';
 import { CollectionDestinationSheet } from '@/components/collections/CollectionDestinationSheet';
-import type { RowSelection } from './useRowSelection';
+import type { RowSelection } from '@scrolled/design';
 
 interface SelectionDockHostProps {
   selection: RowSelection;
