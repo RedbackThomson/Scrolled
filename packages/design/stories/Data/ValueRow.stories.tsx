@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ScrollText } from 'lucide-react';
+import { MapPin, ScrollText, UserRound } from 'lucide-react';
 import { ValueRow } from '../../src/components/data/ValueRow';
 import { SlotTile } from '../../src/components/entity/SlotTile';
 import { TickButton } from '../../src/components/forms/TickButton';
@@ -13,7 +13,15 @@ const meta = {
   args: {
     leading: <SlotTile icon={ScrollText} hue={295} size={32} />,
     title: 'Fool’s Gold',
-    subtitle: 'Lvl 40 · Rowen',
+    subtitle: (
+      <span className="flex min-w-0 items-center gap-3">
+        <span className="shrink-0">Lvl 40</span>
+        <span className="inline-flex min-w-0 items-center gap-1">
+          <UserRound aria-label="Start NPC" className="h-3 w-3 shrink-0" />
+          <span className="truncate">Rowen</span>
+        </span>
+      </span>
+    ),
     value: '50,000',
     valueLabel: 'EXP',
   },
@@ -43,7 +51,15 @@ export const WithBadgeAndTick: Story = {
 export const Ratio: Story = {
   args: {
     title: 'Stone Golem',
-    subtitle: 'Lvl 55 · Excavation Site',
+    subtitle: (
+      <span className="flex min-w-0 items-center gap-3">
+        <span className="shrink-0">Lvl 55</span>
+        <span className="inline-flex min-w-0 items-center gap-1">
+          <MapPin aria-label="Map" className="h-3 w-3 shrink-0" />
+          <span className="truncate">Excavation Site</span>
+        </span>
+      </span>
+    ),
     value: '0.11',
     valueLabel: 'EXP per HP',
   },

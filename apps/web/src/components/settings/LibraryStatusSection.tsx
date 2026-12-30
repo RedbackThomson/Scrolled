@@ -38,8 +38,9 @@ export function LibraryStatusSection() {
                     : 'memory (not persistent)'}
                 </Chip>
               </div>
-              <span className="text-muted-foreground text-xs sm:ml-auto">
-                schema v{statusQ.data.schemaVersion} · data rev {statusQ.data.dataRevision}
+              <span className="text-muted-foreground flex gap-3 text-xs sm:ml-auto">
+                <span>Schema {statusQ.data.schemaVersion}</span>
+                <span>Data revision {statusQ.data.dataRevision}</span>
               </span>
             </div>
             <dl className="text-muted-foreground mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-xs sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">

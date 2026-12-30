@@ -47,12 +47,6 @@ function SelectedQuest({ node }: { node: DagreNode }) {
   const endNpcId = quest ? (quest.endNpcId ?? quest.startNpcId) : null;
   const exp = rewardsQ.data?.find((r) => r.kind === 'exp');
   const meso = rewardsQ.data?.find((r) => r.kind === 'meso');
-  const meta = [
-    quest?.requiredLevel != null ? `Lvl ${quest.requiredLevel}+` : null,
-    quest?.parent ?? null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
 
   return (
     <div className="sc-panel-in flex flex-1 flex-col gap-4">
@@ -63,7 +57,12 @@ function SelectedQuest({ node }: { node: DagreNode }) {
         <h3 className="font-display mt-1 break-words text-[17px] font-semibold leading-tight">
           {node.name}
         </h3>
-        {meta && <p className="text-muted-foreground mt-0.5 text-[12.5px]">{meta}</p>}
+        {(quest?.requiredLevel != null || quest?.parent) && (
+          <p className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-3 text-[12.5px]">
+            {quest?.requiredLevel != null && <span>Lvl {quest.requiredLevel}+</span>}
+            {quest?.parent && <span>{quest.parent}</span>}
+          </p>
+        )}
         {node.isExternal && (
           <p className="text-muted-foreground mt-1 text-[12.5px]">
             This quest belongs to another chain.

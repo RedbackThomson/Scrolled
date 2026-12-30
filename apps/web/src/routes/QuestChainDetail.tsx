@@ -1,3 +1,4 @@
+import { QuestChainFacts } from '@/components/entity-display/QuestChainFacts';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -179,14 +180,7 @@ export default function QuestChainDetail() {
           id={chain.id}
           title={chain.name}
           size={96}
-          subtitle={
-            <span>
-              {chain.size} quests · {chain.maxDepth} stages
-              {chain.rootCount > 1 ? ` · ${chain.rootCount} starts` : ''}
-              {chain.hasCycles ? ' · contains loop' : ''}
-              {chain.parent ? ` · ${chain.parent}` : ''}
-            </span>
-          }
+          subtitle={<QuestChainFacts chain={chain} />}
           actions={
             <>
               {optionalCount > 0 && (

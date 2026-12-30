@@ -158,7 +158,7 @@ export function CollectionsImportDialog({
                 <div className="truncate font-medium">{filename}</div>
                 <div className="text-muted-foreground">
                   {payload.kind === 'collection'
-                    ? `1 collection · ${payload.collection.members.length} member${
+                    ? `1 collection with ${payload.collection.members.length} member${
                         payload.collection.members.length === 1 ? '' : 's'
                       }`
                     : `${bundleCount} collection${bundleCount === 1 ? '' : 's'}`}

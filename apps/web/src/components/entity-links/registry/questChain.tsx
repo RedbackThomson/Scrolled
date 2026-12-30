@@ -1,6 +1,7 @@
 import { ENTITY_HUES } from '@scrolled/design';
 import { GitBranch } from 'lucide-react';
 import { getDbClient, type QuestChainDetail } from '@/db';
+import { QuestChainFacts } from '@/components/entity-display/QuestChainFacts';
 import type { TooltipEntityConfig, TooltipField } from './types';
 
 type QuestChainField = TooltipField<QuestChainDetail, Record<string, never>>;
@@ -16,14 +17,7 @@ const fields: QuestChainField[] = [
     isPresent: () => true,
     render: ({ record }) => {
       const c = record.chain;
-      return (
-        <div className="text-muted-foreground text-[11px]">
-          {c.size} quests · {c.maxDepth} stages
-          {c.rootCount > 1 ? ` · ${c.rootCount} starts` : ''}
-          {c.hasCycles ? ' · contains loop' : ''}
-          {c.parent ? ` · ${c.parent}` : ''}
-        </div>
-      );
+      return <QuestChainFacts chain={c} className="text-muted-foreground text-[11px]" />;
     },
   },
   {

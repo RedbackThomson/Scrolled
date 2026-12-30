@@ -15,7 +15,7 @@ interface ModalProps {
   title: string;
   /** Visible heading when it needs more than plain text (e.g. a breadcrumb); `title` still labels the dialog. */
   heading?: ReactNode;
-  description?: string;
+  description?: ReactNode;
   /** Leading tile in the header, usually a 38px SlotTile. */
   icon?: ReactNode;
   /** Skip the header row; `title` still labels the dialog for screen readers. */
@@ -106,7 +106,9 @@ export function Modal({
               <h2 className="font-display truncate text-[19px] font-semibold leading-tight">
                 {heading ?? title}
               </h2>
-              {description && <p className="text-muted-foreground text-[12.5px]">{description}</p>}
+              {description && (
+                <div className="text-muted-foreground text-[12.5px]">{description}</div>
+              )}
             </div>
             <IconButton
               data-modal-close

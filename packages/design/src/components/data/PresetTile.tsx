@@ -101,13 +101,21 @@ export function PresetTile({
         <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, lineHeight: 1.2 }}>
           <span style={{ font: '600 14px var(--font-display)', ...ELLIPSIS }}>{label}</span>
           {(count != null || meta) && (
-            <span style={{ fontSize: 11.5, color: 'var(--text-2)', ...ELLIPSIS }}>
-              {[
-                count != null && `${count.toLocaleString()} ${count === 1 ? 'result' : 'results'}`,
-                meta,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
+            <span
+              style={{
+                display: 'flex',
+                gap: 8,
+                fontSize: 11.5,
+                color: 'var(--text-2)',
+                ...ELLIPSIS,
+              }}
+            >
+              {count != null && (
+                <span style={{ fontWeight: 600 }}>
+                  {count.toLocaleString()} {count === 1 ? 'result' : 'results'}
+                </span>
+              )}
+              {meta && <span style={ELLIPSIS}>{meta}</span>}
             </span>
           )}
         </span>

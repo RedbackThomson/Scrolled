@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { BookmarkPlus, Settings2 } from 'lucide-react';
-import { PresetTile, Segmented } from '@scrolled/design';
+import { PresetTile, Segmented, CountBadge } from '@scrolled/design';
 import type { ColumnFilter } from '@/db';
 import type { PinnedSearchRecord } from '@/db/user';
 import { savedSearchLook } from '@/components/pinned-searches/savedSearchLook';
@@ -89,12 +89,12 @@ export function SavedSearchShelf(p: SavedSearchShelfProps) {
             onChange={(v) => p.onTab(v as ShelfTab)}
             options={[
               { value: 'suggested', label: 'Suggested' },
-              { value: 'yours', label: `Yours · ${p.saved.length}` },
+              { value: 'yours', label: 'Yours', count: p.saved.length },
             ]}
           />
         ) : (
-          <h2 className="font-display text-muted-foreground text-sm font-semibold">
-            Your searches · {p.saved.length}
+          <h2 className="font-display text-muted-foreground inline-flex items-center gap-1.5 text-sm font-semibold">
+            Your searches <CountBadge count={p.saved.length} />
           </h2>
         )}
         {tab === 'yours' && p.saved.length > 0 && (

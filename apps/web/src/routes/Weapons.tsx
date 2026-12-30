@@ -72,7 +72,7 @@ export default function Weapons() {
 
   return (
     <TablePageLayout
-      title={pinnedType ? `Weapons · ${labelForEquipType(pinnedType)}` : 'Weapons'}
+      title={pinnedType ? labelForEquipType(pinnedType) : 'Weapons'}
       description="Filter by weapon type to see the stat columns most relevant to it."
       entityPlural="weapons"
       isEmpty={isEmpty}

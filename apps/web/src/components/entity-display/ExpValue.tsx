@@ -36,7 +36,7 @@ export function ExpValue({ exp, rollDelayMs }: { exp: number | null; rollDelayMs
         <div className="whitespace-nowrap text-xs">
           <div className="font-medium">{exp.toLocaleString()} base EXP</div>
           <div className="text-muted-foreground mt-0.5">
-            {profile.name} profile · {expRate}× server rate
+            {expRate}× server rate on the {profile.name} profile
           </div>
         </div>
       }

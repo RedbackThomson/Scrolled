@@ -116,7 +116,7 @@ export function WorldMapViewerSidebar({
             <span className="font-display text-foreground truncate text-[15px]">
               {labelFor(selected)}
             </span>
-            · {selected.mapIds.length} maps
+            <span className="ml-auto shrink-0">{selected.mapIds.length} maps</span>
           </div>
           <ul className="flex-1 space-y-px overflow-y-auto px-2 pb-2 text-sm">
             {drillMaps.length === 0 ? (

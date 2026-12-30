@@ -105,7 +105,7 @@ export async function extractItems(
         phase: 'Extracting items',
         current: processed,
         total,
-        detail: `${spec.itemDir} / ${group.name} · ${id}`,
+        detail: `Item ${id} in ${spec.itemDir}/${group.name}`,
       });
       const record = await readItem(source, id, node, spec, strings, skipped);
       if (record) items.push(record);

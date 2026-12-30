@@ -35,7 +35,13 @@ export const Mob: Story = {
     icon: Ghost,
     title: 'Frost Wisp',
     badge: <Chip tone="gold">Boss</Chip>,
-    children: <span style={{ fontSize: 12.5 }}>Lvl 45 · HP 7,800 · EXP 1,056</span>,
+    children: (
+      <span style={{ display: 'flex', gap: 12, fontSize: 12.5 }}>
+        <span>Lvl 45</span>
+        <span>HP 7,800</span>
+        <span>EXP 1,056</span>
+      </span>
+    ),
   },
 };
 export const Map: Story = {
@@ -43,7 +49,13 @@ export const Map: Story = {
     icon: MapIcon,
     title: 'Pine Grove I',
     badge: undefined,
-    children: <span style={{ fontSize: 12.5, opacity: 0.8 }}>2 mobs · 1 NPC · 3 portals</span>,
+    children: (
+      <span style={{ display: 'flex', gap: 12, fontSize: 12.5, opacity: 0.8 }}>
+        <span>2 mobs</span>
+        <span>1 NPC</span>
+        <span>3 portals</span>
+      </span>
+    ),
   },
 };
 export const NoFooter: Story = { args: { onSave: null } };

@@ -10,7 +10,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Checkbox, Select, cn } from '@scrolled/design';
+import { Button, Checkbox, CountBadge, Select, cn } from '@scrolled/design';
 import { getDbClient } from '@/db';
 import { sha256OfFile } from '@/lib/hashFile';
 import { createLogger, describeError } from '@scrolled/game-db/lib/logger';
@@ -180,10 +180,10 @@ const DROP_COPY: Record<
 };
 
 const VERSION_OPTIONS: { id: WzMapleVersionName; label: string }[] = [
-  { id: 'GMS', label: 'GMS · older global-region client' },
-  { id: 'BMS', label: 'BMS · modern client (alternate IV)' },
-  { id: 'EMS', label: 'EMS · older European client' },
-  { id: 'CLASSIC', label: 'Classic · uncommon, zero-IV variant' },
+  { id: 'GMS', label: 'Older global-region client (GMS)' },
+  { id: 'BMS', label: 'Modern client with the alternate IV (BMS)' },
+  { id: 'EMS', label: 'Older European client (EMS)' },
+  { id: 'CLASSIC', label: 'Uncommon zero-IV variant (Classic)' },
 ];
 
 function topFolder(relPath: string): string {
@@ -465,8 +465,8 @@ export function StepFiles({
 
         <details className="border-border bg-card shadow-rim group rounded-lg border-2 text-sm">
           <summary className="text-muted-foreground flex cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-xs">
-            <span className="font-display text-sm font-semibold">
-              Dropped files · {files.length}
+            <span className="font-display inline-flex items-center gap-1.5 text-sm font-semibold">
+              Dropped files <CountBadge count={files.length} />
             </span>
             <span className="text-muted-foreground/70 text-[10px] uppercase tracking-wide">
               details
@@ -580,7 +580,7 @@ function GameVersionAdvancedPanel({
     detection.status === 'running'
       ? 'Detecting client variant…'
       : detection.status === 'done' && detected
-        ? `Detected client variant: ${detected}${detection.mapleVersion ? ` · v${detection.mapleVersion}` : ''}`
+        ? `Detected the ${detected} client${detection.mapleVersion ? `, version ${detection.mapleVersion}` : ''}`
         : detection.status === 'failed'
           ? 'Could not auto-detect client variant — defaulting to GMS. Pick one below if names look wrong.'
           : 'Client variant will be detected from your files automatically';

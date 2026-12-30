@@ -12,9 +12,13 @@ const meta = {
     title: 'Frost Wisp',
     children: (
       <>
-        <p className="whitespace-nowrap opacity-80">Lvl 45 · 7,800 HP · 1,056 EXP</p>
-        <p className="whitespace-nowrap">
-          <span className="opacity-80">0.135 EXP/HP</span> ·{' '}
+        <p className="flex gap-3 whitespace-nowrap opacity-80">
+          <span>Lvl 45</span>
+          <span>7,800 HP</span>
+          <span>1,056 EXP</span>
+        </p>
+        <p className="flex gap-3 whitespace-nowrap">
+          <span className="opacity-80">0.135 EXP/HP</span>
           <span className="font-semibold">Top 9%</span>
         </p>
       </>

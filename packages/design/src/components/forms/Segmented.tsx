@@ -1,9 +1,12 @@
 import type { LucideIcon } from 'lucide-react';
+import { CountBadge } from '../core/CountBadge';
 import { Icon } from '../core/Icon';
 
 export interface SegmentedOption {
   value: string;
   label?: string;
+  /** Shown after the label as a small badge, e.g. how many saved searches there are. */
+  count?: number;
   icon?: LucideIcon;
   title?: string;
 }
@@ -55,6 +58,7 @@ export function Segmented({ options, value, onChange, size = 'md' }: SegmentedPr
           >
             {o.icon && <Icon icon={o.icon} size={15} />}
             {o.label}
+            {o.count !== undefined && <CountBadge count={o.count} />}
           </button>
         );
       })}

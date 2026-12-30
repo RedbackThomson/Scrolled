@@ -70,13 +70,10 @@ function renderMetaBlock(block: MetaBlock, ctx: AnyCtx, index: number): ReactNod
     return (
       <div
         key={`inline-${index}`}
-        className="text-muted-foreground flex flex-wrap items-center gap-x-1 text-xs"
+        className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs"
       >
-        {block.fields.map((f, i) => (
-          <Fragment key={f.key}>
-            {i > 0 && ' · '}
-            {f.render(ctx)}
-          </Fragment>
+        {block.fields.map((f) => (
+          <Fragment key={f.key}>{f.render(ctx)}</Fragment>
         ))}
       </div>
     );

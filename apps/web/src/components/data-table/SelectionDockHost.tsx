@@ -53,7 +53,7 @@ export function SelectionDockHost({
           ? `All ${result.skipped.toLocaleString()} were already in ${where}`
           : `Added ${result.added.toLocaleString()} to ${where}` +
             (result.skipped > 0
-              ? ` · ${result.skipped.toLocaleString()} ${result.skipped === 1 ? 'was' : 'were'} already there`
+              ? `. ${result.skipped.toLocaleString()} ${result.skipped === 1 ? 'was' : 'were'} already there.`
               : ''),
       action:
         result.added > 0

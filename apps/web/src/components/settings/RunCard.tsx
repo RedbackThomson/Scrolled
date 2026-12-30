@@ -84,11 +84,10 @@ export function RunCard({ dataset: d }: { dataset: DatasetRecord }) {
             <BadgeIcon className="h-3 w-3" />
             {summary.badge.label}
           </span>
-          <span className="text-muted-foreground basis-full text-xs md:ml-auto md:basis-auto md:text-right">
-            {new Date(d.loadedAt).toLocaleString()}
-            {d.totalMs !== null && <> · {(d.totalMs / 1000).toFixed(1)}s</>}
-            {' · '}
-            {totalRows.toLocaleString()} rows
+          <span className="text-muted-foreground flex basis-full flex-wrap gap-x-3 text-xs md:ml-auto md:basis-auto md:justify-end">
+            <span>{new Date(d.loadedAt).toLocaleString()}</span>
+            {d.totalMs !== null && <span>{(d.totalMs / 1000).toFixed(1)}s</span>}
+            <span>{totalRows.toLocaleString()} rows</span>
           </span>
         </summary>
 
@@ -149,16 +148,16 @@ export function RunCard({ dataset: d }: { dataset: DatasetRecord }) {
                     </span>
                     {e.skippedRows > 0 && (
                       <span className="text-muted-foreground">
-                        · {e.skippedRows.toLocaleString()} skipped
+                        {e.skippedRows.toLocaleString()} skipped
                       </span>
                     )}
                     {e.placeholderNames > 0 && (
                       <span className="text-amber-700 dark:text-amber-300">
-                        · {e.placeholderNames.toLocaleString()} placeholder name
+                        {e.placeholderNames.toLocaleString()} placeholder name
                         {e.placeholderNames === 1 ? '' : 's'}
                       </span>
                     )}
-                    {e.error && <span className="text-red-700 dark:text-red-300">· {e.error}</span>}
+                    {e.error && <span className="text-red-700 dark:text-red-300">{e.error}</span>}
                   </li>
                 ))}
                 {skippedExtractors.length > 0 && (

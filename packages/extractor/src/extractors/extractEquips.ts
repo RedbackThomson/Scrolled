@@ -117,7 +117,7 @@ export async function extractEquips(
       phase: 'Extracting equips',
       current: processed,
       total,
-      detail: `${w.characterSlot} · ${w.id}`,
+      detail: `${w.characterSlot} ${w.id}`,
     });
 
     const entry = strings.get(w.id);

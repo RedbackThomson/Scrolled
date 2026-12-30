@@ -173,7 +173,7 @@ export default function MobDetail() {
               id: 'go-to-best-grind-map',
               group: 'context' as const,
               label: 'Go to best map to grind',
-              hint: bestMapName ? `${bestMapName} · 100%` : '100%',
+              hint: bestMapName ?? undefined,
               keywords: ['grind', 'farm', 'train', 'map', 'score'],
               icon: Trophy,
               onSelect: () => navigate(`/maps/${bestMapId}`),

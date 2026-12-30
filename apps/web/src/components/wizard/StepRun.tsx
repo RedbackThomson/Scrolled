@@ -52,7 +52,7 @@ export function StepRun({ version, files, onComplete, mode }: Props) {
     droppedFiles,
     willRunKeys,
     recordFiles: plan.recordFiles,
-    label: `${version} · ${new Date().toLocaleDateString()}`,
+    label: `${version} on ${new Date().toLocaleDateString()}`,
   });
 
   const startedRef = useRef(false);
@@ -236,7 +236,7 @@ function ExtractorCard({ ek, status }: { ek: ExtractorKey; status: ExtractorStat
       <div className="flex items-center gap-2 text-sm">
         {icon}
         <strong>{EXTRACTOR_CARD_META[ek].label}</strong>
-        <span className="text-muted-foreground text-xs">· {phaseLabel}</span>
+        <span className="text-muted-foreground text-xs">{phaseLabel}</span>
         <span className="text-muted-foreground ml-auto font-mono text-xs">
           {status.files.join(' + ')}
         </span>

@@ -283,8 +283,9 @@ function SaveItemPanel({ node }: { node: WzNodeInfo }) {
           <Database className="h-4 w-4" />
           <span className="font-medium">Save to local library</span>
         </div>
-        <div className="text-muted-foreground mt-1 truncate text-xs">
-          ID {target.id} · <code className="font-mono">{target.itemPath}</code>
+        <div className="text-muted-foreground mt-1 flex min-w-0 gap-3 text-xs">
+          <span className="shrink-0">ID {target.id}</span>
+          <code className="truncate font-mono">{target.itemPath}</code>
         </div>
         {saveM.isSuccess && (
           <div className="mt-1 text-xs text-green-600 dark:text-green-400">

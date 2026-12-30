@@ -121,7 +121,7 @@ export async function extractSkills(
       phase: 'Extracting skills',
       current: processed,
       total,
-      detail: `Job ${jobId} · skill ${skillId}`,
+      detail: `Skill ${skillId} of job ${jobId}`,
     });
 
     const skillPath = `${jobImg}/skill/${skillId}`;

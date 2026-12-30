@@ -61,6 +61,16 @@ import { Meta } from '@storybook/blocks';
   </div>
 </div>
 
-Radii: 7 · 9 · 12 · 16 · 18 · 22 · pill. Slot tiles ≈ 28% of size.
+| Token           | px  |
+| --------------- | --- |
+| `--radius-xs`   | 7   |
+| `--radius-sm`   | 9   |
+| `--radius-md`   | 12  |
+| `--radius-lg`   | 16  |
+| `--radius-xl`   | 18  |
+| `--radius-2xl`  | 22  |
+| `--radius-pill` | 999 |
+
+Slot tiles round their corners to about 28% of their size.
 
 One spring curve: `var(--ease-spring)` = cubic-bezier(.34,1.56,.64,1). Hover lifts 2–4px, press sinks 1px, popovers scale in from 55%, modals from 90% + 16px, card grids stagger 55ms. Keyframes: sc-rise, sc-pop, sc-modal, sc-tip, sc-toast, sc-squish, sc-bob, sc-blink, sc-hop, sc-shimmer, sc-drift, sc-wave. Toolbar **Motion → off** sets `data-motion="off"`, matching the Interface motion setting and prefers-reduced-motion.

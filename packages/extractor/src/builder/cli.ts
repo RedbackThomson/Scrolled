@@ -213,7 +213,7 @@ async function main() {
   await db.open();
 
   const stats = await runExtraction(source, db, {
-    label: `${displayName} · ${args.version}`,
+    label: `${displayName} dataset ${args.version}`,
     wzVersion,
     sourceKind: kind,
     files: files.map((f) => ({

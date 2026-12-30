@@ -353,7 +353,7 @@ export function Sidebar({ variant = 'desktop' }: SidebarProps = {}) {
 const APP_VERSION_TAG = import.meta.env.VITE_APP_VERSION as string | undefined;
 const APP_VERSION_COMMIT = import.meta.env.VITE_APP_COMMIT as string | undefined;
 const APP_VERSION_LABEL =
-  APP_VERSION_TAG || (APP_VERSION_COMMIT ? `Pre-alpha · ${APP_VERSION_COMMIT}` : 'Pre-alpha');
+  APP_VERSION_TAG || (APP_VERSION_COMMIT ? `Pre-alpha build ${APP_VERSION_COMMIT}` : 'Pre-alpha');
 
 type DbHealth =
   | 'pending'

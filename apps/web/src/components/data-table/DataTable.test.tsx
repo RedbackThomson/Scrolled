@@ -69,7 +69,7 @@ const TEST_COLUMNS: ColumnDef<Row>[] = [
     header: '',
     enableSorting: false,
     enableHiding: false,
-    cell: () => <span data-testid="icon-cell">·</span>,
+    cell: () => <span data-testid="icon-cell">icon</span>,
   },
   {
     id: 'name',

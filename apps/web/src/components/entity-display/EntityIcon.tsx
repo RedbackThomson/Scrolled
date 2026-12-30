@@ -63,7 +63,7 @@ export function EntityIcon({
         style={boxStyle}
         aria-hidden={!alt}
         aria-label={alt}
-        title={`no icon · ${entity} ${id}`}
+        title={`No icon for ${entity} ${id}`}
       >
         {Placeholder && <Placeholder className="h-1/2 w-1/2 opacity-60" />}
       </span>
@@ -79,7 +79,7 @@ export function EntityIcon({
           className,
         )}
         style={boxStyle}
-        title={`<img> load failed · ${entity} ${id}`}
+        title={`Image failed to load for ${entity} ${id}`}
       >
         <AlertTriangle className="h-1/2 w-1/2" />
       </span>

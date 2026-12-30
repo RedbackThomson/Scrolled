@@ -207,7 +207,7 @@ export function WorldMapViewerModal({
                       <div className="space-y-2">
                         <MapHoverCard id={firstId} />
                         <div className="border-border text-muted-foreground border-t-2 pt-2 text-xs font-semibold">
-                          {single ? 'Click to open' : `${m.mapIds.length} maps · click to browse`}
+                          {single ? 'Click to open' : `Click to browse its ${m.mapIds.length} maps`}
                         </div>
                       </div>
                     ) : (

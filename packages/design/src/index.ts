@@ -15,6 +15,7 @@ export {
 
 export { Button, type ButtonProps } from './components/core/Button';
 export { Chip, type ChipProps } from './components/core/Chip';
+export { CountBadge } from './components/core/CountBadge';
 export { Icon, type IconProps } from './components/core/Icon';
 export { IconButton, type IconButtonProps } from './components/core/IconButton';
 export { Kbd, type KbdProps } from './components/core/Kbd';

@@ -53,11 +53,11 @@ export function buildReport(input: ReportInput | Diagnostics): string {
     lines.push('(none recorded)');
   } else {
     for (const d of datasets) {
-      lines.push(`- ${d.label} · ${d.wzVersion} · ${new Date(d.loadedAt).toISOString()}`);
+      lines.push(`- ${d.label}, ${d.wzVersion}, ${new Date(d.loadedAt).toISOString()}`);
       for (const f of d.files) {
         const size = f.size !== null ? `${(f.size / 1_000_000).toFixed(1)}MB` : '?MB';
         const hash = f.hash ? `sha256:${shortHash(f.hash)}…` : 'sha256:?';
-        lines.push(`  - ${f.name} · ${size} · ${hash}`);
+        lines.push(`  - ${f.name}, ${size}, ${hash}`);
       }
     }
   }

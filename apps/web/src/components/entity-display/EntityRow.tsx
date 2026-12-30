@@ -10,7 +10,7 @@ interface Props {
   id: number;
   /** Primary display name. When null, falls back to "<Entity> #id" italic muted. */
   name: string | null | undefined;
-  /** Optional second line shown inline as " · {subtitle}" muted (e.g. street name, quest parent). */
+  /** Shown after the name, muted and set apart by space (e.g. street name, quest parent). */
   subtitle?: string | null;
   /** Right-aligned content inside the row link (e.g. "Lvl 47", "×3"). */
   meta?: ReactNode;

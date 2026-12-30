@@ -94,7 +94,7 @@ export default function SavedSearches() {
 
       {all.length > 0 && (
         <p className="text-muted-foreground text-center text-[12.5px]">
-          Drag to reorder · swipe left to delete · tap a row to rename
+          Drag to reorder. Swipe left to delete, or tap a row to rename.
         </p>
       )}
 

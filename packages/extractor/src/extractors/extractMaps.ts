@@ -157,7 +157,7 @@ export async function extractMaps(
       phase: 'Extracting maps',
       current: processed,
       total,
-      detail: `${bucket} · ${id}`,
+      detail: `Map ${id} in ${bucket}`,
     });
 
     // One mutex acquisition + one parseImage + one in-memory tree walk.

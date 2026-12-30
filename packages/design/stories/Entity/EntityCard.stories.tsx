@@ -70,7 +70,7 @@ export const Minimal: Story = {
     icon: FlaskConical,
     tint: 'use',
     name: 'Blue Tonic',
-    subtitle: 'Use · 100 coins',
+    subtitle: 'Sells for 100 coins',
     stats: [],
     tags: [],
   },

@@ -1,6 +1,7 @@
 import { GitBranch } from 'lucide-react';
 import { ENTITY_HUES, SlotTile } from '@scrolled/design';
 import { Modal } from '@/components/collections/Modal';
+import { QuestChainFacts } from '@/components/entity-display/QuestChainFacts';
 import type {
   QuestChainEdgeRecord,
   QuestChainExternalEdgeWithName,
@@ -31,21 +32,13 @@ export function QuestChainGraphModal({
   edges,
   externalEdges,
 }: Props) {
-  const description = [
-    `${chain.size} quests`,
-    `${chain.maxDepth} stages`,
-    chain.rootCount > 1 ? `${chain.rootCount} starts` : null,
-    chain.hasCycles ? 'contains loop' : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
   return (
     <Modal
       open={open}
       onClose={onClose}
       title={chain.name}
       icon={<SlotTile icon={GitBranch} hue={ENTITY_HUES.quest} size={38} />}
-      description={description}
+      description={<QuestChainFacts chain={chain} />}
       panelClassName="flex h-[min(90vh,900px)] w-[min(95vw,1200px)] max-w-none flex-col"
       bodyClassName="flex-1 overflow-hidden p-0"
     >

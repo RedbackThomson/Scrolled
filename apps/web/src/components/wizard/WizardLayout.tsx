@@ -80,11 +80,6 @@ export function WizardLayout({
                       </span>
                       {step.label}
                     </span>
-                    {idx < steps.length - 1 && (
-                      <span className="text-muted-foreground/50 mx-0.5" aria-hidden>
-                        ·
-                      </span>
-                    )}
                   </li>
                 );
               })}

@@ -15,9 +15,9 @@ export function RewardFilterControl() {
   const label =
     activeCount === 0
       ? 'Filter rewards'
-      : [job, gender ? gender[0].toUpperCase() + gender.slice(1) : null]
+      : `Rewards for ${[gender ? gender[0].toUpperCase() + gender.slice(1) : null, job]
           .filter(Boolean)
-          .join(' · ');
+          .join(' ')}`;
 
   const { open, setOpen, close, coords, triggerRef, popoverRef } = usePopover();
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { CountBadge } from '../core/CountBadge';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { SlidersHorizontal } from 'lucide-react';
 import {
@@ -263,7 +264,10 @@ export function ListFilterBar({
             className="sc-focus-ring inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface-tooltip)] px-3.5 text-[13px] font-bold text-[color:var(--text-on-tooltip)]"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            All filters{activeChips.length > 0 ? ` · ${activeChips.length}` : ''}
+            All filters
+            {activeChips.length > 0 && (
+              <CountBadge count={activeChips.length} label={`${activeChips.length} active`} />
+            )}
           </button>
           {actions?.('lg')}
           {pills.map((p) => (

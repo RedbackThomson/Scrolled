@@ -251,7 +251,7 @@ export function useExtractAll(opts: UseExtractAllOptions = {}) {
         const errorByName = new Map((opts.loadErrors ?? []).map((e) => [e.name, e.message]));
         const filesWithStatus = mergeFileStatuses(opts.recordFiles, errorByName);
         await db.recordDataset({
-          label: opts.label ?? `WZ load · ${new Date().toLocaleString()}`,
+          label: opts.label ?? `WZ load on ${new Date().toLocaleString()}`,
           wzVersion: opts.wzVersion ?? 'GMS',
           files: filesWithStatus,
           totalMs: ms,

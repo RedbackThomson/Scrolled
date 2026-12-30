@@ -199,20 +199,19 @@ export function MobComparisonSection({
           )
         }
       >
-        <p className="whitespace-nowrap opacity-80">
-          Lvl {m.level} · {m.hp.toLocaleString()} HP · {m.exp.toLocaleString()} EXP
+        <p className="flex gap-3 whitespace-nowrap opacity-80">
+          <span>Lvl {m.level}</span>
+          <span>{m.hp.toLocaleString()} HP</span>
+          <span>{m.exp.toLocaleString()} EXP</span>
         </p>
-        <p className="whitespace-nowrap">
+        <p className="flex gap-3 whitespace-nowrap">
           <span className="opacity-80">
             {metric.format(m.value)} {metric.unit}
           </span>
           {m.status === 'oddity' ? (
-            <span className="opacity-80"> · Not counted</span>
+            <span className="opacity-80">Not counted</span>
           ) : pct !== undefined ? (
-            <>
-              {' · '}
-              <span className="font-semibold">{standing(pct)}</span>
-            </>
+            <span className="font-semibold">{standing(pct)}</span>
           ) : null}
         </p>
       </ChartTooltip>

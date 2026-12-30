@@ -369,7 +369,7 @@ export function DataTable<TData>({
       >
         {selectable && nothingSelected && !isMobile && data.length > 0 && (
           <span className="text-muted-foreground mr-1.5 text-xs">
-            Click a sprite to select · <Kbd>⇧</Kbd> for a range
+            Click a sprite to select it, or hold <Kbd>⇧</Kbd> for a range
           </span>
         )}
         {toolbarRightExtra}

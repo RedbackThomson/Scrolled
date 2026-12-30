@@ -166,7 +166,7 @@ export default function SkillDetail() {
               value={
                 jobsMap.get(s.jobId)
                   ? showIds
-                    ? `${jobsMap.get(s.jobId)} · ${s.jobId}`
+                    ? `${jobsMap.get(s.jobId)} (${s.jobId})`
                     : (jobsMap.get(s.jobId) as string)
                   : String(s.jobId)
               }

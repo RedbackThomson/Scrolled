@@ -5,16 +5,6 @@ import { useShowEntityIds } from '@/stores/showEntityIds';
 import { ANY_CLASS } from '@scrolled/game-db/domain/equipJobs';
 
 /**
- * Format a job-id reference for display. Pairs the numeric id with the
- * resolved name when one is available — falls back to "Job N" so a
- * partial extraction still shows something readable.
- */
-export function formatJobRef(jobId: number, name: string | undefined): string {
-  if (name) return `${jobId} · ${name}`;
-  return `Job ${jobId}`;
-}
-
-/**
  * Fetch the whole `jobs` table and return an `id → name` lookup map.
  * The table is small (≤ ~50 rows) and changes only on re-extraction, so
  * we cache it with an infinite stale time — invalidation happens through
@@ -56,7 +46,7 @@ export function useJobFilterOptions(opts: { withAny?: boolean } = {}): {
       const id = Number(value);
       const name = jobs.get(id);
       if (!name) return value;
-      return showIds ? `${name} · ${id}` : name;
+      return showIds ? `${name} (${id})` : name;
     },
     [jobs, showIds],
   );

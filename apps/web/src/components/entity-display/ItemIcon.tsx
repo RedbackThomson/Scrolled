@@ -34,7 +34,7 @@ export function ItemIcon({ entity, id, size = 32, className, alt }: Props) {
         style={{ width: dim, height: dim }}
         aria-hidden={!alt}
         aria-label={alt}
-        title={`no icon · ${entity} ${id}`}
+        title={`No icon for ${entity} ${id}`}
       >
         <Package className="h-1/2 w-1/2 opacity-60" />
       </span>
@@ -49,7 +49,7 @@ export function ItemIcon({ entity, id, size = 32, className, alt }: Props) {
           className,
         )}
         style={{ width: dim, height: dim }}
-        title={`<img> load failed · ${entity} ${id}`}
+        title={`Image failed to load for ${entity} ${id}`}
       >
         <AlertTriangle className="h-1/2 w-1/2" />
       </span>

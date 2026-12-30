@@ -137,11 +137,11 @@ function MagicStatsForm({
       )}
       {loadout.loadout && (
         <p className="text-muted-foreground text-xs">
-          Using spell power {loadout.basePower}
-          {loadout.spellElement ? ` · ${loadout.spellElement}` : ''}
-          {loadout.loadout.hits > 1 ? ` · ${loadout.loadout.hits} hits` : ''}
+          Using {loadout.spellElement ? `${loadout.spellElement} ` : ''}spell power{' '}
+          {loadout.basePower}
+          {loadout.loadout.hits > 1 ? ` over ${loadout.loadout.hits} hits` : ''}
           {loadout.loadout.wandBonus !== 1
-            ? ` · weapon ×${loadout.loadout.wandBonus.toFixed(2)}`
+            ? `, with a ×${loadout.loadout.wandBonus.toFixed(2)} weapon bonus`
             : ''}
           .
         </p>

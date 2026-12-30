@@ -10,8 +10,8 @@ export const FIELD_MODES: readonly FieldMode[] = ['always', 'whenPresent', 'neve
  * Where a field sits in the fixed tooltip skeleton and how the shell lays it
  * out. `meta` fields render in the column beside the icon; `body` fields render
  * full-width below the header. `metaVariant` groups consecutive meta fields:
- * `gridCell` runs merge into one reflowing stat grid, `inline` runs join on one
- * line separated by " · ", and `line` renders standalone (and breaks a run).
+ * `gridCell` runs merge into one reflowing stat grid, `inline` runs share one
+ * wrapping line set apart by space, and `line` renders standalone (and breaks a run).
  */
 export type MetaVariant = 'gridCell' | 'inline' | 'line';
 

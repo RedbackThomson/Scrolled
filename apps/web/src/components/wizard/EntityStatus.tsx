@@ -106,7 +106,7 @@ function EntityRow({
 
   let statusLabel: string;
   if (state === 'loaded' && typeof count === 'number') {
-    statusLabel = `Loaded · ${count.toLocaleString()}`;
+    statusLabel = `${count.toLocaleString()} loaded`;
   } else if (state === 'loaded') {
     statusLabel = 'Loaded';
   } else if (state === 'will-refresh') {

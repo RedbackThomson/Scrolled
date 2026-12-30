@@ -134,7 +134,7 @@ export function MapViewerModal({
   const title = map
     ? map.name
       ? showIds
-        ? `${map.name} · ${map.id}`
+        ? `${map.name} (${map.id})`
         : map.name
       : `Map ${map.id}`
     : `Map ${mapId}`;
