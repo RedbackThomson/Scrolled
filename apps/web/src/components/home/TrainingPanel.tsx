@@ -112,7 +112,7 @@ function SpotRow({ spot, grind }: { spot: TrainingSpot; grind: boolean }) {
         )
       }
       value={expFor(lead).toLocaleString()}
-      valueLabel={rated ? `EXP per kill ×${expRate}` : 'EXP per kill'}
+      valueLabel="EXP"
       detailsLabel={`Details for ${spot.mobs.map((m) => m.name).join(' and ')}`}
       details={
         <ScoreBreakdown

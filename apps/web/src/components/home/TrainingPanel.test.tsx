@@ -68,7 +68,7 @@ describe('TrainingPanel', () => {
     expect(screen.getByText('Lvl 141')).toBeInTheDocument();
     expect(screen.getByText('Under the Castle Walls 3')).toBeInTheDocument();
     expect(screen.getByText((162_560).toLocaleString())).toBeInTheDocument();
-    expect(screen.getByText('EXP per kill ×3.2')).toBeInTheDocument();
+    expect(screen.getByText('EXP')).toBeInTheDocument();
   });
 
   it('opens the mob and map details by keyboard and by tap', async () => {
@@ -83,6 +83,7 @@ describe('TrainingPanel', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Kills per minute (estimate)')).toBeInTheDocument();
+    expect(screen.getByText('EXP per kill (×3.2)')).toBeInTheDocument();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
 
