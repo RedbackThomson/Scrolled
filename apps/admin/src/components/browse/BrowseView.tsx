@@ -331,7 +331,7 @@ export function BrowseView() {
   const typeOptions = CONTENT_TYPES.map((t, i) => ({
     value: t,
     label: CONTENT_TYPE_DEFS[t].label,
-    badge: typeCounts[i]?.data?.toLocaleString(),
+    count: typeCounts[i]?.data,
   }));
 
   return (

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
-import { Button, Chip, IconButton, Panel } from '@scrolled/design';
+import { Button, Chip, IconButton, Panel, FactList } from '@scrolled/design';
 import type { RulesFile } from '@scrolled/game-db/db/content';
 import { combineExceptions, compareFiles } from '@/lib/compareFiles';
 import { plural } from '@/lib/text';
@@ -73,20 +73,19 @@ export function CompareBox({
       {cmp.items.map((item) => (
         <div key={item.key} className="border-muted flex flex-col gap-1 border-t pt-2">
           <div className="text-[12.5px] font-bold">{item.label}</div>
-          <dl className="text-muted-foreground grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
-            <dt className="font-semibold">Yours</dt>
-            <dd>{item.mine}</dd>
-            <dt className="font-semibold">Theirs</dt>
-            <dd>{item.theirs}</dd>
-            {item.noteConflict && (
-              <>
-                <dt className="font-semibold">Your note</dt>
-                <dd>“{item.noteConflict.mine}”</dd>
-                <dt className="font-semibold">Their note</dt>
-                <dd>“{item.noteConflict.theirs}”</dd>
-              </>
-            )}
-          </dl>
+          <FactList
+            style={{ fontSize: 12 }}
+            rows={[
+              { label: 'Yours', value: item.mine },
+              { label: 'Theirs', value: item.theirs },
+              ...(item.noteConflict
+                ? [
+                    { label: 'Your note', value: `“${item.noteConflict.mine}”` },
+                    { label: 'Their note', value: `“${item.noteConflict.theirs}”` },
+                  ]
+                : []),
+            ]}
+          />
           {picks[item.key] ? (
             <div>
               <Chip tone="ok">

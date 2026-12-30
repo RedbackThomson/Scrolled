@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { FileCheck2, Loader2, Trash2, Upload } from 'lucide-react';
-import { Button, Chip, Switch } from '@scrolled/design';
+import { Button, Chip, FactList, Switch } from '@scrolled/design';
 import type { ApplyReport } from '@scrolled/game-db/db/content';
 import { useSettingsSection } from '@/components/settings/useSettingsSection';
 import { SettingsCard, SettingsSection } from '@/components/settings/SettingsSection';
@@ -68,12 +68,19 @@ export function ContentRulesSection() {
         {file && (
           <div className="mt-3 text-sm">
             <div className="font-semibold">{file.name}</div>
-            {file.owner && <div className="text-muted-foreground text-xs">By {file.owner}</div>}
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              <Chip size="sm">{count(file.rules.filter((r) => r.enabled).length, 'rule')} on</Chip>
-              <Chip size="sm">{count(file.choices.length, 'single choice', 'single choices')}</Chip>
-              <Chip size="sm">{count(file.corrections.length, 'correction')}</Chip>
-            </div>
+            <FactList
+              style={{ marginTop: 6, maxWidth: 320, fontSize: 12 }}
+              rows={[
+                ...(file.owner ? [{ label: 'By', value: file.owner }] : []),
+                { label: 'Rules on', value: file.rules.filter((r) => r.enabled).length },
+                { label: 'Single choices', value: file.choices.length },
+                { label: 'Corrections', value: file.corrections.length },
+                ...(file.shops?.length ? [{ label: 'Shop items', value: file.shops.length }] : []),
+                ...(file.sources?.length
+                  ? [{ label: 'Named sources', value: file.sources.length }]
+                  : []),
+              ]}
+            />
             {file.notes && <p className="text-muted-foreground mt-1 text-xs">{file.notes}</p>}
           </div>
         )}

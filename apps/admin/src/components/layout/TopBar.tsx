@@ -42,15 +42,15 @@ export function TopBar() {
             value: 'rules',
             label: 'Rules',
             icon: ListFilter,
-            badge: rulesOn ? `${rulesOn} on` : undefined,
+            count: rulesOn || undefined,
           },
           {
             value: 'sources',
             label: 'Sources',
             icon: Sparkles,
-            badge: file.sources?.length || undefined,
+            count: file.sources?.length || undefined,
           },
-          { value: 'save', label: 'Save', icon: Save, badge: changes || undefined },
+          { value: 'save', label: 'Save', icon: Save, count: changes || undefined },
         ]}
       />
       <span className="flex-1" />

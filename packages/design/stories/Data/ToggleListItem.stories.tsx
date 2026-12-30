@@ -9,7 +9,7 @@ const meta = {
   tags: ['autodocs'],
   args: {
     title: 'Unnamed maps',
-    subtitle: '669 maps · Hide maps',
+    subtitle: 'Hides 669 maps',
     checked: true,
     switchLabel: 'Rule on or off',
     onCheckedChange: () => {},

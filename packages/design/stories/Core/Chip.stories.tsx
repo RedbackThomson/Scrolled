@@ -54,7 +54,7 @@ export const Clickable: Story = {
     tone: 'neutral',
     icon: undefined,
     size: 'md',
-    children: 'Untitled rules · draft',
+    children: 'Untitled rules',
     onRemove: undefined,
     onClick: () => {},
   },

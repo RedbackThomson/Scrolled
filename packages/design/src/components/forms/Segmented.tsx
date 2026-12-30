@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { CountBadge } from '../core/CountBadge';
 import { Icon } from '../core/Icon';
@@ -10,8 +9,6 @@ export interface SegmentedOption {
   count?: number;
   icon?: LucideIcon;
   title?: string;
-  /** Small trailing count or marker, such as unsaved changes. */
-  badge?: ReactNode;
 }
 
 export interface SegmentedProps {
@@ -62,21 +59,6 @@ export function Segmented({ options, value, onChange, size = 'md' }: SegmentedPr
             {o.icon && <Icon icon={o.icon} size={15} />}
             {o.label}
             {o.count !== undefined && <CountBadge count={o.count} />}
-            {o.badge != null && o.badge !== false && (
-              <span
-                style={{
-                  minWidth: 18,
-                  padding: '1px 6px',
-                  borderRadius: 999,
-                  font: '700 11px var(--font-body)',
-                  textAlign: 'center',
-                  background: 'var(--gradient-gold)',
-                  color: 'var(--gold-fg)',
-                }}
-              >
-                {o.badge}
-              </span>
-            )}
           </button>
         );
       })}

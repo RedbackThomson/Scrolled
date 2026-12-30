@@ -48,7 +48,7 @@ export const WithBadges: Story = {
     options: [
       { value: 'browse', icon: Search, label: 'Browse' },
       { value: 'rules', icon: ListFilter, label: 'Rules' },
-      { value: 'save', icon: Save, label: 'Save', badge: 4 },
+      { value: 'save', icon: Save, label: 'Save', count: 4 },
     ],
   },
 };
