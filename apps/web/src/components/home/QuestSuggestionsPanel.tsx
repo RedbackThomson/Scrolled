@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Info, ScrollText } from 'lucide-react';
+import { ArrowRight, ScrollText } from 'lucide-react';
 import { Chip, Panel, SlotTile, TickButton, ValueRow } from '@scrolled/design';
 import { getDbClient } from '@/db';
 import type { CharacterRecord } from '@/db/user';
@@ -91,47 +91,54 @@ export function QuestSuggestionsPanel({ character }: { character: CharacterRecor
         ))}
       </ul>
       {data && (
-        <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 px-1.5 pt-1.5 text-[11.5px]">
-          <span>
-            {data.lockedCount > 0 &&
-              `${data.lockedCount.toLocaleString()} more ${data.lockedCount === 1 ? 'needs' : 'need'} an earlier quest first.`}
-          </span>
-          <Link
-            to={allHref}
-            className="inline-flex items-center gap-1 text-xs font-bold text-[color:var(--accent-text)] hover:underline"
-          >
-            All on Quests <ArrowRight className="h-3 w-3" />
-          </Link>
-        </div>
-      )}
-      {data && data.leftOut.length > 0 && (
-        <div className="text-muted-foreground px-1.5 pt-1.5 text-[11.5px]">
-          <p className="flex items-start gap-1.5">
-            <Info className="mt-px h-3.5 w-3.5 shrink-0" />
-            <span>
-              {data.leftOut.length.toLocaleString()} left out because their start NPC isn&apos;t on
-              any map or they&apos;ve ended.{' '}
+        <div className="text-muted-foreground space-y-1 px-1.5 pt-1.5 text-[11.5px]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate">
+              {data.lockedCount > 0 &&
+                `${data.lockedCount.toLocaleString()} more ${data.lockedCount === 1 ? 'needs' : 'need'} an earlier quest`}
+            </span>
+            <Link
+              to={allHref}
+              className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[color:var(--accent-text)] hover:underline"
+            >
+              All on Quests <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+          {data.leftOut.length > 0 && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate">
+                {data.leftOut.length.toLocaleString()} more may be unavailable
+              </span>
               <button
                 type="button"
-                className="sc-focus-ring rounded font-bold text-[color:var(--accent-text)] hover:underline"
+                className="sc-focus-ring shrink-0 rounded text-xs font-bold text-[color:var(--accent-text)] hover:underline"
                 aria-expanded={showLeftOut}
+                aria-controls="quest-left-out"
                 onClick={() => setShowLeftOut((v) => !v)}
               >
-                {showLeftOut ? 'Hide them' : 'Show them'}
+                {showLeftOut ? 'Hide' : 'Show'}
               </button>
-            </span>
-          </p>
-          {showLeftOut && (
-            <ul className="mt-1.5 max-h-40 space-y-0.5 overflow-y-auto pl-5">
-              {data.leftOut.map((l) => (
-                <li key={l.id}>
-                  <QuestLink id={l.id} className="hover:underline">
-                    {l.name}
-                  </QuestLink>{' '}
-                  · {l.reason === 'ended' ? 'ended' : 'start NPC not on a map'}
-                </li>
-              ))}
-            </ul>
+            </div>
+          )}
+          {showLeftOut && data.leftOut.length > 0 && (
+            <div id="quest-left-out" className="pt-1">
+              <p>
+                Their start NPC isn&apos;t on any map, or they&apos;ve ended. A script may still
+                place the NPC for some of them.
+              </p>
+              <ul className="mt-1.5 max-h-40 space-y-0.5 overflow-y-auto">
+                {data.leftOut.map((l) => (
+                  <li key={l.id} className="flex items-baseline justify-between gap-3">
+                    <QuestLink id={l.id} className="truncate hover:underline">
+                      {l.name}
+                    </QuestLink>
+                    <span className="shrink-0">
+                      {l.reason === 'ended' ? 'Ended' : 'No start NPC on a map'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
       )}
