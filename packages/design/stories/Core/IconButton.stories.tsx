@@ -73,7 +73,10 @@ export const Sunken: Story = { args: { variant: 'sunken', size: 28, label: 'Move
 export const SunkenDisabled: Story = {
   args: { variant: 'sunken', size: 28, label: 'Move up', disabled: true },
 };
-/** Close and clear buttons spin on hover instead of lifting. */
+/** Close and clear buttons spin their icon on hover instead of lifting; the square stays put. */
+export const Close: Story = {
+  args: { variant: 'sunken', size: 32, spin: true, icon: X, label: 'Close' },
+};
 export const RoundClose: Story = {
   args: { variant: 'sunken', round: true, spin: true, icon: X, label: 'Clear selection' },
 };

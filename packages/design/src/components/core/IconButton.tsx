@@ -17,7 +17,7 @@ export interface IconButtonProps extends Omit<
   size?: number;
   /** Fully round instead of the variant's rounded square */
   round?: boolean;
-  /** Rotates 90° on hover instead of lifting, for close and clear buttons */
+  /** Rotates the icon 90° on hover instead of lifting, for close and clear buttons */
   spin?: boolean;
   /** Shows the accent ring, e.g. while its popover is open */
   active?: boolean;
@@ -55,11 +55,14 @@ export function IconButton({
       ? 'none'
       : pressed
         ? 'scale(.94)'
-        : hovered
-          ? spin
-            ? 'rotate(90deg)'
-            : 'translateY(-2px)'
+        : hovered && !spin
+          ? 'translateY(-2px)'
           : 'none',
+  };
+  const glyphSpin: CSSProperties = {
+    display: 'grid',
+    transition: SPRING,
+    transform: live && hovered ? 'rotate(90deg)' : 'none',
   };
   const v: CSSProperties = {
     secondary: {
@@ -100,7 +103,13 @@ export function IconButton({
       {...bind}
       style={{ ...base, ...v, ...(round ? { borderRadius: 999 } : {}) }}
     >
-      <Icon icon={icon} size={Math.round(size * 0.45)} />
+      {spin ? (
+        <span style={glyphSpin}>
+          <Icon icon={icon} size={Math.round(size * 0.45)} />
+        </span>
+      ) : (
+        <Icon icon={icon} size={Math.round(size * 0.45)} />
+      )}
     </button>
   );
 }

@@ -46,8 +46,8 @@ export const DialogContent = forwardRef<
     >
       {children}
       {showCloseButton && (
-        <DialogPrimitive.Close className="bg-muted text-muted-foreground ease-spring hover:text-foreground focus-visible:ring-primary/30 absolute right-4 top-3.5 grid h-8 w-8 place-items-center rounded-[10px] transition-transform duration-300 hover:rotate-90 focus-visible:outline-none focus-visible:ring-4 disabled:pointer-events-none">
-          <X className="h-4 w-4" />
+        <DialogPrimitive.Close className="group/close bg-muted text-muted-foreground hover:text-foreground focus-visible:ring-primary/30 absolute right-4 top-3.5 grid h-8 w-8 place-items-center rounded-[10px] focus-visible:outline-none focus-visible:ring-4 disabled:pointer-events-none">
+          <X className="ease-spring h-4 w-4 transition-transform duration-300 group-hover/close:rotate-90" />
           <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
       )}
