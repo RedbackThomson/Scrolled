@@ -263,4 +263,22 @@ export default tseslint.config(
   },
 
   prettier,
+
+  // A separator character packs facts onto one line; lay them out or write a phrase instead.
+  // See "Separators" in docs/writing_conventions.md.
+  {
+    files: ['**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...['Literal[value=/·/]', 'TemplateElement[value.raw=/·/]', 'JSXText[value=/·/]'].map(
+          (selector) => ({
+            selector,
+            message:
+              'Don’t join facts with “·”. Remove it, lay the facts out, or write a phrase (docs/writing_conventions.md).',
+          }),
+        ),
+      ],
+    },
+  },
 );

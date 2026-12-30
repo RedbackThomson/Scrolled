@@ -166,6 +166,7 @@ The codebase used to refer to "Phase 1 / 2 / 3" implementation milestones. **Tho
 - **Numbers:** thousands separators in display (`12,345`), monospace font for IDs and counts.
 - **Em dashes** (`—`), not double hyphens (`--`). Curly quotes (`'`, `"`) are fine if surrounding code preserves them; ASCII (`'`, `"`) is also fine. Pick one per file and stay consistent.
 - **Level abbreviation:** `Lvl`, never `Lv` (or `Lv.`, `lv`, `lvl`). Always capital-L. Examples: `Lvl 5`, `needs Lvl 10`, table header `Lvl`. The full word `Level` / `level` is fine when there's room.
+- **Separators:** don't pack facts onto one line with a separator character such as `·`, and don't swap in a dash, bullet, pipe or comma to do the same job. Remove the fact if it isn't needed, lay it out (a second line, a right-aligned value, a labelled pair, a chip or count badge, an icon beside the value, or plain spacing), or write it as a phrase: "Rewards for Female Warrior", not "Rewards · Female · Warrior". Lint rejects `·` in code strings and JSX text.
 
 ---
 
