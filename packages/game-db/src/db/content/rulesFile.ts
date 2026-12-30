@@ -77,7 +77,9 @@ export const choiceSchema = z
   .strict();
 export type EntryChoice = z.infer<typeof choiceSchema>;
 
-const entityRef = z.object({ id: entityId, name: z.string().max(500) }).strict();
+// Earlier admin builds wrote a `type` beside id and name; dropping unknown keys
+// keeps those files opening.
+const entityRef = z.object({ id: entityId, name: z.string().max(500) }).strip();
 
 export const LINK_KINDS = [
   'mobDrop',

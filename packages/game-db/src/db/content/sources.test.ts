@@ -95,6 +95,14 @@ describe('shops and named sources', () => {
     expect(noSource()).toEqual([4031000]);
   });
 
+  it('opens files whose entry references carry extra keys', () => {
+    const f = {
+      ...emptyRulesFile(),
+      shops: [{ id: 's', npc: { id: 1, name: 'Shopkeeper', type: 'npc' }, item: ref(2000000) }],
+    };
+    expect(parseRulesFile(JSON.stringify(f)).shops![0]!.npc).toEqual({ id: 1, name: 'Shopkeeper' });
+  });
+
   it('keeps older files and rejects bad prices', () => {
     const old = parseRulesFile(serializeRulesFile(emptyRulesFile()));
     expect(old.shops).toBeUndefined();

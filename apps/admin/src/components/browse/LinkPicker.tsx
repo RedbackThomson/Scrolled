@@ -39,8 +39,10 @@ export function LinkPicker({ state }: { state: LinkPickerState }) {
     setAmount(1);
     state.close();
   };
-  const pick = (e: { id: number; name: string }) => {
+  const pick = (hit: { id: number; name: string }) => {
     if (!r) return;
+    // Search rows carry more than an entry reference; the rules file takes only id and name.
+    const e = { id: hit.id, name: hit.name };
     if (r.onPick) {
       void r.onPick(e, note.trim() || undefined);
       close();

@@ -1,8 +1,13 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Sqlite } from '@scrolled/game-db/db/sqlite';
-import { emptyRulesFile, parseRulesFile, type RulesFile } from '@scrolled/game-db/db/content';
+import {
+  emptyRulesFile,
+  parseRulesFile,
+  serializeRulesFile,
+  type RulesFile,
+} from '@scrolled/game-db/db/content';
 import { CURRENT_DATA_REVISION } from '@scrolled/game-db/db';
 import { createAdminApi, type AdminApi } from '@/workers/adminApi';
 import { useDraft } from '@/stores/draft';
@@ -83,6 +88,11 @@ describe('admin app', () => {
   beforeAll(() => {
     // Tab switches lose the entry panel; keep tests on Mobs from the start.
     useUi.getState().setType('mob');
+  });
+
+  afterEach(() => {
+    // Whatever a test built must still be a file the website can load.
+    expect(() => parseRulesFile(serializeRulesFile(useDraft.getState().file))).not.toThrow();
   });
 
   beforeEach(async () => {

@@ -46,7 +46,7 @@ export function CorrectionList() {
             icon={ClipboardPaste}
             onClick={() => setPasting(true)}
           >
-            Add many links…
+            Paste drops or shops…
           </Button>
         }
       />

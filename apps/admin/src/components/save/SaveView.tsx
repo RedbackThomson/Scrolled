@@ -8,6 +8,7 @@ import { useApplied } from '@/lib/useApplied';
 import { changeCount, useDraft } from '@/stores/draft';
 import { useUi } from '@/stores/ui';
 import { CorrectionList } from '@/components/save/CorrectionList';
+import { SourceList } from '@/components/save/SourceList';
 import { FileSide } from '@/components/save/FileSide';
 
 function NameList({
@@ -134,6 +135,7 @@ export function SaveView() {
             </Button>
           </div>
           <CorrectionList />
+          <SourceList />
         </div>
       </div>
       <FileSide />
