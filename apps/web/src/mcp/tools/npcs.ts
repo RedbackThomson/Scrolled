@@ -47,4 +47,15 @@ export const npcsQuests: ToolDefinition<typeof npcsQuestsSchema, unknown> = {
   execute: (input, ctx) => ctx.db.getNpcQuests(input.id),
 };
 
-export const npcTools = [npcsSearch, npcsGet, npcsMaps, npcsQuests];
+const npcsShopSchema = z.object({ id: idSchema });
+export const npcsShop: ToolDefinition<typeof npcsShopSchema, unknown> = {
+  name: 'npcs.listShop',
+  category: 'NPCs',
+  description:
+    'What this NPC sells and the price, cheapest first. Comes from the loaded rules file; empty without one.',
+  inputSchema: npcsShopSchema,
+  annotations: READ,
+  execute: (input, ctx) => ctx.db.getNpcShop(input.id),
+};
+
+export const npcTools = [npcsSearch, npcsGet, npcsMaps, npcsQuests, npcsShop];

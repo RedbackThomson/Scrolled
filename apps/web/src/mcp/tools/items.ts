@@ -87,6 +87,28 @@ export const itemsQuestsRewarding: ToolDefinition<typeof itemsQuestsRewardingSch
   execute: (input, ctx) => ctx.db.getItemRewardingQuests(input.id),
 };
 
+const itemsSoldBySchema = z.object({ id: idSchema });
+export const itemsSoldBy: ToolDefinition<typeof itemsSoldBySchema, unknown> = {
+  name: 'items.listSoldBy',
+  category: 'Items',
+  description:
+    'NPCs that sell this item and the price, in mesos or another item. Comes from the loaded rules file; empty without one.',
+  inputSchema: itemsSoldBySchema,
+  annotations: READ,
+  execute: (input, ctx) => ctx.db.getItemSoldBy(input.id),
+};
+
+const itemsOtherSourcesSchema = z.object({ id: idSchema });
+export const itemsOtherSources: ToolDefinition<typeof itemsOtherSourcesSchema, unknown> = {
+  name: 'items.listOtherSources',
+  category: 'Items',
+  description:
+    'Sources the rules file names for this item, such as events or boxes, with any NPC, map and percent chance.',
+  inputSchema: itemsOtherSourcesSchema,
+  annotations: READ,
+  execute: (input, ctx) => ctx.db.getItemNamedSources(input.id),
+};
+
 export const itemTools = [
   itemsSearch,
   itemsGet,
@@ -94,4 +116,6 @@ export const itemTools = [
   itemsDroppedBy,
   itemsQuestsRequiring,
   itemsQuestsRewarding,
+  itemsSoldBy,
+  itemsOtherSources,
 ];

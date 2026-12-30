@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Copy, Map as MapIcon, MapPin, ScrollText } from 'lucide-react';
+import { NpcShopSection } from '@/components/content-rules/NpcShopSection';
 import { DetailListSection } from '@/components/layout/DetailListSection';
 import { DetailHeader } from '@/components/layout/DetailHeader';
 import {
@@ -180,6 +181,7 @@ export default function NpcDetail() {
           ))}
         </DetailListSection>
       )}
+      <NpcShopSection id={id} />
     </DetailPageLayout>
   );
 }

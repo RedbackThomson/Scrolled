@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Copy, Gift, Skull } from 'lucide-react';
+import { ItemSourcesSections } from '@/components/content-rules/ItemSourcesSections';
 import { DetailListSection } from '@/components/layout/DetailListSection';
 import { DetailHeader } from '@/components/layout/DetailHeader';
 import {
@@ -295,6 +296,7 @@ export default function EquipDetail() {
           ))}
         </DetailListSection>
       )}
+      <ItemSourcesSections id={id} />
     </DetailPageLayout>
   );
 }
