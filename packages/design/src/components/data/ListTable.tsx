@@ -22,6 +22,8 @@ export interface ListTableProps<TData> {
   /** Accessible name for a row's open button */
   rowLabel?: (row: Row<TData>) => string;
   /** Rows can be picked by their sprite cell */
+  /** Columns that shrink to their content, such as a narrow sprite column in a table of few columns */
+  fitColumns?: readonly string[];
   selection?: {
     /** The column whose cell becomes the pick target */
     columnId: string;
@@ -41,8 +43,10 @@ export function ListTable<TData>({
   onRowOpen,
   openRowId,
   rowLabel,
+  fitColumns,
   selection,
 }: ListTableProps<TData>) {
+  const fit = (id: string) => (fitColumns?.includes(id) ? 'w-px' : undefined);
   const rows = table.getRowModel().rows;
   const columnCount = table.getVisibleLeafColumns().length;
   return (
@@ -53,7 +57,7 @@ export function ListTable<TData>({
             {group.headers.map((header) => {
               if (header.isPlaceholder) return <TableHead key={header.id} />;
               return (
-                <TableHead key={header.id}>
+                <TableHead key={header.id} className={fit(header.column.id)}>
                   {flexRender(header.column.columnDef.header, header.getContext())}
                 </TableHead>
               );
@@ -89,7 +93,7 @@ export function ListTable<TData>({
                 }
               >
                 {row.getVisibleCells().map((cell, idx) => (
-                  <TableCell key={cell.id}>
+                  <TableCell key={cell.id} className={fit(cell.column.id)}>
                     {idx === 0 && rowOverlay?.(row)}
                     {idx === 0 && onRowOpen && (
                       <button
