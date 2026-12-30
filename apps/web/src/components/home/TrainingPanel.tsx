@@ -1,16 +1,16 @@
-import { Fragment, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Crosshair, Info } from 'lucide-react';
+import { ArrowRight, Crosshair, Info, MapPin } from 'lucide-react';
 import { getDbClient } from '@/db';
-import type { TrainingSpot } from '@/db';
+import type { TrainingMob, TrainingSpot } from '@/db';
 import type { CharacterRecord } from '@/db/user';
 import { EntityAvatar } from '@/components/entity-display/EntityAvatar';
 import { MapLink, MobLink } from '@/components/entity-links';
 import { characterListFilters } from '@/components/characters/characterFilters';
 import { listHref } from '@/components/characters/characterListHref';
 import { useServerProfile } from '@/hooks/useServerProfile';
-import { Panel, ScoreBreakdown, ScoreGauge, ValueRow } from '@scrolled/design';
+import { Panel, ScoreBreakdown, ValueRow } from '@scrolled/design';
 
 const SHOWN = 4;
 
@@ -47,11 +47,7 @@ export function TrainingPanel({ character }: { character: CharacterRecord }) {
       gap={8}
       icon={Crosshair}
       title="Where to train"
-      subtitle={
-        data
-          ? `Mobs at Lvl ${data.minLevel}–${data.maxLevel} · most EXP per HP for their level`
-          : 'Most EXP per HP for their level'
-      }
+      subtitle={data ? `Mobs at Lvl ${data.minLevel}–${data.maxLevel}` : undefined}
     >
       {data && data.spots.length === 0 && (
         <p className="text-muted-foreground px-1.5 py-2 text-sm">
@@ -60,15 +56,13 @@ export function TrainingPanel({ character }: { character: CharacterRecord }) {
       )}
       <ul>
         {data?.spots.map((spot) => (
-          <SpotRow key={spot.map?.id ?? `mob-${spot.mobs[0]!.id}`} spot={spot} />
+          <SpotRow key={spot.map?.id ?? `mob-${spot.mobs[0]!.id}`} spot={spot} grind={data.grind} />
         ))}
       </ul>
       <div className="text-muted-foreground flex items-start justify-between gap-2 px-1.5 pt-1.5 text-[11.5px]">
         <span className="flex items-start gap-1.5">
           <Info className="mt-px h-3.5 w-3.5 shrink-0" />
-          {data?.grind === false
-            ? 'Each map is where the mob spawns most.'
-            : 'Each map is where the mob scores highest for grinding. Mobs too sparse to farm are left out.'}
+          Ranked by EXP for HP, against mobs near their level.
         </span>
         <Link
           to={allHref}
@@ -81,61 +75,90 @@ export function TrainingPanel({ character }: { character: CharacterRecord }) {
   );
 }
 
-function SpotRow({ spot }: { spot: TrainingSpot }) {
+function SpotRow({ spot, grind }: { spot: TrainingSpot; grind: boolean }) {
+  const { applyExp, expRate } = useServerProfile();
   const lead = spot.mobs[0]!;
-  const headline = `Beats ${lead.percentile}% of mobs near Lvl ${lead.level} on EXP per HP`;
+  const expFor = (m: TrainingMob) => applyExp(m.exp) ?? m.exp;
+  const rated = expRate !== 1;
   return (
     <ValueRow
       leading={<EntityAvatar entity="mob" id={lead.id} size={32} alt={lead.name} />}
       title={
-        spot.map ? (
-          <MapLink
-            id={spot.map.id}
-            className="block truncate hover:underline"
-            triggerClassName="block min-w-0"
-          >
-            {spot.map.name ?? `Map ${spot.map.id}`}
-          </MapLink>
-        ) : (
-          <MobLink
-            id={lead.id}
-            className="block truncate hover:underline"
-            triggerClassName="block min-w-0"
-          >
-            {lead.name}
-          </MobLink>
+        <span className="flex min-w-0 gap-x-3 overflow-hidden">
+          {spot.mobs.map((m) => (
+            <span key={m.id} className="flex min-w-0 shrink items-baseline gap-1">
+              <MobLink
+                id={m.id}
+                className="truncate hover:underline"
+                triggerClassName="min-w-0 truncate"
+              >
+                {m.name}
+              </MobLink>
+              <span className="shrink-0 font-semibold text-[color:var(--text-2)]">
+                Lvl {m.level}
+              </span>
+            </span>
+          ))}
+        </span>
+      }
+      subtitle={
+        spot.map && (
+          <span className="inline-flex max-w-full items-center gap-1">
+            <MapPin aria-hidden className="h-3 w-3 shrink-0" />
+            <MapLink id={spot.map.id} className="truncate hover:underline">
+              {spot.map.name ?? `Map ${spot.map.id}`}
+            </MapLink>
+          </span>
         )
       }
-      subtitle={spot.mobs.map((m, i) => (
-        <Fragment key={m.id}>
-          {i > 0 && ' · '}
-          <MobLink id={m.id} className="hover:underline">
-            {m.name}
-          </MobLink>{' '}
-          Lvl {m.level}
-        </Fragment>
-      ))}
-      value={
-        <ScoreGauge
-          value={lead.percentile}
-          label={headline}
-          details={
-            <ScoreBreakdown
-              title={headline}
-              rows={spot.mobs.flatMap((m) => [
-                { label: m.name, value: `Beats ${m.percentile}%` },
-                ...(m.killsPerMin !== null
-                  ? [
-                      {
-                        label: 'Kills per minute',
-                        value: Math.round(m.killsPerMin).toLocaleString(),
-                      },
-                      { label: 'Spawn points', value: (m.spawns ?? 0).toLocaleString() },
-                    ]
-                  : []),
-              ])}
-            />
-          }
+      value={expFor(lead).toLocaleString()}
+      valueLabel={rated ? `EXP per kill ×${expRate}` : 'EXP per kill'}
+      detailsLabel={`Details for ${spot.mobs.map((m) => m.name).join(' and ')}`}
+      details={
+        <ScoreBreakdown
+          title={spot.mobs.map((m) => m.name).join(' and ')}
+          subtitle={spot.map ? `at ${spot.map.name ?? `Map ${spot.map.id}`}` : undefined}
+          sections={[
+            ...spot.mobs.map((m) => ({
+              heading: spot.mobs.length > 1 ? `Mob: ${m.name}` : 'Mob',
+              lead: `${m.name} gives more EXP for its HP than ${m.percentile}% of mobs near Lvl ${m.level}.`,
+              rows: [
+                {
+                  label: rated ? `EXP per kill (×${expRate})` : 'EXP per kill',
+                  value: expFor(m).toLocaleString(),
+                },
+                { label: 'HP', value: m.hp.toLocaleString() },
+              ],
+            })),
+            ...(spot.map
+              ? [
+                  {
+                    heading: 'Map',
+                    lead: grind
+                      ? 'Where these mobs score highest for grinding.'
+                      : 'Where these mobs spawn most.',
+                    rows: spot.mobs.flatMap((m) =>
+                      m.killsPerMin === null
+                        ? []
+                        : [
+                            {
+                              label:
+                                spot.mobs.length > 1
+                                  ? `${m.name}: kills per minute (estimate)`
+                                  : 'Kills per minute (estimate)',
+                              value: `~${Math.round(m.killsPerMin).toLocaleString()}`,
+                            },
+                            {
+                              label:
+                                spot.mobs.length > 1 ? `${m.name}: spawn points` : 'Spawn points',
+                              value: (m.spawns ?? 0).toLocaleString(),
+                            },
+                          ],
+                    ),
+                  },
+                ]
+              : []),
+          ]}
         />
       }
     />

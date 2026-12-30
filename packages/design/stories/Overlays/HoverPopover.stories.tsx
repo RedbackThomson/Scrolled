@@ -44,3 +44,23 @@ export const AlignEnd: Story = {
     ),
   ],
 };
+
+/** Opens to the left of the trigger, top-aligned, so the trigger's row and the rows under it stay readable. */
+export const Beside: Story = {
+  args: { side: 'beside', openOnClick: true },
+  decorators: [
+    (Story) => (
+      <div style={{ display: 'flex', justifyContent: 'flex-end', paddingLeft: 320 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+/** Also opens on click or tap, for touch screens; a tap outside closes it. */
+export const OpenOnClick: Story = {
+  args: {
+    openOnClick: true,
+    children: <button type="button">Tap me</button>,
+  },
+};

@@ -49,14 +49,25 @@ interface HoverPopoverProps {
    * the viewport (e.g. infobox values in a right-side aside).
    */
   align?: 'start' | 'end';
+  /**
+   * `beside` opens the card to the left of the trigger, top-aligned with it,
+   * so a row and the rows under it stay readable. It falls back to below or
+   * above when there isn't room on the left.
+   */
+  side?: 'below' | 'beside';
+  /** Open on click or tap as well as hover and focus, for touch screens. A tap outside closes it. */
+  openOnClick?: boolean;
 }
 
 const POPOVER_HEIGHT_GUESS = 240;
+const POPOVER_WIDTH_GUESS = 280;
+const GAP = 8;
 
 // The card grows out of the corner nearest its trigger.
 const GROW_FROM = {
   bottom: { start: 'origin-top-left', end: 'origin-top-right' },
   top: { start: 'origin-bottom-left', end: 'origin-bottom-right' },
+  left: { start: 'origin-top-right', end: 'origin-top-right' },
 } as const;
 
 export function HoverPopover({
@@ -71,6 +82,8 @@ export function HoverPopover({
   triggerProps,
   onTriggerClick,
   align = 'start',
+  side = 'below',
+  openOnClick,
 }: HoverPopoverProps) {
   const triggerRef = useRef<HTMLSpanElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -78,7 +91,7 @@ export function HoverPopover({
   const [coords, setCoords] = useState<{
     top: number;
     left: number;
-    placement: 'top' | 'bottom';
+    placement: 'top' | 'bottom' | 'left';
     align: 'start' | 'end';
   } | null>(null);
   const showTimer = useRef<number | null>(null);
@@ -111,6 +124,16 @@ export function HoverPopover({
     const t = triggerRef.current;
     if (!t) return;
     const r = t.getBoundingClientRect();
+    if (side === 'beside' && r.left - GAP - POPOVER_WIDTH_GUESS >= 0) {
+      const maxTop = window.innerHeight - POPOVER_HEIGHT_GUESS - GAP;
+      setCoords({
+        top: Math.max(GAP, Math.min(r.top, maxTop)),
+        left: r.left - GAP,
+        placement: 'left',
+        align: 'end',
+      });
+      return;
+    }
     // Flip above if there's no room below but there is above.
     const fitsBelow = r.bottom + 4 + POPOVER_HEIGHT_GUESS <= window.innerHeight;
     const placement: 'top' | 'bottom' =
@@ -125,7 +148,7 @@ export function HoverPopover({
       placement,
       align,
     });
-  }, [align]);
+  }, [align, side]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -138,15 +161,32 @@ export function HoverPopover({
     };
   }, [open, place]);
 
-  // Escape closes the popover.
+  // Escape closes the popover; so does a tap outside one that opens on click.
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
     };
+    const onPointer = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (triggerRef.current?.contains(target) || popoverRef.current?.contains(target)) return;
+      setOpen(false);
+    };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open]);
+    if (openOnClick) document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
+  }, [open, openOnClick]);
+
+  const handleClick = () => {
+    if (openOnClick) {
+      cancelTimers();
+      setOpen(true);
+    }
+    onTriggerClick?.();
+  };
 
   return (
     <>
@@ -158,7 +198,7 @@ export function HoverPopover({
         onMouseLeave={startHide}
         onFocus={startShow}
         onBlur={startHide}
-        onClick={onTriggerClick}
+        onClick={handleClick}
         {...triggerProps}
       >
         {children}

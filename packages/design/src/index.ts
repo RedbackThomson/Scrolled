@@ -137,6 +137,7 @@ export {
   ScoreBreakdown,
   type ScoreBreakdownProps,
   type ScoreBreakdownRow,
+  type ScoreBreakdownSection,
 } from './components/data/ScoreBreakdown';
 export { SelectableSlot, type SelectableSlotProps } from './components/data/SelectableSlot';
 export { SelectionDock, type SelectionDockProps } from './components/data/SelectionDock';

@@ -4,6 +4,7 @@ import { ValueRow } from '../../src/components/data/ValueRow';
 import { SlotTile } from '../../src/components/entity/SlotTile';
 import { TickButton } from '../../src/components/forms/TickButton';
 import { Chip } from '../../src/components/core/Chip';
+import { ScoreBreakdown } from '../../src/components/data/ScoreBreakdown';
 
 const meta = {
   title: 'Data/ValueRow',
@@ -18,7 +19,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <ul style={{ width: 420, listStyle: 'none', padding: 0 }}>
+      <ul style={{ width: 420, listStyle: 'none', padding: 0, marginLeft: 'auto' }}>
         <Story />
       </ul>
     ),
@@ -45,5 +46,32 @@ export const Ratio: Story = {
     subtitle: 'Lvl 55 · Excavation Site',
     value: '0.11',
     valueLabel: 'EXP per HP',
+  },
+};
+
+/** The value opens a card on hover, focus or tap, beside the row so the row stays readable. */
+export const WithDetails: Story = {
+  args: {
+    title: 'Blood Reindeer Lvl 141',
+    subtitle: 'Under the Castle Walls 3',
+    value: '162,560',
+    valueLabel: 'EXP per kill ×3.2',
+    detailsLabel: 'Details for Blood Reindeer',
+    details: (
+      <ScoreBreakdown
+        title="Blood Reindeer"
+        sections={[
+          {
+            heading: 'Mob',
+            lead: 'Blood Reindeer gives more EXP for its HP than 27% of mobs near Lvl 141.',
+            rows: [{ label: 'HP', value: '7,750,000' }],
+          },
+          {
+            heading: 'Map',
+            rows: [{ label: 'Kills per minute (estimate)', value: '~10' }],
+          },
+        ]}
+      />
+    ),
   },
 };

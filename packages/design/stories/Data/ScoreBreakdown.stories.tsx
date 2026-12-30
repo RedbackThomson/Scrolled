@@ -41,3 +41,30 @@ export const Unreachable: Story = {
     ],
   },
 };
+
+/** Labelled groups, for a card that describes two things, such as a mob and the map it spawns on. */
+export const Sections: Story = {
+  args: {
+    title: 'Blood Reindeer',
+    subtitle: 'at Under the Castle Walls 3',
+    rows: [],
+    sections: [
+      {
+        heading: 'Mob',
+        lead: 'Blood Reindeer gives more EXP for its HP than 27% of mobs near Lvl 141.',
+        rows: [
+          { label: 'EXP per kill (×3.2)', value: '162,560' },
+          { label: 'HP', value: '7,750,000' },
+        ],
+      },
+      {
+        heading: 'Map',
+        lead: 'Where it scores highest for grinding.',
+        rows: [
+          { label: 'Kills per minute (estimate)', value: '~10' },
+          { label: 'Spawn points', value: '6' },
+        ],
+      },
+    ],
+  },
+};
