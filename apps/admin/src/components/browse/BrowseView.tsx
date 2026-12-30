@@ -11,6 +11,7 @@ import {
   Eye,
   EyeOff,
   Map as MapIcon,
+  PencilLine,
   Sparkles,
   UserX,
   type LucideIcon,
@@ -58,6 +59,7 @@ import { useDraft } from '@/stores/draft';
 import { useUi } from '@/stores/ui';
 import { BrowseFilterPanel } from '@/components/browse/BrowseFilterPanel';
 import { useBrowseCounts } from '@/lib/useBrowseCounts';
+import { BulkEditDialog } from '@/components/browse/BulkEditDialog';
 import { EntryPanel } from '@/components/browse/EntryPanel';
 import { LinkPicker } from '@/components/browse/LinkPicker';
 import { useLinkPicker } from '@/components/browse/useLinkPicker';
@@ -135,6 +137,7 @@ export function BrowseView() {
   const ui = useUi();
   const change = useDraft((s) => s.change);
   const picker = useLinkPicker();
+  const [bulkIds, setBulkIds] = useState<number[] | null>(null);
   const def = CONTENT_TYPE_DEFS[ui.type];
   const { status, content } = splitStatus(ui.filters);
 
@@ -428,6 +431,7 @@ export function BrowseView() {
             onRowOpen={(row) => ui.openEntry(ui.type, row.original.id)}
             openRowId={ui.entry?.type === ui.type ? String(ui.entry.id) : null}
             rowLabel={(row) => `Open ${row.original.name}`}
+            fitColumns={[SLOT]}
             selection={{
               columnId: SLOT,
               isSelected: selection.isSelected,
@@ -477,6 +481,14 @@ export function BrowseView() {
               >
                 Remove my choice
               </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={PencilLine}
+                onClick={async () => setBulkIds((await selectedEntries()).map((e) => e.id))}
+              >
+                Edit a field…
+              </Button>
               {ui.type === 'mob' && (
                 <Button
                   size="sm"
@@ -500,6 +512,7 @@ export function BrowseView() {
         />
       )}
       <LinkPicker state={picker} />
+      <BulkEditDialog type={ui.type} ids={bulkIds} onClose={() => setBulkIds(null)} />
     </>
   );
 }

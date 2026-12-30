@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Sqlite } from '@scrolled/game-db/db/sqlite';
 import { emptyRulesFile, parseRulesFile, type RulesFile } from '@scrolled/game-db/db/content';
@@ -186,6 +186,28 @@ describe('admin app', () => {
       ]),
     );
     expect(await within(hp).findByText('None')).toBeInTheDocument();
+  });
+
+  it('sets one field on several mobs as a single step to undo', async () => {
+    renderApp();
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Snail' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Test Dummy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit a field…' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('option', { name: 'EXP' }));
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'EXP' }), {
+      target: { value: '0' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Set on 2 mobs' }));
+    await waitFor(() =>
+      expect(useDraft.getState().file.corrections).toMatchObject([
+        { entity: { id: 500 }, field: 'exp', from: 3, to: 0 },
+      ]),
+    );
+    // The dummy already had 0 EXP, so only the snail changes.
+    expect(useDraft.getState().past).toHaveLength(1);
+    act(() => useDraft.getState().undo());
+    expect(useDraft.getState().file.corrections).toEqual([]);
   });
 
   it('exports a rules file and opens it again', async () => {

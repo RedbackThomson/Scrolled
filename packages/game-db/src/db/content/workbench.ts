@@ -487,6 +487,29 @@ export class ContentWorkbench {
       .map((r) => String(r.v));
   }
 
+  /** One editable field's current value for many entries, for editing them together. */
+  editValues(
+    type: ContentType,
+    ids: number[],
+    fieldId: string,
+  ): { id: number; name: string; value: string | number | null }[] {
+    const field = EDIT_FIELDS[type].find((f) => f.id === fieldId);
+    if (!field || ids.length === 0) return [];
+    const def = CONTENT_TYPE_DEFS[type];
+    const out: { id: number; name: string; value: string | number | null }[] = [];
+    for (let i = 0; i < ids.length; i += 500) {
+      const chunk = ids.slice(i, i + 500);
+      out.push(
+        ...this.sql.selectObjects<{ id: number; name: string; value: string | number | null }>(
+          `SELECT t.id, ${nameSql(type)} AS name, t.${field.column} AS value FROM main.${def.table} t
+           WHERE t.id IN (${chunk.map(() => '?').join(',')})${def.base ? ` AND ${def.base}` : ''}`,
+          chunk,
+        ),
+      );
+    }
+    return out;
+  }
+
   /** Values already used in an editable choice field, most used first. */
   editChoices(type: ContentType, fieldId: string): string[] {
     const field = EDIT_FIELDS[type].find((f) => f.id === fieldId);

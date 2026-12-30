@@ -97,6 +97,11 @@ export function createAdminApi(sql: Sqlite) {
       );
     },
 
+    async editValues(type: ContentType, ids: number[], fieldId: string) {
+      await ensureOpen();
+      return wb.editValues(type, ids, fieldId);
+    },
+
     async editChoices(type: ContentType, fieldId: string) {
       await ensureOpen();
       return wb.editChoices(type, fieldId);
