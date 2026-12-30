@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type RefObject,
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -57,6 +58,8 @@ interface HoverPopoverProps {
   side?: 'below' | 'beside';
   /** Open on click or tap as well as hover and focus, for touch screens. A tap outside closes it. */
   openOnClick?: boolean;
+  /** For `beside`: the element to open beside, such as the trigger's whole row. Defaults to the trigger. */
+  anchorRef?: RefObject<HTMLElement | null>;
 }
 
 const POPOVER_HEIGHT_GUESS = 240;
@@ -84,6 +87,7 @@ export function HoverPopover({
   align = 'start',
   side = 'below',
   openOnClick,
+  anchorRef,
 }: HoverPopoverProps) {
   const triggerRef = useRef<HTMLSpanElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -124,13 +128,26 @@ export function HoverPopover({
     const t = triggerRef.current;
     if (!t) return;
     const r = t.getBoundingClientRect();
-    if (side === 'beside' && r.left - GAP - POPOVER_WIDTH_GUESS >= 0) {
+    const a = side === 'beside' ? (anchorRef?.current?.getBoundingClientRect() ?? r) : r;
+    if (side === 'beside' && a.left - GAP - POPOVER_WIDTH_GUESS >= 0) {
       const maxTop = window.innerHeight - POPOVER_HEIGHT_GUESS - GAP;
       setCoords({
-        top: Math.max(GAP, Math.min(r.top, maxTop)),
-        left: r.left - GAP,
+        top: Math.max(GAP, Math.min(a.top, maxTop)),
+        left: a.left - GAP,
         placement: 'left',
         align: 'end',
+      });
+      return;
+    }
+    if (side === 'beside') {
+      // No room on the left (a phone): open under or over the whole anchor, kept on screen.
+      const below = a.bottom + 4 + POPOVER_HEIGHT_GUESS <= window.innerHeight;
+      const maxLeft = Math.max(GAP, window.innerWidth - POPOVER_WIDTH_GUESS - GAP);
+      setCoords({
+        top: below || a.top < POPOVER_HEIGHT_GUESS ? a.bottom + 4 : a.top - 4,
+        left: Math.min(Math.max(GAP, a.left), maxLeft),
+        placement: below || a.top < POPOVER_HEIGHT_GUESS ? 'bottom' : 'top',
+        align: 'start',
       });
       return;
     }
@@ -148,7 +165,7 @@ export function HoverPopover({
       placement,
       align,
     });
-  }, [align, side]);
+  }, [align, side, anchorRef]);
 
   useLayoutEffect(() => {
     if (!open) return;

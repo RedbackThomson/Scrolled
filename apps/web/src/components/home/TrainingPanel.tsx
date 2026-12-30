@@ -134,9 +134,14 @@ function SpotRow({ spot, grind }: { spot: TrainingSpot; grind: boolean }) {
               ? [
                   {
                     heading: 'Map',
-                    lead: grind
-                      ? 'Where these mobs score highest for grinding.'
-                      : 'Where these mobs spawn most.',
+                    lead:
+                      spot.mobs.length > 1
+                        ? grind
+                          ? 'Where these mobs score highest for grinding.'
+                          : 'Where these mobs spawn most.'
+                        : grind
+                          ? 'Where it scores highest for grinding.'
+                          : 'Where it spawns most.',
                     rows: spot.mobs.flatMap((m) =>
                       m.killsPerMin === null
                         ? []

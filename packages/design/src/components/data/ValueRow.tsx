@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { HoverPopover } from '../overlays/HoverPopover';
 
 export interface ValueRowProps {
@@ -32,6 +32,7 @@ export function ValueRow({
   details,
   detailsLabel,
 }: ValueRowProps) {
+  const rowRef = useRef<HTMLLIElement>(null);
   const figure = value != null && (
     <span className="shrink-0 text-right text-[13px] font-bold tabular-nums">
       {value}
@@ -43,7 +44,10 @@ export function ValueRow({
     </span>
   );
   return (
-    <li className="flex items-center gap-2.5 rounded-xl px-1.5 py-[7px] hover:bg-[var(--surface-row-hover)]">
+    <li
+      ref={rowRef}
+      className="flex items-center gap-2.5 rounded-xl px-1.5 py-[7px] hover:bg-[var(--surface-row-hover)]"
+    >
       {leading}
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-1.5 text-[13.5px] font-bold">{title}</div>
@@ -52,7 +56,7 @@ export function ValueRow({
         )}
       </div>
       {details && figure ? (
-        <HoverPopover content={details} side="beside" openOnClick delay={150}>
+        <HoverPopover content={details} side="beside" anchorRef={rowRef} openOnClick delay={150}>
           <button
             type="button"
             aria-label={detailsLabel}
