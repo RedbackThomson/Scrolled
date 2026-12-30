@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 
-export type StringFilterMode = 'contains' | 'prefix' | 'suffix' | 'equals';
+export type StringFilterMode = 'contains' | 'prefix' | 'suffix' | 'equals' | 'excludes';
 
 /** One column's filter value, as list queries and addresses carry it. */
 export type ColumnFilter =

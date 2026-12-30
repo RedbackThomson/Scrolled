@@ -234,7 +234,11 @@ export function applyFilters(
             : filter.mode === 'equals'
               ? esc
               : `%${esc}%`;
-      where.push(`${spec.col} LIKE ? ESCAPE '\\'`);
+      where.push(
+        filter.mode === 'excludes'
+          ? `COALESCE(${spec.col} NOT LIKE ? ESCAPE '\\', 1)`
+          : `${spec.col} LIKE ? ESCAPE '\\'`,
+      );
       params.push(pattern);
     } else if (spec.type === 'string' && filter.kind === 'enum' && filter.values.length > 0) {
       // Enum on a TEXT column → `col IN (?, ?, …)`. One value collapses

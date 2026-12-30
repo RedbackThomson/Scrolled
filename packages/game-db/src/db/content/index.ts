@@ -6,3 +6,4 @@ export * from './apply';
 export * from './views';
 export * from './examples';
 export * from './workbench';
+export * from './filterMap';

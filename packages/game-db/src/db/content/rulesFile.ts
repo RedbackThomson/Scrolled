@@ -21,6 +21,7 @@ export const TEXT_OPS = [
   'contains',
   'notContains',
   'startsWith',
+  'endsWith',
   'equals',
   'nonLatin',
   'latinOnly',

@@ -11,7 +11,7 @@ export interface CompiledWhere {
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const OPS_BY_KIND: Record<ContentField['kind'], readonly ConditionOp[]> = {
-  text: ['contains', 'notContains', 'startsWith', 'equals', 'nonLatin', 'latinOnly'],
+  text: ['contains', 'notContains', 'startsWith', 'endsWith', 'equals', 'nonLatin', 'latinOnly'],
   number: ['gte', 'lte', 'eq', 'gt', 'lt'],
   date: ['before', 'after', 'set', 'unset'],
   bool: ['yes', 'no'],
@@ -57,6 +57,11 @@ function compileCondition(type: ContentType, c: Condition): CompiledWhere {
       return {
         sql: `(${e}) LIKE ? ESCAPE '\\'`,
         params: [`${escapeLikeLiteral(String(c.value))}%`],
+      };
+    case 'endsWith':
+      return {
+        sql: `(${e}) LIKE ? ESCAPE '\\'`,
+        params: [`%${escapeLikeLiteral(String(c.value))}`],
       };
     case 'equals':
       return { sql: `LOWER(${e}) = LOWER(?)`, params: [String(c.value)] };

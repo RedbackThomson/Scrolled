@@ -1,3 +1,4 @@
+import type { ColumnFilter, ColumnHistogram } from '@scrolled/list-filters';
 import type { Sqlite } from '../sqlite';
 import { escapeLikeLiteral } from '../queries/shared/filters';
 import {
@@ -8,6 +9,7 @@ import {
   type CorrectionResult,
 } from './apply';
 import { compileConditions, isAbsenceCondition } from './compile';
+import { filtersToConditions } from './filterMap';
 import {
   CONTENT_FIELDS,
   CONTENT_TYPE_DEFS,
@@ -34,6 +36,8 @@ export interface BrowseQuery {
   search?: string;
   match?: 'all' | 'any';
   conditions?: (Condition | ConditionGroup)[];
+  /** List filters, turned into conditions through the shared mapping */
+  filters?: Record<string, ColumnFilter>;
   status?: 'all' | 'visible' | 'hidden';
   sort?: { field: string; dir: 'asc' | 'desc' };
   offset?: number;
@@ -262,7 +266,9 @@ export class ContentWorkbench {
     return this.hiddenByKind.get(CONTENT_TYPE_DEFS[type].hiddenKind)?.has(id) ?? false;
   }
 
-  private where(q: Pick<BrowseQuery, 'type' | 'search' | 'match' | 'conditions' | 'status'>) {
+  private where(
+    q: Pick<BrowseQuery, 'type' | 'search' | 'match' | 'conditions' | 'filters' | 'status'>,
+  ) {
     const def = CONTENT_TYPE_DEFS[q.type];
     const parts: string[] = [];
     const params: (string | number)[] = [];
@@ -283,6 +289,12 @@ export class ContentWorkbench {
     if (compiled) {
       parts.push(`(${compiled.sql})`);
       params.push(...compiled.params);
+    }
+    const fromFilters = q.filters ? filtersToConditions(q.type, q.filters) : [];
+    const filtered = fromFilters.length ? compileConditions(q.type, 'all', fromFilters) : null;
+    if (filtered) {
+      parts.push(`(${filtered.sql})`);
+      params.push(...filtered.params);
     }
     if (q.status && q.status !== 'all') {
       parts.push(
@@ -386,6 +398,72 @@ export class ContentWorkbench {
     }
     const order = new Map(ids.map((id, i) => [id, i]));
     return out.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+  }
+
+  /** Rows each filter set leaves, in order. */
+  countMany(
+    type: ContentType,
+    sets: readonly Record<string, ColumnFilter>[],
+    status: BrowseQuery['status'] = 'all',
+  ): number[] {
+    const def = CONTENT_TYPE_DEFS[type];
+    return sets.map((filters) => {
+      const w = this.where({ type, filters, status });
+      return Number(
+        this.sql.selectValue(`SELECT COUNT(*) FROM main.${def.table} t ${w.sql}`, bind(w.params)) ??
+          0,
+      );
+    });
+  }
+
+  /** A number field's spread under the given filters, in equal-width bins. */
+  histogram(
+    type: ContentType,
+    fieldId: string,
+    filters: Record<string, ColumnFilter>,
+    bins = 14,
+    status: BrowseQuery['status'] = 'all',
+  ): ColumnHistogram | null {
+    const field = findField(type, fieldId);
+    if (!field || field.kind !== 'number') return null;
+    const def = CONTENT_TYPE_DEFS[type];
+    const w = this.where({ type, filters, status });
+    const values = this.sql
+      .selectObjects<{ v: number | null }>(
+        `SELECT (${field.sql}) AS v FROM main.${def.table} t ${w.sql}`,
+        bind(w.params),
+      )
+      .map((r) => r.v)
+      .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+    if (values.length === 0) return null;
+    let min = Infinity;
+    let max = -Infinity;
+    for (const v of values) {
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+    const integral = values.every(Number.isInteger);
+    const span = max - min;
+    const raw = span === 0 ? 1 : span / bins;
+    const binWidth = integral ? Math.max(1, Math.ceil(raw)) : raw;
+    const count = span === 0 ? 1 : Math.min(bins, Math.floor(span / binWidth) + 1);
+    const out = Array<number>(count).fill(0);
+    for (const v of values) out[Math.min(count - 1, Math.floor((v - min) / binWidth))]! += 1;
+    return { min, max, binWidth, bins: out };
+  }
+
+  /** The values a choice field takes in this dataset, most common first. */
+  choiceValues(type: ContentType, fieldId: string): string[] {
+    const field = findField(type, fieldId);
+    if (!field?.choices) return [];
+    const def = CONTENT_TYPE_DEFS[type];
+    return this.sql
+      .selectObjects<{ v: string }>(
+        `SELECT (${field.sql}) AS v, COUNT(*) AS n FROM main.${def.table} t
+         ${def.base ? `WHERE ${def.base}` : ''}
+         GROUP BY v HAVING v IS NOT NULL AND v <> '' ORDER BY n DESC, v LIMIT 200`,
+      )
+      .map((r) => String(r.v));
   }
 
   ruleMatches(rule: Pick<ContentRule, 'type' | 'match' | 'conditions'>): number[] {

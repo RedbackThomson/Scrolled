@@ -59,7 +59,10 @@ export function paramsToFilters(
       if (value) {
         out[id] = {
           kind: 'string',
-          mode: mode === 'prefix' || mode === 'suffix' || mode === 'equals' ? mode : 'contains',
+          mode:
+            mode === 'prefix' || mode === 'suffix' || mode === 'equals' || mode === 'excludes'
+              ? mode
+              : 'contains',
           value,
         };
       }

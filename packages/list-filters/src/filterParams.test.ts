@@ -36,4 +36,14 @@ describe('filter params', () => {
     expect(sameParams(pickFilterParams(saved), { f_type: 'claw' })).toBe(true);
     expect(sameParams(pickFilterParams(saved), { f_type: 'claw', f_level_min: '1' })).toBe(false);
   });
+
+  it('round-trips a "doesn’t contain" text filter', () => {
+    const filters: Record<string, ColumnFilter> = {
+      name: { kind: 'string', mode: 'excludes', value: 'test' },
+    };
+    const specs = [{ id: 'name', type: 'string' as const }];
+    const params = filtersToParams(filters, specs);
+    expect(params).toEqual({ f_name: 'test', f_name_mode: 'excludes' });
+    expect(paramsToFilters(params, specs)).toEqual(filters);
+  });
 });

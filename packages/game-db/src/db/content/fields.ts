@@ -64,6 +64,8 @@ export interface ContentField {
   help?: string;
   /** Column an author may correct directly, when the field maps to one. */
   column?: string;
+  /** A text field with a short set of values, offered as a list to pick from. */
+  choices?: true;
 }
 
 const text = (id: string, label: string, sql: string, extra: Partial<ContentField> = {}) =>
@@ -127,7 +129,7 @@ function itemLike(prefix: 'item' | 'equip'): ContentField[] {
 function equipFields(): ContentField[] {
   return [
     text('name', 'name', 't.name', { column: 'name' }),
-    text('slot', 'slot', 't.slot'),
+    text('slot', 'slot', 't.slot', { choices: true }),
     num('level', 'required level', 't.required_level', { column: 'required_level' }),
     num('requiredJob', 'job requirement code', 't.required_job'),
     num('attack', 'attack', 't.attack'),
@@ -140,7 +142,7 @@ function equipFields(): ContentField[] {
 export const CONTENT_FIELDS: Record<ContentType, ContentField[]> = {
   quest: [
     text('name', 'name', 't.name', { column: 'name' }),
-    text('area', 'area', 't.parent'),
+    text('area', 'area', 't.parent', { choices: true }),
     num('level', 'required level', 't.required_level', { column: 'required_level' }),
     num('exp', 'EXP reward', 't.reward_exp', { column: 'reward_exp' }),
     num('meso', 'meso reward', 't.reward_meso', { column: 'reward_meso' }),
@@ -228,14 +230,14 @@ export const CONTENT_FIELDS: Record<ContentType, ContentField[]> = {
   ],
   item: [
     text('name', 'name', 't.name', { column: 'name' }),
-    text('category', 'category', 't.category'),
+    text('category', 'category', 't.category', { choices: true }),
     ...itemLike('item'),
   ],
   equip: equipFields(),
-  weapon: [text('weaponType', 'weapon type', 't.equip_type'), ...equipFields()],
+  weapon: [text('weaponType', 'weapon type', 't.equip_type', { choices: true }), ...equipFields()],
   map: [
     text('name', 'name', "COALESCE(t.name, '')", { column: 'name' }),
-    text('area', 'area', 't.street_name', { column: 'street_name' }),
+    text('area', 'area', 't.street_name', { column: 'street_name', choices: true }),
     bool('named', 'has a name', "COALESCE(t.name, '') <> ''", 'has a name', 'has no name'),
     num(
       'mobs',

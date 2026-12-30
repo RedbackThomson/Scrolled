@@ -13,7 +13,9 @@ export function isFilterActive(f: ColumnFilter | undefined): f is ColumnFilter {
 
 /** The short value shown in a facet pill or chip, e.g. "30 – 50", "Thief +2", "≥ 20". */
 export function filterValueLabel(col: FilterableCol, filter: ColumnFilter): string {
-  if (filter.kind === 'string') return `“${filter.value}”`;
+  if (filter.kind === 'string') {
+    return filter.mode === 'excludes' ? `not “${filter.value}”` : `“${filter.value}”`;
+  }
   if (filter.kind === 'enum') {
     const labels = filter.values.map((v) => col.enumLabel?.(v) ?? v);
     if (labels.length <= MAX_VALUES) return labels.join(', ');
